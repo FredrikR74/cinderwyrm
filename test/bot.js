@@ -24,10 +24,10 @@ export function play(save, path, max = 1800) {
     for (const e of S.ev) { const m = e.t === 'questEnd' ? e.t + e.kind + e.ok : e.t === 'buy' ? 'buy' + e.id : e.t; n[m] = (n[m] || 0) + 1; if (e.t === 'fall') falls++; if (['chief', 'loot', 'gone', 'back', 'saved', 'raid', 'hunters', 'lair', 'hooked', 'snap', 'rival', 'rivalDead', 'capture', 'tribute', 'chest', 'miniboss'].includes(e.t)) marks.push(e.t + '@' + (S.time | 0)); } S.ev.length = 0;
     assert(Number.isFinite(D.x + D.y + D.hp + D.dps + D.hoard), 'NaN');
   }
-  console.log(S.node, S.stance, save?.diff || 'normal', path, S.over, (S.time | 0) + 's', 'nivå', D.level, 'fall', falls, 'hp', D.maxHp, 'eld', D.power | 0, 'ms', ((performance.now() - t0) / steps).toFixed(2), marks.join(' '));
+  console.log(S.node, S.mods.join('+'), S.worn.join('+'), S.stance, save?.diff || 'normal', path, S.over, (S.time | 0) + 's', 'nivå', D.level, 'fall', falls, 'hp', D.maxHp, 'eld', D.power | 0, 'ms', ((performance.now() - t0) / steps).toFixed(2), marks.join(' '));
   if (process.env.V) console.log(JSON.stringify(n)); return S;
 }
 const path = process.argv[2] || 'ember', stance = process.argv[3] || 'blue', diff = process.argv[4] || 'normal';
-let sv = { v: 3, done: [], stance, diff }; const lost = [];
+let sv = { v: 3, done: [], stance, diff, world: +process.argv[5] || 0, traits: process.argv[5] ? ['wise'] : [] }; const lost = [];
 for (const node of ['green', path === 'frost' ? 'desert' : 'snow', 'isles', 'volcano']) { const S = play({ ...sv, node }, path); if (S.over !== 'win') { lost.push(node); break; } sv = { ...S.keep(), done: [...sv.done, node] }; }
 console.log(lost.length ? 'Klarade inte ' + lost : 'Hela kampanjen klar');

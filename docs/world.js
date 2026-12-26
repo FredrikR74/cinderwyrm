@@ -10,6 +10,11 @@ export const BIOME = {
   isles: { sky: ['#4fa8d8', '#ffd7b8'], sun: '#ffe8bc', grass: ['#76bd5e', '#52a25a', '#9cc656'], field: '#e8ca62', sand: '#fbe9b8', deep: '#0a6c8c', shallow: '#5fe0d2', rock: '#978a90', path: '#efd8a4', tree: ['#f07a80', '#68ba5a', '#f5ae52', '#5fae66'], pine: ['#4fae62', '#66bd5e'], blade: ['#8fd068', '#62b058', '#c6da62'], flower: ['#ff7a9a', '#ffffff', '#ffb84a'], shade: .5 },
   volcano: { sky: ['#2a1c2c', '#b0564a'], sun: '#ffd0a8', grass: ['#857478', '#665b63', '#957e74'], field: '#7d5244', sand: '#5a3a34', deep: '#ff7a12', shallow: '#ffb02a', rock: '#6a5c66', path: '#ab9079', tree: ['#4a3a3a', '#8a4030', '#5b4642'], pine: ['#5c4e52', '#7a564c'], blade: ['#8a6a4c', '#6b5348', '#a8573a'], flower: ['#ff8a3a'], shade: .2, lava: true, fall: ['ember', 16] },
 };
+// Vändningarna ändrar himmel, ljus och väder
+export const biomeOf = S => { let b = { ...BIOME[S.node], light: 1, far: [110, 330] }; for (const m of S.mods) {
+  if (m === 'night') b = { ...b, sky: ['#0a1230', '#3a4a7c'], sun: '#a9bcff', light: .3, dim: .42 };
+  if (m === 'fog') b = { ...b, sky: b.lava ? b.sky : ['#9fb0b8', '#c3ccce'], light: b.light * .8, far: [34, 118] };
+  if (m === 'storm') b = { ...b, sky: b.lava || S.mods.includes('night') ? b.sky : ['#39485a', '#8d9aa4'], sun: '#dfe8f4', light: b.light * .5, dim: (b.dim || 1) * .8, fall: ['rain', 95] }; } return b; };
 const NX = 240, NZ = 300, LX = HALF_X * 2 + 60, LZ = HALF_Z * 2 + 60, CH = 30;
 
 export function buildWorld(scene, S, B, U, R) {

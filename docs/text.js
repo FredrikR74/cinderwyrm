@@ -41,3 +41,48 @@ export const REALM = pick({
   volcano: [['Askberget', 'Askkejsaren', 'Alla krig började här, med den första draken. Askkejsaren vaktar elden du föddes ur, och den lämnar inte ifrån sig den.'], ['Ashmount', 'The Ash Emperor', 'Every war began here, with the first dragon. The Ash Emperor guards the fire you were born from, and will not give it up.']],
 });
 export const twist = k => ({ green: '', snow: L('Kylan gör alla trupper långsammare.', 'The cold slows all troops.'), desert: L('Drakjägarna är på jakt oftare här.', 'Dragon hunters are on the prowl more often here.'), isles: L('Smala vägar med vatten överallt.', 'Narrow roads with water everywhere.'), volcano: L('Vulkanen regnar lava. Håll dig borta från de röda ringarna.', 'The volcano rains lava. Stay clear of the red rings.') })[k];
+
+export const MODT = pick({
+  night: [['Evig natt', 'Bågskyttar och torn ser dig på kortare håll.'], ['Endless night', 'Archers and towers spot you at shorter range.']],
+  goldrush: [['Guldrus', 'Dubbelt så mycket guld, och dubbelt så många drakjägare.'], ['Gold rush', 'Twice the gold, and twice the dragon hunters.']],
+  twins: [['Två herrar', 'När den första bossen faller kommer en till.'], ['Two masters', 'When the first boss falls, another arrives.']],
+  hordes: [['Stora arméer', 'Båda sidor skickar fler trupper.'], ['Great armies', 'Both sides field more troops.']],
+  mages: [['Magikernas krig', 'Varje trupp har magiker med sig.'], ['War of mages', 'Every warband brings mages.']],
+  brittle: [['Spruckna murar', 'Alla byggnader tål mindre.'], ['Cracked walls', 'All buildings are weaker.']],
+  wildlands: [['Vildmarken vaknar', 'Troll eller vyverner vaktar varje kista.'], ['The wilds awaken', 'Trolls or wyverns guard every chest.']],
+  storm: [['Åskväder', 'Du flyger fortare i vinden, men blixten slår ner i de röda ringarna.'], ['Thunderstorm', 'The wind speeds you up, but lightning strikes the red rings.']],
+  steel: [['Stålklädda', 'Soldaterna tål mycket mer.'], ['Clad in steel', 'Soldiers are far tougher.']],
+  fog: [['Dimma', 'Ingen ser långt, inte heller bågskyttarna.'], ['Fog', 'No one sees far, archers included.']],
+});
+export const RELT = pick({
+  ember: [['Glödhjärta', 'Dyk antänder marken framför dig.'], ['Emberheart', 'Dives set the ground ahead ablaze.']],
+  gold: [['Guldblod', 'Varje mynt du plockar läker dig.'], ['Goldblood', 'Every coin you pick up heals you.']],
+  fang: [['Blodtand', 'Du läker när du gör skada.'], ['Bloodfang', 'Dealing damage heals you.']],
+  feather: [['Stormfjäder', '15 % snabbare, och dyket laddas fortare.'], ['Stormfeather', '15% faster, and dives recharge sooner.']],
+  titan: [['Titanfjäll', '80 mer hälsa, men lite långsammare.'], ['Titan scale', '80 more health, but slightly slower.']],
+  hunger: [['Hungersten', 'Varje fälld fiende ger dig ny eld.'], ['Hungerstone', 'Every kill refills some breath.']],
+  horn: [['Krigshorn', 'Riket du slåss för får starkare trupper.'], ['War horn', 'The realm you fight for fields stronger troops.']],
+  cutter: [['Kedjebrytare', 'Nät och harpuner biter inte på dig.'], ['Chainbreaker', 'Nets and harpoons cannot hold you.']],
+  moon: [['Månägg', 'En gång per rike reser du dig när du borde ha stupat.'], ['Moon egg', 'Once per realm you rise when you should have fallen.']],
+  greed: [['Girighetens mynt', '50 % mer guld, men du tar 15 % mer skada.'], ['Coin of greed', '50% more gold, but you take 15% more damage.']],
+  glass: [['Glasöga', '40 % starkare eld, men 25 % mindre hälsa.'], ['Glass eye', '40% stronger breath, but 25% less health.']],
+  clock: [['Timglas', 'Din kraft laddas en tredjedel fortare.'], ['Hourglass', 'Your power recharges a third faster.']],
+  bane: [['Jättedräpare', '35 % mer skada mot bossar och byggnader.'], ['Giantbane', '35% more damage to bosses and buildings.']],
+  thorn: [['Törnfjäll', 'Den närmaste fienden får skada när du träffas.'], ['Thorn scales', 'The nearest enemy is hurt when you are hit.']],
+});
+export const TRAITT = pick({
+  thick: [['Tjockhudad', '30 mer hälsa'], ['Thick-skinned', '30 more health']], hot: [['Hetblodig', '12 % starkare eld'], ['Hot-blooded', '12% stronger breath']], swift: [['Snabbvingad', '8 % snabbare'], ['Swift-winged', '8% faster']],
+  lungs: [['Djupandad', 'elden återhämtar sig fortare'], ['Deep-breathing', 'breath recovers faster']], greedy: [['Guldnäst', '25 % mer guld'], ['Gold-nosed', '25% more gold']], roar: [['Född vrålare', 'har skräckvrålet från början'], ['Born roarer', 'knows the dread roar from birth']],
+  wise: [['Läraktig', '15 % mer erfarenhet'], ['Quick learner', '15% more experience']], mend: [['Snabbläkt', 'läker fort utanför strid'], ['Fast healer', 'heals quickly out of combat']], diver: [['Störtdykare', 'dyket laddas fortare'], ['Plunger', 'dives recharge faster']], hunter: [['Jägarnas skräck', '60 % mer skada mot drakjägare'], ['Hunters\' dread', '60% more damage to dragon hunters']],
+});
+const LOOKT = {
+  horns: { sweep: ['svepande horn', 'swept horns'], ram: ['bagghorn', 'ram horns'], crown: ['hornkrona', 'a crown of horns'], antler: ['hjorthorn', 'antlers'], bull: ['tjurhorn', 'bull horns'], nose: ['noshorn', 'a nose horn'], stub: ['små hornknoppar', 'horn buds'] },
+  snout: { classic: null, long: ['lång nos', 'a long snout'], short: ['trubbig nos', 'a blunt snout'], beak: ['näbb', 'a beak'] },
+  crest: { spikes: ['ryggtaggar', 'back spikes'], sail: ['ryggsegel', 'a back sail'], plates: ['ryggplåtar', 'back plates'], mane: ['man', 'a mane'], smooth: ['slät rygg', 'a smooth back'] },
+  tail: { spade: ['spadsvans', 'a spade tail'], club: ['klubbsvans', 'a club tail'], thorns: ['taggsvans', 'a thorn tail'], fan: ['solfjädersvans', 'a fan tail'], fork: ['kluven svans', 'a forked tail'] },
+  wings: { bat: null, swift: ['smala vingar', 'narrow wings'], broad: ['breda vingar', 'broad wings'], ragged: ['fransiga vingar', 'ragged wings'], round: ['rundade vingar', 'rounded wings'] },
+  frill: { none: null, fan: ['kindfenor', 'cheek fins'], beard: ['skägg', 'a beard'], whiskers: ['morrhår', 'whiskers'] },
+  finish: { scale: null, matte: null, metal: ['metallglans', 'a metal sheen'], pearl: ['pärlemorglans', 'a pearl sheen'] },
+};
+export const looks = d => { const i = lang === 'sv' ? 0 : 1, l = Object.keys(LOOKT).map(k => LOOKT[k][d[k][0]]?.[i]).filter(Boolean), t = l.length > 1 ? l.slice(0, -1).join(', ') + L(' och ', ' and ') + l.at(-1) : l[0]; return t[0].toUpperCase() + t.slice(1) + '.'; };
+export const hidden = (d, n = 2) => { const i = lang === 'sv' ? 0 : 1; return Object.keys(LOOKT).filter(k => d[k][0] !== d[k][1]).map(k => LOOKT[k][d[k][1]]?.[i]).filter(Boolean).slice(0, n).join(L(' och ', ' and ')); };

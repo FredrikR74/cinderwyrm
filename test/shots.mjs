@@ -6,6 +6,7 @@ p.on('pageerror', e => { errs.push('' + e.stack); }); p.on('console', m => m.typ
 const shot = n => p.screenshot({ path: `shots/${name}-${n}.png` }), cdp = await c.newCDPSession(p), touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
 const pickAll = async () => { while (await p.locator('.card').first().isVisible()) { await p.locator('.card').first().tap(); await p.waitForTimeout(450); } };
 try {
+  await p.addInitScript(() => { const e = console.error; console.error = (...a) => e(...a.map(x => x?.isBufferGeometry ? x.type + ' ' + Object.keys(x.attributes) + ' ' + x.attributes.position.count + ' ' + [...x.attributes.position.array].findIndex(v => !Number.isFinite(v)) : x), new Error().stack); });
   await p.addInitScript(() => { if (!localStorage.getItem('cinderwyrm-1')) localStorage.setItem('cinderwyrm-1', JSON.stringify({ realm: 2, level: 9, xp: 1, ups: { heat: 1, roar: 1 }, hoard: 900, kills: 4 })); });
   await p.goto('http://localhost:8123/#test'); await p.waitForFunction(() => window.test); await p.waitForTimeout(900); await shot('a-title');
   await p.tap('#cont'); await p.waitForTimeout(300); await shot('b-map'); const node = { phone: 'snow', port: 'desert', pad: 'snow' }[name]; await p.tap('#node-' + node); if (en) await p.tap('#stance-shadow');
