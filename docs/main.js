@@ -74,7 +74,7 @@ const near = () => closest(S.units.filter(S.foe)), tower = () => closest(S.build
 
 // ---- karta ----
 // Den lilla kartan visar trakten runt draken, den stora hela riket. Båda ritas av samma funktion.
-const mc = $('map'), big = $('big'), INK = '#16232b', NEAR = 170;
+const mc = $('map'), big = $('big'), INK = '#16232b', NEAR = 280;
 function drawLand() {
   const B = BIOME[S.node], w = HALF_X, h = HALF_Z; mc.style.background = big.style.background = B.lava ? '#c2480e' : B.deep;
   map0 = document.createElement('canvas'); map0.width = w; map0.height = h; const c = map0.getContext('2d'), im = c.createImageData(w, h), d = im.data;
@@ -103,17 +103,17 @@ const MARK = { // alla tecken ritas runt origo, i skärmens bildpunkter
 const RED = '#a35be0', BLUE = '#3f8df0', col = s => s > 1 ? '#ffc928' : (S.flip ? 1 - s : s) ? RED : BLUE;
 function fit(c, w, h) { const r = Math.min(3, devicePixelRatio || 1), W = Math.round(w * r), Hh = Math.round(h * r); if (c.width !== W || c.height !== Hh) { c.width = W; c.height = Hh; } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); return x; }
 function paint(x, w, h, all) {
-  const D = S.dragon, k = all ? w / (HALF_X * 2) : w / NEAR, cx = all ? 0 : D.x, cz = all ? 0 : D.z, X = v => (v - cx) * k + w / 2, Y = v => (v - cz) * k + h / 2, pulse = performance.now() / 700 % 1;
+  const D = S.dragon, k = all ? w / (HALF_X * 2) : w / NEAR, cx = all ? 0 : D.x, cz = all ? 0 : D.z, X = v => (v - cx) * k + w / 2, Y = v => (v - cz) * k + h / 2, pulse = performance.now() / 700 % 1, size = all ? 1 : .78; // tecknen är lite mindre på den lilla kartan
   x.imageSmoothingQuality = 'high'; x.drawImage(map0, X(-HALF_X), Y(-HALF_Z), HALF_X * 2 * k, HALF_Z * 2 * k);
-  const put = (o, f, ...a) => { const px = X(o.x), py = Y(o.z); if (px < -14 || py < -14 || px > w + 14 || py > h + 14) return; x.save(); x.translate(px, py); f(x, ...a); x.restore(); };
+  const put = (o, f, ...a) => { const px = X(o.x), py = Y(o.z); if (px < -14 || py < -14 || px > w + 14 || py > h + 14) return; x.save(); x.translate(px, py); x.scale(size, size); f(x, ...a); x.restore(); };
   // det som är viktigt syns i kanten när det ligger utanför, med en spets åt rätt håll
-  const edge = (o, r, c, f, ...a) => { const px = X(o.x), py = Y(o.z), m = r + 7, dx = px - w / 2, dy = py - h / 2, q = Math.min(1, (w / 2 - m) / (Math.abs(dx) || 1), (h / 2 - m) / (Math.abs(dy) || 1)); x.save(); x.translate(w / 2 + dx * q, h / 2 + dy * q); if (q < 1) { x.save(); x.rotate(Math.atan2(dx, -dy)); MARK.poly(x, [[0, -r - 6], [5, -r + 1], [-5, -r + 1]], c, 1.6); x.restore(); const z = .82; x.scale(z, z); } f(x, ...a); x.restore(); };
+  const edge = (o, r, c, f, ...a) => { r *= size; const px = X(o.x), py = Y(o.z), m = r + 7, dx = px - w / 2, dy = py - h / 2, q = Math.min(1, (w / 2 - m) / (Math.abs(dx) || 1), (h / 2 - m) / (Math.abs(dy) || 1)); x.save(); x.translate(w / 2 + dx * q, h / 2 + dy * q); if (q < 1) { x.save(); x.rotate(Math.atan2(dx, -dy)); MARK.poly(x, [[0, -r - 6], [5, -r + 1], [-5, -r + 1]], c, 1.6); x.restore(); x.scale(.86, .86); } x.scale(size, size); f(x, ...a); x.restore(); };
   // frontlinjerna: varje sidas väg i sin färg, fram till de främsta trupperna
   x.lineCap = 'butt'; for (let l = 0; l < 3; l++) {
     let own = S.front(0, l), foe = S.front(1, l); for (const u of S.units) if (u.lane === l && !u.hold && !u.boss && u.type !== 'hunter' && u.type !== 'wagon') { if (u.side === 0 && u.z < own) own = u.z; if (u.side === 1 && u.z > foe) foe = u.z; }
     if (own < foe) own = foe = (own + foe) / 2;
     const road = (a, b) => { x.beginPath(); for (let i = 0; i <= 24; i++) { const z = a + (b - a) * i / 24; x.lineTo(X(S.terrain.laneX(l, z)), Y(z)); } };
-    for (const [s, from, to] of [[0, 212, own], [1, -212, foe]]) { road(from, to); x.strokeStyle = INK + 'aa'; x.lineWidth = all ? 6 : 8; x.stroke(); x.strokeStyle = col(s); x.lineWidth = all ? 3.5 : 5; x.stroke(); }
+    for (const [s, from, to] of [[0, 212, own], [1, -212, foe]]) { road(from, to); x.strokeStyle = INK + 'aa'; x.lineWidth = 6; x.stroke(); x.strokeStyle = col(s); x.lineWidth = 3.5; x.stroke(); }
     const mid = (own + foe) / 2; if (foe - own > -25) put({ x: S.terrain.laneX(l, mid), z: mid }, x => { x.fillStyle = INK; x.fillRect(-11, -3.5, 22, 7); x.fillStyle = '#ffd23f'; x.fillRect(-9, -1.5, 18, 3); });
   }
   if (all) { for (const v of S.villages) put(v, MARK.village, col(v.side)); for (const p of S.pois) if (p.found && (p.kind !== 'chest' || p.taken)) put(p, p.kind === 'chest' ? MARK.chest : MARK.shrine, p.taken || p.cd > 0 ? '#8a97a0' : '#7fe6f5'); }
@@ -130,8 +130,8 @@ function paint(x, w, h, all) {
   if (S.rival && !S.rival.under) edge(S.rival, 10, '#7dffb0', MARK.boss);
   for (const a of S.alarms) edge(a, 9.5, a.lvl > 1 ? '#ff2d1f' : '#ffd23f', MARK.alarm, a.lvl > 1, pulse < .5);
   // du själv, överst, med en ljus kägla åt det håll du flyger
-  x.save(); x.translate(X(D.x), Y(D.z)); const a = Math.PI - D.yaw, R = all ? 46 : 52, g = x.createRadialGradient(0, 0, 4, 0, 0, R); g.addColorStop(0, '#ffffffc0'); g.addColorStop(1, '#ffffff00'); x.save(); x.rotate(a); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, -Math.PI / 2 - .48, -Math.PI / 2 + .48); x.fill(); x.restore();
-  if (all) { x.strokeStyle = `rgba(255,255,255,${1 - pulse})`; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 12 + pulse * 18, 0, 7); x.stroke(); } MARK.you(x, a, all ? 1 : 1.05); x.restore();
+  x.save(); x.translate(X(D.x), Y(D.z)); const a = Math.PI - D.yaw, R = 46, g = x.createRadialGradient(0, 0, 4, 0, 0, R); g.addColorStop(0, '#ffffffc0'); g.addColorStop(1, '#ffffff00'); x.save(); x.rotate(a); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, -Math.PI / 2 - .48, -Math.PI / 2 + .48); x.fill(); x.restore();
+  if (all) { x.strokeStyle = `rgba(255,255,255,${1 - pulse})`; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 12 + pulse * 18, 0, 7); x.stroke(); } MARK.you(x, a, all ? 1 : .85); x.restore();
 }
 function drawMap() { const w = mc.clientWidth, h = mc.clientHeight; if (w) paint(fit(mc, w, h), w, h, false); }
 function drawChart() {
