@@ -73,7 +73,7 @@ const closest = l => { let b = null, m = 1e9; for (const o of l) { const d = Mat
 const near = () => closest(S.units.filter(S.foe)), tower = () => closest(S.buildings.filter(b => b.kind === 'tower' && b.side && b.hp > 0));
 
 // ---- karta ----
-// Den lilla kartan visar trakten runt draken, den stora hela riket. Båda ritas av samma funktion.
+// Den lilla kartan rymmer rikets hela bredd och följer draken i höjdled, den stora hela riket. Båda ritas av samma funktion.
 const mc = $('map'), big = $('big'), INK = '#16232b', NEAR = 400;
 function drawLand() {
   const B = BIOME[S.node], w = HALF_X, h = HALF_Z; mc.style.background = big.style.background = B.lava ? '#c2480e' : B.deep;
@@ -103,7 +103,7 @@ const MARK = { // alla tecken ritas runt origo, i skärmens bildpunkter
 const RED = '#a35be0', BLUE = '#3f8df0', col = s => s > 1 ? '#ffc928' : (S.flip ? 1 - s : s) ? RED : BLUE;
 function fit(c, w, h) { const r = Math.min(3, devicePixelRatio || 1), W = Math.round(w * r), Hh = Math.round(h * r); if (c.width !== W || c.height !== Hh) { c.width = W; c.height = Hh; } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); return x; }
 function paint(x, w, h, all) {
-  const D = S.dragon, k = all ? w / (HALF_X * 2) : w / NEAR, cx = all ? 0 : D.x, cz = all ? 0 : D.z, X = v => (v - cx) * k + w / 2, Y = v => (v - cz) * k + h / 2, pulse = performance.now() / 700 % 1, size = all ? 1 : .7; // tecknen är lite mindre på den lilla kartan
+  const D = S.dragon, k = all ? w / (HALF_X * 2) : w / NEAR, mz = Math.max(0, HALF_Z - h / k / 2), cx = 0, cz = all ? 0 : clamp(D.z, -mz, mz), X = v => (v - cx) * k + w / 2, Y = v => (v - cz) * k + h / 2, pulse = performance.now() / 700 % 1, size = all ? 1 : .7; // tecknen är lite mindre på den lilla kartan
   x.imageSmoothingQuality = 'high'; x.drawImage(map0, X(-HALF_X), Y(-HALF_Z), HALF_X * 2 * k, HALF_Z * 2 * k);
   const put = (o, f, ...a) => { const px = X(o.x), py = Y(o.z); if (px < -14 || py < -14 || px > w + 14 || py > h + 14) return; x.save(); x.translate(px, py); x.scale(size, size); f(x, ...a); x.restore(); };
   // det som är viktigt syns i kanten när det ligger utanför, med en spets åt rätt håll
@@ -116,10 +116,10 @@ function paint(x, w, h, all) {
     for (const [s, from, to] of [[0, 212, own], [1, -212, foe]]) { road(from, to); x.strokeStyle = INK + 'aa'; x.lineWidth = all ? 6 : 5; x.stroke(); x.strokeStyle = col(s); x.lineWidth = all ? 3.5 : 2.8; x.stroke(); }
     const mid = (own + foe) / 2; if (foe - own > -25) put({ x: S.terrain.laneX(l, mid), z: mid }, x => { x.fillStyle = INK; x.fillRect(-11, -3.5, 22, 7); x.fillStyle = '#ffd23f'; x.fillRect(-9, -1.5, 18, 3); });
   }
-  if (all) { for (const v of S.villages) put(v, MARK.village, col(v.side)); for (const p of S.pois) if (p.found && (p.kind !== 'chest' || p.taken)) put(p, p.kind === 'chest' ? MARK.chest : MARK.shrine, p.taken || p.cd > 0 ? '#8a97a0' : '#7fe6f5'); }
+  for (const v of S.villages) put(v, MARK.village, col(v.side)); for (const p of S.pois) if (p.found && (p.kind !== 'chest' || all && p.taken)) put(p, p.kind === 'chest' ? MARK.chest : MARK.shrine, p.taken || p.cd > 0 ? '#8a97a0' : '#7fe6f5');
   for (const p of S.pois) if (p.found && p.kind === 'chest' && !p.taken) put(p, MARK.chest, '#ffe270');
   for (const b of S.buildings) if (b.kind === 'lair') put(b, MARK.lair, b.hp > 0 ? '#ff8a1f' : '#77858c'); else if (b.hp > 0 && b.kind !== 'house') put(b, MARK[b.kind], col(b.side));
-  NESTS.forEach((n, i) => { if (all || S.nests[i]) put(n, MARK.nest, S.nests[i] ? '#ffd23f' : '#8a97a0'); });
+  NESTS.forEach((n, i) => { put(n, MARK.nest, S.nests[i] ? '#ffd23f' : '#8a97a0'); });
   for (const u of S.units) if (u.type === 'hunter' && !u.loot && !(u.chief >= 0)) put(u, MARK.hunter, '#ff8a1f');
   if (all) { x.textAlign = 'center'; x.font = `700 ${w < 270 ? 13 : 15}px "Alegreya Sans", sans-serif`; x.lineJoin = 'round'; const name = (o, t, dy) => { const m = x.measureText(t).width / 2 + 5, a = clamp(X(o.x), m, w - m), b = Y(o.z) + dy; x.strokeStyle = INK; x.lineWidth = 4; x.strokeText(t, a, b); x.fillStyle = '#ffe9c4'; x.fillText(t, a, b); };
     const cap = s => s[0].toUpperCase() + s.slice(1); S.castle.forEach((c, i) => name(c, cap(names()[i]), 23)); name(S.lair, L('Jägarlägret', 'Hunters\' camp'), 21); name(NESTS[0], L('Nästet', 'The nest'), 21); if (S.rival && !S.rival.under) name(S.rival, bossName(), 24); }
