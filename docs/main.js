@@ -58,6 +58,7 @@ function goal() {
   if (D.gold >= 60) return [L('Bär hem guldet till nästet', 'Carry the gold home to the nest'), NEST];
   if (S.rival) return [L('Besegra: ', 'Defeat: ') + bossName(), S.rival];
   if (q) { const t = q.kind === 'egg' ? ` (${Math.ceil(q.t)} s)` : ''; return [{ caravan: L('Skydda karavanen hela vägen fram', 'Protect the caravan all the way'), gold: L('Stoppa guldtransporten innan den når borgen', 'Stop the gold wagon before it reaches the castle'), egg: L('Rädda drakägget ur byn', 'Rescue the dragon egg from the village') }[q.kind] + t, q.at]; }
+  const al = S.alarms.find(a => a.lvl > 1); if (al) return [alarmText(al), al];
   if (!learned.shop && D.hoard >= 120) return [L('Du har råd med ett ägg. Flyg hem och öppna nästet', 'You can afford an egg. Fly home and open the nest'), NEST];
   if (!learned.grab && D.level >= 2) return [L('Tryck Grip nära en fiende eller sten, och igen för att kasta', 'Tap Grab near an enemy or boulder, and again to throw'), near()];
   if (!S.rivalDead) { if (D.level < 4) return [L('Bränn trupper och hus för att växa', 'Burn troops and houses to grow'), near()]; return [L(`Riv vakttornen, ${n} kvar`, `Tear down the watchtowers, ${n} left`), tower()]; }
@@ -66,6 +67,7 @@ function goal() {
 const home = () => closest(NESTS.filter((n, i) => S.nests[i]));
 const BUFF = k => ({ rage: L('Ursinne: starkare eld', 'Rage: stronger fire'), wind: L('Medvind: snabbare', 'Tailwind: faster'), ward: L('Stenskinn: tål mer', 'Stoneskin: tougher') })[k];
 const wild = () => S.units.find(u => (u.type === 'troll' || u.type === 'wyvern') && u.hp > 0 && Math.hypot(u.x - S.dragon.x, u.z - S.dragon.z) < 36);
+const alarmText = a => a.kind === 'castle' ? L('Din borg är under attack! Flyg dit', 'Your castle is under attack! Fly there') : [L('Vänstra', 'The left'), L('Mittersta', 'The middle'), L('Högra', 'The right')][a.l ?? a.lane] + (a.kind === 'fort' ? L(' fortet är nära att falla!', ' fort is about to fall!') : L(' tornet är nära att falla!', ' tower is about to fall!'));
 const bossName = () => S.flip && S.rival?.kind === 'shadow' ? L('Nordvalls drake', 'The Dragon of Nordvall') : REALM[S.node][1];
 const closest = l => { let b = null, m = 1e9; for (const o of l) { const d = Math.hypot(o.x - S.dragon.x, o.z - S.dragon.z); if (d < m) { m = d; b = o; } } return b; };
 const near = () => closest(S.units.filter(S.foe)), tower = () => closest(S.buildings.filter(b => b.kind === 'tower' && b.side && b.hp > 0));
@@ -76,6 +78,8 @@ const px = x => (x / HALF_X + 1) / 2 * MW, pz = z => (z / HALF_Z + 1) / 2 * MH;
 function drawLand() { mc.style.background = BIOME[S.node].lava ? '#c2480e' : BIOME[S.node].deep; map0 = document.createElement('canvas'); map0.width = MW; map0.height = MH; const c = map0.getContext('2d'); for (let y = 0; y < MH; y += 2) for (let x = 0; x < MW; x += 2) { const X = (x / MW * 2 - 1) * HALF_X, Z = (y / MH * 2 - 1) * HALF_Z, h = S.terrain.height(X, Z); if (h < -.35) continue; c.fillStyle = h > 11 ? BIOME[S.node].rock : S.terrain.laneDist(X, Z) < 4 ? BIOME[S.node].path : BIOME[S.node].grass[Z * (S.flip ? -1 : 1) < 0 ? 1 : 0]; c.fillRect(x, y, 2, 2); } }
 function drawMap() {
   mx.clearRect(0, 0, MW, MH); mx.drawImage(map0, 0, 0); const dot = (x, z, r, c) => { mx.fillStyle = c; mx.beginPath(); mx.arc(px(x), pz(z), r, 0, 7); mx.fill(); };
+
+  const disc = (x, y, r, c) => { mx.fillStyle = c; mx.beginPath(); mx.arc(x, y, r, 0, 7); mx.fill(); };
   const col = s => (S.flip ? 1 - s : s); for (const u of S.units) if (u.type !== 'hunter' && u.side < 2) dot(u.x, u.z, 2.2, col(u.side) ? '#d9a8ff' : '#bfe0ff');
   for (const v of S.villages) dot(v.x, v.z, 4, v.side === 2 ? '#ffc928' : col(v.side) ? '#6a35a0' : '#2f6fc4');
   for (const p of S.pois) if (p.found && !p.taken) { const x = px(p.x), y = pz(p.z); mx.fillStyle = p.kind === 'chest' ? '#ffe270' : p.cd > 0 ? '#8a97a0' : '#8ff0ff'; mx.strokeStyle = '#16232b'; mx.lineWidth = 3; mx.beginPath(); if (p.kind === 'chest') { mx.moveTo(x - 6, y - 6); mx.lineTo(x + 6, y + 6); mx.moveTo(x + 6, y - 6); mx.lineTo(x - 6, y + 6); mx.lineWidth = 7; mx.stroke(); mx.strokeStyle = '#ffe270'; mx.lineWidth = 4; mx.stroke(); } else { mx.moveTo(x, y - 8); mx.lineTo(x + 5, y); mx.lineTo(x, y + 8); mx.lineTo(x - 5, y); mx.closePath(); mx.stroke(); mx.fill(); } }
@@ -83,6 +87,8 @@ function drawMap() {
   NESTS.forEach((n, i) => { dot(n.x, n.z, 7, '#16232b'); dot(n.x, n.z, 5, S.nests[i] ? '#ffd23f' : '#77858c'); }); const tri = (d, c, s) => { mx.save(); mx.translate(px(d.x), pz(d.z)); mx.rotate(Math.PI - d.yaw); mx.beginPath(); mx.moveTo(0, -s); mx.lineTo(s * .8, s * .8); mx.lineTo(-s * .8, s * .8); mx.closePath(); mx.fillStyle = c; mx.strokeStyle = '#16232b'; mx.lineWidth = 3; mx.stroke(); mx.fill(); mx.restore(); };
   // drakjägarna: stora orange romber med en puls, ritade ovanpå allt annat
   const pulse = (performance.now() / 700) % 1; for (const u of S.units) if (u.type === 'hunter') { const x = px(u.x), y = pz(u.z); mx.strokeStyle = `rgba(255,120,30,${1 - pulse})`; mx.lineWidth = 4; mx.beginPath(); mx.arc(x, y, 7 + pulse * 17, 0, 7); mx.stroke(); mx.beginPath(); mx.moveTo(x, y - 11); mx.lineTo(x + 9, y); mx.lineTo(x, y + 11); mx.lineTo(x - 9, y); mx.closePath(); mx.fillStyle = '#ff8a1f'; mx.strokeStyle = '#16232b'; mx.lineWidth = 4; mx.stroke(); mx.fill(); }
+  // strider som går dåligt: gult utropstecken vid underläge, rött och blinkande när något är nära att falla
+  for (const a of S.alarms) { const x = clamp(px(a.x), 16, MW - 16), y = clamp(pz(a.z), 16, MH - 16), bad = a.lvl > 1, r = bad ? 15 : 11; if (bad) { mx.strokeStyle = `rgba(255,40,30,${1 - pulse})`; mx.lineWidth = 6; mx.beginPath(); mx.arc(x, y, r + pulse * 24, 0, 7); mx.stroke(); } disc(x, y, r + 3, '#16232b'); disc(x, y, r, bad ? pulse < .5 ? '#ff2d1f' : '#c01616' : '#ffd23f'); mx.fillStyle = bad ? '#fff' : '#16232b'; mx.fillRect(x - 2.5, y - r * .62, 5, r * .72); mx.fillRect(x - 2.5, y + r * .3, 5, 5); }
   if (S.quest) dot(S.quest.at.x, S.quest.at.z, 5 + pulse * 4, '#fff27a');
   if (S.rival && !S.rival.under) tri(S.rival, '#7dffb0', 13); tri(S.dragon, '#ff4a3a', 11);
 }
@@ -136,6 +142,7 @@ function events() {
     if (e.t === 'nograb') say(L('Inget att gripa här', 'Nothing to grab here'), 1.4); if (e.t === 'erupt') say(L('Vulkanen får utbrott! Undvik de röda ringarna', 'The volcano erupts! Avoid the red rings'), 3);
     if (e.t === 'quest') say({ caravan: L('En karavan behöver ditt skydd', 'A caravan needs your protection'), gold: L('En guldtransport är på väg till borgen!', 'A gold wagon is heading for the castle!'), egg: L('Ett drakägg har stulits till en by!', 'A dragon egg was taken to a village!') }[e.kind], 4);
     if (e.t === 'questEnd') { say(!e.ok ? L('Uppdraget misslyckades', 'Mission failed') : e.kind === 'egg' ? S.nest.egg < 4 && S.brood.length ? L('Ägget är hemma. Din drakunge vaktar dig nu!', 'The egg is home. A wyrmling now guards you!') : '' : L('Uppdraget klart. Hämta guldet!', 'Mission complete. Grab the gold!'), 4); audio.play(e.ok ? 'level' : 'nograb'); keep(); }
+    if (e.t === 'alarm') say(alarmText(e), 4);
     if (e.t === 'capture') { const ok = e.side === 2 || e.side === 0 && !S.both; say(ok ? L('Fortet är erövrat! Fronten flyttas framåt', 'Fort captured! The front moves forward') : L('Fienden har tagit ett fort', 'The enemy has taken a fort')); if (ok) keep(); }
     if (e.t === 'tribute') { say(L('Byn ger upp och betalar tribut till dig', 'The village yields and now pays you tribute'), 4); keep(); } if (e.t === 'income') say(L(`Byarna lämnar ${e.n} guld i nästet`, `Your villages bring ${e.n} gold to the nest`), 2.5);
     if (e.t === 'found') say(e.kind === 'chest' ? L('Du har hittat en gömd skatt', 'You found a hidden treasure') : L('Du har hittat en uråldrig helgedom', 'You found an ancient shrine')); if (e.t === 'guarded') say(L('Skatten är vaktad. Besegra väktaren först', 'The treasure is guarded. Defeat its keeper first'), 2.5); if (e.t === 'chest') { say(L('Kistan är öppen. Ta guldet!', 'The chest is open. Take the gold!')); keep(); }

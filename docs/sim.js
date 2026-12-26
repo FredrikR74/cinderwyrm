@@ -500,7 +500,24 @@ export function createSim(save) {
     if (ok) { gainXp(40 + D.level * 12); if (q.kind === 'egg') { if (S.nest.egg < 3) { S.nest.egg++; hatch(); } else D.gold += 150; } else dropGold(o.x, o.z, q.kind === 'gold' ? 12 : 10); }
     emit('questEnd', { kind: q.kind, ok });
   };
+  // var går det dåligt för den egna sidan? En plats per väg och en för borgen. lvl 1 = underläge, 2 = nära att falla
+  let alarmT = 0; S.alarms = [];
+  const might = (side, x, z, r) => { let n = 0; for (const u of S.units) if (u.side === side && u.type !== 'wagon' && u.type !== 'hunter' && Math.hypot(u.x - x, u.z - z) < r) n += Math.max(0, u.hp) / u.maxHp * UNITS[u.type].xp * u.k; return n; };
+  const alarmStep = dt => {
+    if (both || (alarmT -= dt) > 0) return; alarmT = .5;
+    for (let l = 0; l < 4; l++) {
+      let lvl = 0, x = 0, z = 0, kind = '', worst = 0;
+      for (const b of S.buildings) if (b.side === 0 && b.hp > 0 && b.kind !== 'house' && (l === 3 ? b.kind === 'castle' : b.lane === l)) {
+        const e = might(1, b.x, b.z, 30); if (!e) continue; const a = might(0, b.x, b.z, 30), f = b.hp / b.maxHp, near = might(1, b.x, b.z, b.r + 17), k = b.kind === 'castle' ? .85 : .55;
+        const v = near && f < k && e > a * .8 ? 2 : e > a * 1.35 && (near || e > 12) ? 1 : 0, w = v + e / (e + a + 1); if (v && w > worst) { worst = w; lvl = v; x = b.x; z = b.z; kind = b.kind; }
+      }
+      const old = S.alarms.find(a => a.l === l);
+      if (lvl) { if (!old) S.alarms.push({ l, lvl, x, z, kind, hold: 3 }); else { if (lvl >= old.lvl || old.hold <= 0) Object.assign(old, { lvl, x, z, kind }); old.hold = 3; } if (lvl === 2 && (old?.lvl !== 2 || !old.told)) { const a = S.alarms.find(a => a.l === l); a.lvl = 2; if (!a.told) { a.told = 1; emit('alarm', { x, z, lane: l, kind }); } } }
+      else if (old && (old.hold -= .5) <= 0) S.alarms.splice(S.alarms.indexOf(old), 1);
+    }
+  };
   const placeStep = dt => {
+    alarmStep(dt);
     if (S.buff && (S.buff.t -= dt) < 0) { S.buff = null; stat(); }
     if ((S.tribT -= dt) < 0) { S.tribT = 30; const n = S.villages.filter(v => v.side === 2).length * 6; if (n) { D.hoard += n; stat(); emit('income', { n }); } if (S.units.filter(u => u.type === 'deer').length < 30) herd(); }
     for (const p of S.pois) {
