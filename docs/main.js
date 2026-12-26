@@ -1,4 +1,4 @@
-import { modsFor, bonusOf, rng, createSim, migrate, open, UPGRADES, REALMS, PATHS, UNITS, MAX_LEVEL, HALF_X, HALF_Z, NESTS, clamp } from './sim.js';
+import { RELICS, modsFor, bonusOf, rng, createSim, migrate, open, UPGRADES, REALMS, PATHS, UNITS, MAX_LEVEL, HALF_X, HALF_Z, NESTS, clamp } from './sim.js';
 import { eggs, nameOf } from './genes.js';
 import { L, MODT, RELT, TRAITT, looks, hidden, CHIEF, CARD, SHOPT, REALM, twist, getLang, setLang } from './text.js';
 import { createView, BIOME, QUALITY } from './view.js';
@@ -14,7 +14,7 @@ const set = (id, v, f) => { if (shown[id] !== v) { shown[id] = v; f($(id), v); }
 const text = (id, v) => set(id, v, (e, v) => e.textContent = v), width = (id, v) => set(id, Math.round(v * 200) / 2, (e, v) => e.style.transform = `scaleX(${v / 100})`);
 const hide = (id, v) => { const k = id + '?'; if (shown[k] !== v) { shown[k] = v; $(id).hidden = v; } };
 
-function begin(save) { S = createSim(save); view.build(S); document.body.classList.toggle('dark', S.node === 'volcano'); drawLand(); if (location.hash === '#test') window.test = { S, view, go }; }
+function begin(save) { S = createSim(save); view.build(S); document.body.classList.toggle('dark', S.node === 'volcano' || S.mods.includes('night') || S.mods.includes('storm')); drawLand(); if (location.hash === '#test') window.test = { S, view, go }; }
 function go(m) { mode = m; document.body.dataset.mode = m; if (m !== 'play') release(); }
 
 // ---- styrning med tummarna ----
@@ -168,11 +168,21 @@ function hunt() {
   for (; n < 4; n++) ha[n].hidden = true;
 }
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const ICON = {
+  egg: 'M12 1c5 0 8 8 8 13a8 8 0 0 1-16 0C4 9 7 1 12 1zm-4 9 3 3-2 3 4 4-1-4 3-3-4-3 1-3z', hearth: 'M12 1q1 5 5 8 5 7-1 11 1-4-3-7-1 3-3 4-2 1-1 3-6-3-4-9 1-3 4-5 0 2 1 3Q13 6 12 1zM2 20h20v3H2z', wall: 'M2 22 5 6l3 16zm7 0 3-20 3 20zm7 0 3-16 3 16z', guard: 'M5 1q12 3 12 11T5 23l-1-2q9-3 9-9T4 3zM1 11h17V8l5 4-5 4v-3H1z', troops: 'M5 2h15l-4 5 4 5H7v11H4V2z', repair: 'M4 2h9l5 4-3 3-3-2-1 1 10 11-3 3L8 10 6 12 2 8z',
+  ember: 'M12 22 2 11q-1-8 5-8 4 0 5 4 1-4 5-4 6 0 5 8zm0-5q4-3 2-7-1 2-2 2 0-3-2-4 0 3-2 5-1 3 2 4z', gold: 'M12 1q8 10 8 15a8 8 0 0 1-16 0Q4 11 12 1zm0 9-4 6 4 5 4-5z', fang: 'M3 2h7q1 12-2 20Q2 14 3 2zm11 0h7q1 12-5 20-3-8-2-20z', feather: 'M22 2Q8 2 5 16l-3 6 2 1 3-5Q20 17 22 2zM8 15q3-6 9-9-6 5-9 9z', titan: 'M12 1l9 4v8q-2 7-9 10-7-3-9-10V5zm0 4L7 7v5q1 5 5 7z', hunger: 'M1 9q11-10 22 0l-3 1-1 4-2-4-2 5-2-5h-2l-2 5-2-5-2 4-1-4zM3 16l2 2 2-3 2 4 3-4 3 4 2-4 2 3 2-2q-9 11-18 0z', horn: 'M22 3q1 15-12 17-6 1-8-4l3-2q2 3 6 1 7-3 7-12zM2 18l3 4-3 1z', cutter: 'M3 3h7v3H6v5H3zm11 0h7v8h-3V6h-4zM3 13h3v5h4v3H3zm15 0h3v8h-7v-3h4zM8 11l8-2-4 7z', moon: 'M16 1A11 11 0 1 0 22 17 9 9 0 0 1 16 1zm2 6 1 3 3 1-3 1-1 3-1-3-3-1 3-1z', greed: 'M12 1a11 5 0 1 0 0 10 11 5 0 0 0 0-10zM1 9q11 7 22 0v4q-11 7-22 0zm0 7q11 7 22 0v3q-11 7-22 0z', glass: 'M12 4q8 0 11 8-3 8-11 8T1 12q3-8 11-8zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm-1 1h2v8h-2z', clock: 'M4 1h16v3h-2q0 5-4 8 4 3 4 8h2v3H4v-3h2q0-5 4-8-4-3-4-8H4zm5 18h6q-1-3-3-4-2 1-3 4z', bane: 'M20 1l3 3L11 16l3 3-2 2-4-4-4 5-2-2 5-4-4-4 2-2 3 3z', thorn: 'M12 1l2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4z',
+};
+const icon = k => { const n = 'http://www.w3.org/2000/svg', v = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[k]); p.setAttribute('fill-rule', 'evenodd'); v.append(p); return v; };
+let tab = 'shop', relSel = null;
 function shop() {
-  learn('shop'); if (mode !== 'nest') go('nest'); $('shopgold').textContent = L(`${S.dragon.hoard} guld i skatten. Varje 100 du sparar ger 10 maxhälsa.`, `${S.dragon.hoard} gold in the hoard. Every 100 you keep gives 10 max health.`);
-  $('shop').replaceChildren(...S.shop().map(o => { const [n, t] = SHOPT[o.id], b = el('button', 'ware'); b.id = 'buy-' + o.id; b.append(el('b', '', n), el('span', '', t), el('i', '', o.full ? L('Klart', 'Done') : o.cost + L(' guld', ' gold') + (o.max < 9 ? ` (${o.have}/${o.max})` : ''))); b.disabled = !o.ok; b.onclick = () => { if (S.buy(o.id)) { events(); keep(); shop(); } }; return b; }));
-  $('baghead').hidden = !S.relics.length; $('baghead').textContent = L(`Reliker: du bär ${S.worn.length} av högst 3`, `Relics: wearing ${S.worn.length} of up to 3`);
-  $('bag').replaceChildren(...S.relics.map(id => { const on = S.worn.includes(id), b = el('button', 'ware relic' + (on ? ' on' : '')); b.id = 'relic-' + id; b.setAttribute('aria-pressed', on); b.append(el('b', '', RELT[id][0]), el('span', '', RELT[id][1]), el('i', '', on ? L('Bärs. Tryck för att ta av', 'Worn. Tap to remove') : S.worn.length < 3 ? L('Tryck för att bära', 'Tap to wear') : L('Ta av en annan först', 'Remove another first'))); b.disabled = !on && S.worn.length > 2; b.onclick = () => { if (S.wear(id)) { keep(); shop(); } }; return b; }));
+  learn('shop'); if (mode !== 'nest') { go('nest'); tab = 'shop'; relSel = null; }
+  $('hoardn').textContent = S.dragon.hoard; $('hoardt').textContent = L('100 guld ger 10 maxhälsa', '100 gold gives 10 max health'); $('tab-bag').textContent = L(`Reliker ${S.worn.length}/3`, `Relics ${S.worn.length}/3`);
+  for (const k of ['shop', 'bag']) { $('tab-' + k).setAttribute('aria-selected', k === tab); $('tab-' + k).onclick = () => { tab = k; shop(); }; } $('shop').hidden = tab !== 'shop'; $('bagbox').hidden = tab !== 'bag';
+  $('shop').replaceChildren(...S.shop().map(o => { const [n, t] = SHOPT[o.id], b = el('button', 'ware'); b.id = 'buy-' + o.id; b.append(icon(o.id), el('b', '', n), el('i', '', o.full ? L('Klart', 'Done') : o.cost), el('span', '', t)); if (o.max < 9) { const e = el('em'); for (let i = 0; i < o.max; i++) e.append(el('u', i < o.have ? 'f' : '')); b.append(e); } b.setAttribute('aria-label', `${n}. ${t} ${o.full ? L('Klart', 'Done') : o.cost + L(' guld', ' gold')}${o.max < 9 ? `, ${o.have}/${o.max}` : ''}`); b.disabled = !o.ok; b.onclick = () => { if (S.buy(o.id)) { events(); keep(); shop(); } }; return b; }));
+  relSel ??= S.worn[0] || S.relics[0] || null; const on = S.worn.includes(relSel), full = !on && S.worn.length > 2;
+  $('bag').replaceChildren(...RELICS.map(id => { const own = S.relics.includes(id), w = S.worn.includes(id), b = el(own ? 'button' : 'div', 'relic' + (w ? ' on' : '') + (own ? '' : ' none') + (id === relSel ? ' pick' : '')); b.append(icon(id)); if (own) { b.id = 'relic-' + id; b.setAttribute('aria-label', RELT[id][0] + (w ? L(', bärs', ', worn') : '')); b.onclick = () => { relSel = id; shop(); }; } else b.setAttribute('aria-hidden', 'true'); return b; }));
+  $('relname').textContent = relSel ? RELT[relSel][0] : L('Inga reliker än', 'No relics yet'); $('reltext').textContent = relSel ? RELT[relSel][1] : L('Bossar, troll, vyverner och jägarledare kan bära på dem.', 'Bosses, trolls, wyverns and hunt leaders may carry them.');
+  $('relwear').hidden = !relSel; $('relwear').disabled = full; $('relwear').textContent = on ? L('Ta av', 'Remove') : full ? L('Fullt, 3/3', 'Full, 3/3') : L('Bär', 'Wear'); $('relwear').onclick = () => { if (S.wear(relSel)) { keep(); shop(); } };
 }
 function sheet() {
   const D = S.dragon, rows = [[L('Nivå', 'Level'), D.level], [L('Hälsa', 'Health'), `${Math.ceil(D.hp)} / ${D.maxHp}`], [L('Eld per mål', 'Breath per target'), Math.round(D.power) + '/s'], [L('Eld från marken', 'Breath on the ground'), Math.round(D.power * 1.35) + '/s'], [L('Dyk', 'Dive'), Math.round((42 + D.level * 5) * (1 + .35 * (D.ups.jaws || 0)) * (D.path2 === 'tyrant' ? 1.8 : 1))], [L('Räckvidd', 'Reach'), Math.round(D.range) + ' m'], [L('Fart', 'Speed'), Math.round(D.vmax) + ' m/s'], [L('Minskad skada', 'Damage reduction'), Math.round((1 - (1 - .12 * (D.ups.scale || 0)) * (D.path2 === 'glacier' ? .8 : 1)) * 100) + ' %'], [L('Drakungar', 'Wyrmlings'), S.brood.length], [L('Besegrade', 'Defeated'), S.kills]];
@@ -309,7 +319,7 @@ requestAnimationFrame(function loop(now) {
   fn++; if ((ft += raw) > .5) { if (fpsOn) $('fps').textContent = `${Math.round(fn / ft)} ${L('b/s', 'fps')} · ${{ low: L('låg', 'low'), medium: L('medel', 'medium'), high: L('hög', 'high') }[view.level()]}`; fn = ft = 0; }
   if (mode === 'play') { readInput(); S.step(dt); events(); if (S.pending && mode === 'play') cards(); if ((saveT += dt) > 10) { saveT = 0; keep(); } }
   const D = S.dragon, still = ['level', 'pause', 'end', 'nest', 'map', 'chart'].includes(mode);
-  const flap = view.frame(still ? 0 : dt, S, ['title', 'hatch', 'hall'].includes(mode), mode === 'play' ? real : 0); if (flap && mode === 'play') audio.play('flap');
+  const flap = view.frame(still && mode !== 'nest' ? 0 : dt, S, mode === 'nest' ? 'nest' : ['title', 'hatch', 'hall'].includes(mode), mode === 'play' ? real : 0); if (flap && mode === 'play') audio.play('flap');
   audio.loops(mode === 'play' && (D.firing || S.rival?.firing), mode === 'play' ? D.speed : 0, D.element);
   audio.score(mode === 'play' ? S.rival ? 1 : clamp((D.calm < 4 ? .5 : 0) + (D.firing ? .4 : 0) + .15, 0, .9) : .05);
   if (!['title', 'map', 'hatch', 'hall'].includes(mode)) hud(dt);

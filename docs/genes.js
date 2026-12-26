@@ -3,8 +3,10 @@ import { clamp } from './sim.js';
 export const LOCI = {
   horns:   ['sweep', 'ram', 'crown', 'antler', 'bull', 'nose', 'stub'],
   snout:   ['classic', 'long', 'short', 'beak'],
+  teeth:   ['hidden', 'hidden', 'hidden', 'fangs', 'under', 'jagged'],
+  jaw:     ['slim', 'heavy', 'chin'],
   crest:   ['spikes', 'sail', 'plates', 'mane', 'smooth'],
-  tail:    ['spade', 'club', 'thorns', 'fan', 'fork'],
+  tail:    ['whip', 'spade', 'thorns', 'scythe', 'fork'],
   wings:   ['bat', 'swift', 'broad', 'ragged', 'round'],
   frill:   ['none', 'fan', 'beard', 'whiskers'],
   pattern: ['plain', 'stripes', 'spots', 'saddle', 'bands', 'mask', 'fade'],
@@ -14,11 +16,13 @@ export const LOCI = {
   bone:    ['ivory', 'dark', 'gold', 'tint'],
 };
 // Mått: lägsta, högsta, vanligt värde
-export const SIZE = { bulk: [.76, 1.32, 1], neck: [.78, 1.5, 1], tailLen: [.75, 1.4, 1], leg: [.8, 1.3, 1], head: [.84, 1.25, 1], hornSize: [.7, 1.6, 1], crestSize: [.6, 1.8, 1], span: [.86, 1.24, 1] };
+export const SIZE = { bulk: [.8, 1.32, 1.03], neck: [.95, 1.55, 1.2], tailLen: [.9, 1.5, 1.18], leg: [.8, 1.3, 1], head: [.92, 1.28, 1.06], hornSize: [.7, 1.6, 1], crestSize: [.7, 1.5, 1], span: [.86, 1.24, 1] };
 const HUE = ['hue', 'wingHue', 'markHue', 'bellyHue', 'eyeHue'];
 const pick = (l, R) => l[R() * l.length | 0], frac = v => (v % 1 + 1) % 1;
-export const CLASSIC = { horns: ['sweep', 'ram'], snout: ['classic', 'long'], crest: ['spikes', 'sail'], tail: ['spade', 'club'], wings: ['bat', 'broad'], frill: ['none', 'fan'], pattern: ['plain', 'stripes'], veil: ['plain', 'eyes'], tone: ['vivid', 'pale'], finish: ['scale', 'metal'], bone: ['ivory', 'dark'], bulk: 1, neck: 1, tailLen: 1, leg: 1, head: 1, hornSize: 1, crestSize: 1, span: 1, hue: .995, wingHue: .045, markHue: .1, bellyHue: .1, eyeHue: .15 };
+export const CLASSIC = { horns: ['sweep', 'ram'], snout: ['classic', 'long'], teeth: ['hidden', 'fangs'], jaw: ['slim', 'heavy'], crest: ['spikes', 'sail'], tail: ['spade', 'scythe'], wings: ['bat', 'broad'], frill: ['none', 'fan'], pattern: ['plain', 'stripes'], veil: ['plain', 'eyes'], tone: ['vivid', 'pale'], finish: ['scale', 'metal'], bone: ['ivory', 'dark'], bulk: 1, neck: 1.18, tailLen: 1.18, leg: 1, head: 1, hornSize: 1, crestSize: 1, span: 1, hue: .995, wingHue: .045, markHue: .1, bellyHue: .1, eyeHue: .15 };
 
+// Äldre drakar saknar de nyaste generna. De får dem ur sin egen färg, så att de alltid blir desamma.
+export const full = d => { let o = d, n = 0; for (const k in LOCI) { n++; if (!d[k]) { if (o === d) o = { ...d }; const l = LOCI[k], q = d.hue * 997 + n * 31 | 0; o[k] = [l[q % l.length], l[(q + 3) % l.length]]; } } return o; };
 export function wild(R, hue = R()) {
   const d = {}; for (const k in LOCI) d[k] = [pick(LOCI[k], R), pick(LOCI[k], R)];
   for (const k in SIZE) { const [a, b, m] = SIZE[k], q = R() + R() - 1; d[k] = q < 0 ? m + (m - a) * q : m + (b - m) * q; }
@@ -26,15 +30,17 @@ export function wild(R, hue = R()) {
 }
 // En unge får ett anlag per gen från varje förälder. Ibland muterar något.
 export function breed(a, b, R) {
-  const d = {}; for (const k in LOCI) { const g = p => R() < .07 ? pick(LOCI[k], R) : p[k][R() < .62 ? 0 : 1], x = [g(a), g(b)]; d[k] = R() < .5 ? x : [x[1], x[0]]; }
+  a = full(a); b = full(b); const d = {}; for (const k in LOCI) { const g = p => R() < .07 ? pick(LOCI[k], R) : p[k][R() < .62 ? 0 : 1], x = [g(a), g(b)]; d[k] = R() < .5 ? x : [x[1], x[0]]; }
   for (const k in SIZE) { const [lo, hi] = SIZE[k], q = R(); d[k] = clamp(a[k] * q + b[k] * (1 - q) + (R() - .5) * (hi - lo) * .3, lo, hi); }
   for (const k of HUE) d[k] = frac(R() < .1 ? R() : (R() < .5 ? a : b)[k] + (R() - .5) * .1); return d;
 }
 
-const hsl = (h, s, l) => { h = frac(h); s = clamp(s, 0, 1); l = clamp(l, 0, 1); const f = n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+const hsl = (h, s, l) => { h = frac(h); if (h > .56 && h < .8) s *= .66; s = clamp(s, 0, 1); l = clamp(l, 0, 1); const f = n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
 const mix = (a, b, k) => { const p = (c, i) => parseInt(c.slice(i, i + 2), 16); return '#' + [1, 3, 5].map(i => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0')).join(''); };
-const TONE = { vivid: [.62, .42, .6], deep: [.52, .3, .5], dark: [.28, .16, .52], pale: [.38, .74, .4], earth: [.36, .38, .4] };
+const TONE = { vivid: [.58, .35, .5], deep: [.46, .25, .42], dark: [.2, .13, .4], pale: [.16, .66, .2], earth: [.34, .32, .34] };
 // Utvecklingsvägarna färgar draken men lämnar kvar det den föddes med
+// Rosa och lila dras mot vinrött och skiffer, så att färgerna känns som hud och inte godis
+const hide = h => { h = frac(h); return h > .72 && h < .95 ? (h < .82 ? .68 + (h - .72) * .3 : .955 + (h - .82) * .2) : h; };
 const PATH = {
   ember: { main: '#a81f1a', belly: '#ff9a2e', wing: '#ff6a1c', horn: '#ffcf87', eye: '#fff27a', k: .3, x: { hornSize: 1.2, crestSize: 1.2 } },
   storm: { main: '#2866c9', belly: '#ffe27a', wing: '#3fb4f0', horn: '#fff3b0', eye: '#ffffff', k: .34, x: { span: 1.1, hornSize: 1.1 } },
@@ -45,12 +51,13 @@ const PATH = {
 };
 // Allt som behövs för att rita en drake
 export function lookOf(d) {
-  const g = d.dna || CLASSIC, [s, l, ws] = TONE[g.tone[0]], pale = g.tone[0] === 'pale', dark = g.tone[0] === 'dark';
-  const p = { kind: d.path, main: hsl(g.hue, s, l), belly: hsl(g.bellyHue, pale ? .3 : .68, dark ? .5 : pale ? .9 : .7), wing: hsl(g.wingHue, ws, dark ? .38 : pale ? .74 : .5), mark: hsl(g.markHue, .6, l > .5 ? .34 : .6), eye: hsl(g.eyeHue, 1, .66) };
-  p.horn = { ivory: '#f0dfba', dark: '#3b3036', gold: '#e8b23a', tint: hsl(g.markHue, .55, .7) }[g.bone[0]];
+  const g = full(d.dna || CLASSIC), [s, l, ws] = TONE[g.tone[0]], pale = g.tone[0] === 'pale', dark = g.tone[0] === 'dark';
+  const h0 = hide(g.hue), main = hsl(h0, s, l), p = { kind: d.path, main, belly: mix(hsl(hide(g.bellyHue), pale ? .14 : .34, dark ? .3 : pale ? .74 : .5), main, .25), wing: mix(hsl(hide(g.wingHue), ws, dark ? .3 : pale ? .6 : .4), main, .3), mark: mix(hsl(hide(g.markHue), .42, l > .4 ? .2 : .4), main, .3), eye: ['#ff3b1f', '#ff7a1a', '#ffb52e', '#ffe15a', '#a8e04a', '#7fe8e0', '#dff4ff'][frac(g.eyeHue + .28) * 7 | 0] };
+  p.horn = { ivory: '#cdbb97', dark: '#2b2427', gold: '#a8823e', tint: mix(hsl(hide(g.markHue), .3, .4), '#8c7d68', .4) }[g.bone[0]];
   for (const k in LOCI) p[k] = g[k][0]; for (const k in SIZE) p[k] = g[k];
+  p.tail = { club: 'scythe', fan: 'whip' }[p.tail] || p.tail; // anlag från äldre drakar
   for (const q of [PATH[d.path], PATH[d.path2]]) if (q) { for (const k of ['main', 'belly', 'wing', 'horn', 'eye']) if (q[k]) p[k] = mix(p[k], q[k], k === 'eye' ? .8 : k === 'main' ? q.k : q.k + .15); for (const k in q.x) p[k] *= q.x[k]; }
-  return { ...p, back: mix(p.main, '#120a14', .55), wingEdge: mix(p.wing, '#160a18', .62), ...d.over };
+  return { ...p, back: mix(p.main, '#0b0709', .6), wingEdge: mix(p.wing, '#0e070c', .7), ...d.over };
 }
 const SYL = [['Vor', 'Skar', 'Ash', 'Myr', 'Dra', 'Zeph', 'Kar', 'Isk', 'Thal', 'Bryn', 'Orm', 'Sael', 'Gri', 'Nyx', 'Ru', 'Fenn', 'Hal', 'Ty'], ['na', 'ga', 'ri', 'mo', 'the', 'va', 'lu', 'do', '', '', ''], ['x', 'th', 'ros', 'nir', 'dra', 'mir', 'gon', 'wyn', 'rax', 'lis', 'vane', 'dur']];
 export const nameOf = R => SYL.map(l => pick(l, R)).join('');

@@ -2,6 +2,7 @@
 let lang = 'sv'; try { lang = localStorage.getItem('cinderwyrm-lang') || (/^(sv|nb|nn|da)/i.test(navigator.language) ? 'sv' : 'en'); } catch { }
 export const getLang = () => lang;
 export const setLang = l => { lang = l; document.documentElement.lang = l; try { localStorage.setItem('cinderwyrm-lang', l); } catch { } };
+import { full } from './genes.js';
 export const L = (sv, en) => lang === 'sv' ? sv : en;
 const pick = o => new Proxy(o, { get: (t, k) => t[k] && t[k][lang === 'sv' ? 0 : 1] });
 
@@ -25,12 +26,12 @@ export const CARD = pick({
   glacier: [['Glaciärpansar', '25 % mer hälsa och 20 % mindre skada.'], ['Glacier armour', '25% more health and 20% less damage taken.']],
 });
 export const SHOPT = pick({
-  egg: [['Kläck ett ägg', 'En drakunge som slåss vid din sida och försvarar nästet mot tjuvar.'], ['Hatch an egg', 'A wyrmling that fights beside you and defends the nest from thieves.']],
+  egg: [['Drakunge', 'Slåss vid din sida och vaktar nästet.'], ['Wyrmling', 'Fights beside you and guards the nest.']],
   hearth: [['Varm härd', 'Du läker snabbare i nästet.'], ['Warm hearth', 'You heal faster in the nest.']],
-  wall: [['Taggmur', 'Skadar tjuvar vid nästet, och de får med sig mindre guld.'], ['Spike wall', 'Hurts thieves at the nest, and they carry off less gold.']],
-  guard: [['Nästvakter', 'Bågskyttar som skjuter på alla som kommer nära.'], ['Nest guards', 'Archers that shoot anyone who comes close.']],
-  troops: [['Köp förstärkningar', 'En stor styrka marscherar direkt på alla tre vägar.'], ['Buy reinforcements', 'A large force marches at once on all three roads.']],
-  repair: [['Laga försvaret', 'Bygger upp era torn och lagar en del av borgen.'], ['Repair defences', 'Rebuilds your towers and mends part of the castle.']],
+  wall: [['Taggmur', 'Skadar tjuvar, som får med sig mindre.'], ['Spike wall', 'Hurts thieves, who carry off less.']],
+  guard: [['Nästvakter', 'Skjuter på alla fiender som kommer nära.'], ['Nest guards', 'Shoot any enemy that comes close.']],
+  troops: [['Trupper', 'Förstärker alla tre vägar direkt.'], ['Reinforce', 'Troops to all three roads at once.']],
+  repair: [['Laga', 'Reser era torn och lagar borgen lite.'], ['Repair', 'Raises your towers, mends the castle a bit.']],
 });
 export const CHIEF = i => [['Rigga Järnkrok', 'Rigga Ironhook'], ['Halvard Enögd', 'One-Eyed Halvard'], ['Tysta Vera', 'Silent Vera'], ['Bröderna Garm', 'The Brothers Garm'], ['Askmor', 'Mother Ash'], ['Ulv Drakben', 'Ulv Dragonbone']][i][lang === 'sv' ? 0 : 1];
 export const REALM = pick({
@@ -78,11 +79,12 @@ export const TRAITT = pick({
 const LOOKT = {
   horns: { sweep: ['svepande horn', 'swept horns'], ram: ['bagghorn', 'ram horns'], crown: ['hornkrona', 'a crown of horns'], antler: ['hjorthorn', 'antlers'], bull: ['tjurhorn', 'bull horns'], nose: ['noshorn', 'a nose horn'], stub: ['små hornknoppar', 'horn buds'] },
   snout: { classic: null, long: ['lång nos', 'a long snout'], short: ['trubbig nos', 'a blunt snout'], beak: ['näbb', 'a beak'] },
+  teeth: { hidden: null, fangs: ['huggtänder', 'fangs'], under: ['underbett', 'an underbite'], jagged: ['krokodilgap', 'a crocodile grin'] },
   crest: { spikes: ['ryggtaggar', 'back spikes'], sail: ['ryggsegel', 'a back sail'], plates: ['ryggplåtar', 'back plates'], mane: ['man', 'a mane'], smooth: ['slät rygg', 'a smooth back'] },
-  tail: { spade: ['spadsvans', 'a spade tail'], club: ['klubbsvans', 'a club tail'], thorns: ['taggsvans', 'a thorn tail'], fan: ['solfjädersvans', 'a fan tail'], fork: ['kluven svans', 'a forked tail'] },
+  tail: { whip: ['pisksvans', 'a whip tail'], fan: ['pisksvans', 'a whip tail'], spade: ['spjutsvans', 'a spear tail'], thorns: ['taggsvans', 'a thorn tail'], scythe: ['liesvans', 'a scythe tail'], club: ['liesvans', 'a scythe tail'], fork: ['kluven svans', 'a forked tail'] },
   wings: { bat: null, swift: ['smala vingar', 'narrow wings'], broad: ['breda vingar', 'broad wings'], ragged: ['fransiga vingar', 'ragged wings'], round: ['rundade vingar', 'rounded wings'] },
-  frill: { none: null, fan: ['kindfenor', 'cheek fins'], beard: ['skägg', 'a beard'], whiskers: ['morrhår', 'whiskers'] },
+  frill: { none: null, fan: ['kindfenor', 'cheek fins'], beard: ['skägg', 'a beard'], whiskers: ['käkspröt', 'jaw spines'] },
   finish: { scale: null, matte: null, metal: ['metallglans', 'a metal sheen'], pearl: ['pärlemorglans', 'a pearl sheen'] },
 };
-export const looks = d => { const i = lang === 'sv' ? 0 : 1, l = Object.keys(LOOKT).map(k => LOOKT[k][d[k][0]]?.[i]).filter(Boolean), t = l.length > 1 ? l.slice(0, -1).join(', ') + L(' och ', ' and ') + l.at(-1) : l[0]; return t[0].toUpperCase() + t.slice(1) + '.'; };
-export const hidden = (d, n = 2) => { const i = lang === 'sv' ? 0 : 1; return Object.keys(LOOKT).filter(k => d[k][0] !== d[k][1]).map(k => LOOKT[k][d[k][1]]?.[i]).filter(Boolean).slice(0, n).join(L(' och ', ' and ')); };
+export const looks = q => { const d = full(q), i = lang === 'sv' ? 0 : 1, l = Object.keys(LOOKT).map(k => LOOKT[k][d[k][0]]?.[i]).filter(Boolean), t = l.length > 1 ? l.slice(0, -1).join(', ') + L(' och ', ' and ') + l.at(-1) : l[0]; return t[0].toUpperCase() + t.slice(1) + '.'; };
+export const hidden = (q, n = 2) => { const d = full(q), i = lang === 'sv' ? 0 : 1; return Object.keys(LOOKT).filter(k => d[k][0] !== d[k][1]).map(k => LOOKT[k][d[k][1]]?.[i]).filter(Boolean).slice(0, n).join(L(' och ', ' and ')); };

@@ -10,7 +10,7 @@ export { BIOME };
 const UP = V(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(0, 0, 0), Z = V(1, 1, 1), E = new THREE.Euler();
 
 // Fiendernas drakar har egna färger men slumpad kroppsbyggnad
-const ASH = { main: '#4b4448', back: '#17131a', belly: '#ff7a1c', horn: '#ffd08a', wing: '#c9401c', wingEdge: '#1c1216', eye: '#ffe04a', mark: '#ff6a1c', kind: 'ember', horns: 'crown', crest: 'plates', tail: 'club', hornSize: 1.5, crestSize: 1.5, bulk: 1.25, finish: 'matte' };
+const ASH = { main: '#4b4448', back: '#17131a', belly: '#ff7a1c', horn: '#ffd08a', wing: '#c9401c', wingEdge: '#1c1216', eye: '#ffe04a', mark: '#ff6a1c', kind: 'ember', horns: 'crown', crest: 'plates', tail: 'scythe', hornSize: 1.5, crestSize: 1.5, bulk: 1.25, finish: 'matte' };
 const WYVERN = { main: '#5a7a3a', back: '#2c4022', belly: '#e0cf8a', horn: '#efe4c0', wing: '#9fb84a', wingEdge: '#3f5526', mark: '#31461f', eye: '#ffb02a', finish: 'scale' };
 const SHADOW = { main: '#3c3350', back: '#17121f', belly: '#8d6bb8', horn: '#d9c9ef', wing: '#7a3fc0', wingEdge: '#241539', mark: '#7dffb0', eye: '#7dffb0', finish: 'scale' };
 
@@ -47,6 +47,8 @@ export function createView(canvas) {
   const shades = on => { const set = r => r?.traverse(o => { if (o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow = on; }); for (const v of [dragon, rival, ...brood, ...wyv.map(w => w.d)]) set(v?.root); set(boss); for (const t of trolls) set(t.o); for (const k in units) for (const m of units[k]) m.castShadow = on; deb.castShadow = on; };
   const applyQ = () => { if (!scene) return; const on = q.sh > 0; sun.castShadow = true; const n = on ? q.sh : 1024; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } shades(on); renderer.shadowMap.autoUpdate = on; renderer.shadowMap.needsUpdate = true; world.setGrass(q.grass); lamp.visible = !!q.light; };
 
+  // välj den vinkel mot nästet där minst mark skymmer draken
+  let turn0 = null; const denTurn = k => { if (turn0 !== null) return turn0; const r = (W > HH ? 25 : 33) * (.42 + k * .8); let best = 1e9; for (const t of [.95, -.95, 1.5, -1.5, .5, -.5, 2.2, -2.2]) { let m = 0; const a = S.dragon.yaw + t; for (let i = 2; i <= 10; i++) { const q = i / 10 * r; m = Math.max(m, gH(S.dragon.x + Math.sin(a) * q, S.dragon.z + Math.cos(a) * q) - S.dragon.y - q * .22); } if (m < best - .8) { best = m; turn0 = t; } } return turn0; };
   let guest = null; // en drake som visas upp i kläckningen eller ättlingasalen
   const foeLook = (o, k) => lookOf({ dna: wild(rng(S.seed + k * 7 + 5)), over: o });
   const babe = i => ({ dna: breed(S.dragon.dna, wild(rng(S.seed + i * 31)), rng(S.seed + i * 17 + 3)), path: S.dragon.path, path2: S.dragon.path2 });
@@ -199,7 +201,8 @@ export function createView(canvas) {
     n = 0; const pa = pts.geometry.attributes, po = pa.position.array, co = pa.col.array, pr2 = pa.par.array; for (const p of part) if (p.life > 0) { p.life -= dt; if (p.life <= 0) continue; const k = 1 - p.life / p.max; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.w * dt; const f = k * 3.99, i = f | 0, m = f - i, a = p.ramp[i], b = p.ramp[i + 1]; po[n * 3] = p.x; po[n * 3 + 1] = p.y; po[n * 3 + 2] = p.z; co[n * 4] = a.r + (b.r - a.r) * m; co[n * 4 + 1] = a.g + (b.g - a.g) * m; co[n * 4 + 2] = a.b + (b.b - a.b) * m; co[n * 4 + 3] = Math.min(1, k * 9) * (1 - k * k) * (p.ramp.k > .7 ? .75 : 1); pr2[n * 3] = p.size * (.55 + k * .95) * 2; pr2[n * 3 + 1] = p.r; pr2[n++ * 3 + 2] = p.ramp.k; }
     pts.geometry.setDrawRange(0, n); pa.position.needsUpdate = pa.col.needsUpdate = pa.par.needsUpdate = true; pts.material.uniforms.k.value = HH * pr / (2 * Math.tan(.384));
     // kamera
-    if (title) { const a = 1.72 + Math.sin(tm * .13) * .2, wide = W > HH, r = (wide ? guest ? 20 : 17 : 25) * (.42 + dragon.scale * .8); look.set(D.x, D.y - 8, D.z); camera.position.set(D.x + Math.sin(a) * r, D.y + 3.2, D.z + Math.cos(a) * r); camera.lookAt(D.x, D.y + (wide ? .8 : 2.2), D.z); if (wide) camera.setViewOffset(W, HH, -W * (guest ? .25 : .23), 0, W, HH); else if (guest) camera.setViewOffset(W, HH, 0, HH * .2, W, HH); else camera.clearViewOffset(); first = true; }
+    if (title !== 'nest') turn0 = null; if (title) { const den = title === 'nest', side = guest || den, a = (den ? D.yaw + denTurn(dragon.scale) : 1.72) + Math.sin(tm * .13) * .2, wide = W > HH, r = (wide ? den ? 25 : side ? 23 : 19 : den ? 33 : 30) * (.42 + dragon.scale * .8); look.set(D.x, D.y - 8, D.z);
+      const cx = D.x + Math.sin(a) * r, cz = D.z + Math.cos(a) * r; camera.position.set(cx, Math.max(D.y + (den ? r * .3 : 3.2), H(cx, cz) + 2), cz); camera.lookAt(D.x, D.y + (wide ? .8 : 2.2), D.z); if (wide) camera.setViewOffset(W, HH, -W * (side ? .27 : .23), 0, W, HH); else if (side) camera.setViewOffset(W, HH, 0, HH * (den ? .27 : .2), W, HH); else camera.clearViewOffset(); first = true; }
     else {
       camera.clearViewOffset(); const tall = clamp(HH / W, .5, 2), dist = (30 + D.scale * 17 - (D.ground ? 9 : 0)) * (.86 + tall * .28) - (D.dive > 0 ? 3 : 0), f = Math.sin(D.yaw) * D.speed * .3, fz = Math.cos(D.yaw) * D.speed * .3, gy = Math.max(0, H(D.x, D.z));
       const k = first ? 1 : Math.min(1, dt * 3.2); first = false; look.x += (D.x + f - look.x) * k; look.z += (D.z + fz - look.z) * k; look.y += (gy + 4 + Math.max(0, D.y - gy - 9 - D.scale * 2.2) - look.y) * k; shake = Math.max(0, shake - dt * 2.4); const s = shake * shake * .6;
