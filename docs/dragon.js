@@ -58,6 +58,13 @@ function skinOf(p, lod) {
     if (q % 2 === 0 || p.wings === 'ragged') { const X = (q + .25 + rn() * .5) * F, Y = h * (.6 + rn() * .22), a = 5 + rn() * 9; x.beginPath(); for (let k = 0; k < 7; k++) { const t = k / 7 * 6.283, e = a * U * (.6 + rn() * .7); x.lineTo(X + Math.cos(t) * e, Y + Math.sin(t) * e * 1.7); } x.fill(); } }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// Smidd plåt: hamrat stål, guldkant längst ned och nitar
+let steelT; function steel() {
+  if (steelT) return steelT; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#24262c'); g.addColorStop(.55, '#4a4e57'); g.addColorStop(.8, '#7d838d'); g.addColorStop(1, '#4d515a'); x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+  let sd = 5; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(10,12,20,.1)'; x.beginPath(); x.ellipse(rn() * 256, rn() * 100, 6 + rn() * 14, 5 + rn() * 9, rn() * 3, 0, 7); x.fill(); }
+  x.fillStyle = '#5d3c12'; x.fillRect(0, 100, 256, 28); x.fillStyle = '#d19a3e'; x.fillRect(0, 104, 256, 20); x.fillStyle = '#f3cf86'; x.fillRect(0, 106, 256, 4); for (let i = 0; i < 4; i++) { x.fillStyle = '#3a3d45'; x.beginPath(); x.arc(32 + i * 64, 88, 7, 0, 7); x.fill(); x.fillStyle = '#e4e8ee'; x.beginPath(); x.arc(30 + i * 64, 86, 4, 0, 7); x.fill(); }
+  steelT = new THREE.CanvasTexture(c); steelT.wrapS = steelT.wrapT = THREE.RepeatWrapping; steelT.anisotropy = 4; steelT.colorSpace = THREE.SRGBColorSpace; return steelT;
+}
 const prof = [[4.9, .4], [4.2, .45], [3.4, .54], [2.4, .7], [1.3, 1], [.4, 1.05], [-.6, .92], [-1.5, .78], [-2.6, .6], [-4.2, .42], [-6.2, .24], [-8.7, .05]];
 const radius = z => { for (let i = 1; i < prof.length; i++) if (z >= prof[i][0]) { const [a, ra] = prof[i - 1], [b, rb] = prof[i]; return rb + (ra - rb) * smooth(0, 1, (z - b) / (a - b)); } return .05; };
 const bump = (z, c, w) => Math.exp(-(((z - c) / w) ** 2));
@@ -105,9 +112,9 @@ export class Dragon {
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.root.rotation.order = this.body.rotation.order = 'YXZ'; scene.add(this.root);
     // ljus kant runt siluetten, och studsljus från marken så att undersidan inte blir svart
     const metal = p.finish === 'metal', pearl = p.finish === 'pearl', key = 'rim' + (pearl ? 'P' : '');
-    const rim = (m, thin) => { m.customProgramCacheKey = () => key + (thin ? 'W' : ''); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 vn3=normalize(normal),wn=inverseTransformDirection(vn3,viewMatrix);float fr=1.-saturate(dot(normalize(vViewPosition),vn3)),rm=pow(fr,3.);
+    const rim = (m, thin) => { m.customProgramCacheKey = () => key + (thin ? 'W' : '') + (m.userData.steel ? 'S' : ''); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 vn3=normalize(normal),wn=inverseTransformDirection(vn3,viewMatrix);float fr=1.-saturate(dot(normalize(vViewPosition),vn3)),rm=pow(fr,3.);
       ${thin ? 'outgoingLight+=diffuseColor.rgb*smoothstep(.15,-.75,wn.y)*.55;' : 'outgoingLight+=diffuseColor.rgb*(rm*.75+smoothstep(.1,-.9,wn.y)*.34)+vec3(1.,.8,.55)*rm*.1;'}
-      ${pearl ? 'outgoingLight+=(.5+.5*cos(6.283*(fr*1.1+vec3(0.,.33,.67))))*(.015+fr*.09);' : ''}\n#include <opaque_fragment>`); }; return m; };
+      ${pearl && !m.userData.steel ? 'outgoingLight+=(.5+.5*cos(6.283*(fr*1.1+vec3(0.,.33,.67))))*(.015+fr*.09);' : ''}\n#include <opaque_fragment>`); }; return m; };
     const surf = { roughness: metal ? .3 : p.finish === 'matte' ? .78 : pearl ? .34 : .5, metalness: metal ? .5 : .06 };
     const mat = this.mat = rim(new THREE.MeshStandardMaterial({ vertexColors: true, map: T.scale, normalMap: T.scaleN, normalScale: new THREE.Vector2(1.15, 1.15), ...surf }));
     const plain = this.plain = rim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }));
@@ -156,6 +163,21 @@ export class Dragon {
     const beard = (p.frill === 'beard' ? [0, 1, 2, 3, 4] : [0, 2, 4]).flatMap(i => (i ? [1, -1] : [0]).map(s => { const l = p.frill === 'beard' ? .72 - i * .08 : .26 + i * .05; return [horn([[s * .075 * i, -.1, 1.75 - i * .32], [s * .1 * i, -.1 - l * .5, 1.6 - i * .32], [s * .12 * i, -.12 - l * .75, 1.6 - i * .32 - l * .55]], .08, hr, '#ffffff', 6, 6), hr]; }));
     put(warp(merge([[loft([[.1, .1, .12, .04], [1, .13, .14, .04], [1.7, .17, .02, .02]], 8, () => C('#a83444')), '#a83444'], ...[1, -1].flatMap(s => [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const out = p.teeth === 'jagged' || p.teeth === 'under' && (i === 5 || i === 7), l = out ? p.teeth === 'under' ? .3 - (i === 5) * .06 : [.12, .2, .13, .24, .15, .18, .34, .2][i] : [.12, .17, .13, .18, .14, .16, .2, .15][i]; return [cone(.035 + l * .06, l, 5), '#efe2c4', s * (.37 - i * .022) * (out ? p.teeth === 'under' ? 1.24 : 1 : .62 - i * .02), .04 + l * .5, .4 + i * .21]; })), ...beard]), .05), plain, this.jaw);
     this.horns = put(hornsOf(p, lod), plain, H); this.tip = put(tailOf(p), plain);
+    // smitt pansar: bringa, sedan hjälm och halskrage, sist ryggplåt och axelskydd
+    if (p.armor && !lod) {
+      const T3 = p.armor, am = this.armM = rim(new THREE.MeshStandardMaterial({ userData: { steel: 1 }, map: steel(), color: '#ffffff', roughness: .38, metalness: .25, side: THREE.DoubleSide }));
+      const on = (i, j) => { const z = this.z[i], u = Math.cos(j / R * 6.28318); return z < 2.45 && z > -.7 && u < .2 || T3 > 1 && z < 4.5 && z > 2.2 && u > -.2 || T3 > 2 && z <= 2.3 && z > -3 && u > .1; };
+      // varje plåt är en egen remsa som ligger omlott med nästa
+      const m = [], ix = [], tx = []; for (let b = 1; b < N - 4; b += 3) for (let j = 0; j < R; j++) { const J = (j + 1) % R; if (!on(b, j) || !on(b, J) || !on(b + 3, j) || !on(b + 3, J)) continue; const o = m.length; for (let q = 0; q < 4; q++) for (const e of [j, j + 1]) { m.push([((b + q) * (R + 1) + e) * 3, .04 + q * .045]); tx.push(e / 4, 1 - q / 3); } for (let q = 0; q < 3; q++) { const a = o + q * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      const g = this.mail = new THREE.BufferGeometry(); this.mailV = m; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(m.length * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(m.length * 3), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(tx, 2)); g.setIndex(ix); put(g, am);
+      if (T3 > 1) { // hjälm: tre omlottliggande plåtar över hjässa och nos, med taggkam
+        const sec = [[-.8, .06, .62, .5, 1.25], [-.35, .12, .8, .64, 1.2], [.1, .16, .82, .66, 1], [.55, .1, .7, .56, .85], [1.05, .03, .56, .42, .8], [1.55, 0, .47, .35, .8], [2, -.03, .4, .3, .75]], pos = [], uv = [], id = [], K = 10;
+        for (const [f, t] of [[4, 6], [2, 4], [0, 2]]) { const o = pos.length / 3; for (let i = f; i <= t; i++) { const [z, y, w, h, A] = sec[i], q = (t - i) * .03; for (let j = 0; j <= K; j++) { const a = (j / K * 2 - 1) * A; pos.push(Math.sin(a) * (w + q), y + Math.cos(a) * (h + q), z); uv.push(j / K * 2, (i - f) / (t - f)); if (i < t && j < K) { const v = o + (i - f) * (K + 1) + j; id.push(v, v + K + 1, v + 1, v + 1, v + K + 1, v + K + 2); } } } }
+        const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); hg.setIndex(id); hg.computeVertexNormals(); put(warp(hg), am, H);
+        put(warp(merge([0, 1, 2, 3, 4].map(i => [horn([[0, .76 - i * .11, -.1 + i * .36], [0, 1.08 - i * .14, -.34 + i * .36], [0, 1.2 - i * .16, -.8 + i * .36]], .13 - i * .013, '#a9752c', '#f0d08a', 7, 7), '#a9752c']))), plain, H);
+      }
+      if (T3 > 2) for (const s of [1, -1]) put(merge([[ball(.62, 2).scale(.62, .8, 1), '#565b65', 0, 0, 0], [ball(.66, 2).scale(.5, .3, 1.02), '#c08a34', 0, -.28, 0], ...[0, 1, 2].map(i => [horn([[s * .2, .25, .35 - i * .35], [s * .6, .55, .3 - i * .4], [s * .8, 1, .05 - i * .45]], .12, '#8c9098', '#f4f0e4', 7, 7), '#8c9098'])]), plain).position.set(s * .8 * p.bulk, .62, 1.1);
+    }
     // vingar: fyra fält med spänd hud mellan fingrarna
     const U = this.U = lod ? 3 : 7, W = this.W = lod ? 3 : 6;
     this.wings = [1, -1].map(s => {
@@ -197,6 +219,7 @@ export class Dragon {
       for (let j = 0; j <= R; j++) { const a = j / R * 6.28318, sa = Math.sin(a), ca = Math.cos(a), o = (i * (R + 1) + j) * 3, oy = ca * r * (ca > 0 ? e.top : e.low), ox = sa * r * e.w / e.r; pos[o] = p.x + ox; pos[o + 1] = p.y + oy; pos[o + 2] = p.z - oy * sl * .8 - ox * sx * .8; const nz = -dr - ca * sl - sa * sx, l = Math.hypot(sa, ca, nz); nor[o] = sa / l; nor[o + 1] = ca / l; nor[o + 2] = nz / l; }
     }
     this.skin.attributes.position.needsUpdate = this.skin.attributes.normal.needsUpdate = true;
+if (this.mail) { const a = this.mail.attributes.position.array, b = this.mail.attributes.normal.array; this.mailV.forEach(([k, o], i) => { for (let q = 0; q < 3; q++) { a[i * 3 + q] = pos[k + q] + nor[k + q] * o; b[i * 3 + q] = nor[k + q]; } }); this.mail.attributes.position.needsUpdate = this.mail.attributes.normal.needsUpdate = true; }
     this.jawA += ((d.firing ? .62 : Math.max(0, Math.sin(t * .9) - .4) * .12) - this.jawA) * Math.min(1, dt * 14); this.jaw.rotation.x = this.jawA;
     this.head.position.copy(sp3[0]); this.head.scale.setScalar(G.head); this.head.rotation.set(d.firing ? .3 : .12, (d.aim || 0) * .95 + this.lag * .15, -this.bank * .5);
     const big = clamp(((d.level || 1) - 1) / 9, 0, 1.3); this.horns.scale.setScalar((.5 + big * .5) * G.hornSize); this.tip.position.copy(sp3[N - 1]).add(P.set(0, 0, .25)); this.tip.scale.setScalar((.55 + big * .3)); this.tip.rotation.set(0, this.lag2 * .3, 0);

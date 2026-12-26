@@ -57,7 +57,7 @@ export function lookOf(d) {
   for (const k in LOCI) p[k] = g[k][0]; for (const k in SIZE) p[k] = g[k];
   p.tail = { club: 'scythe', fan: 'whip' }[p.tail] || p.tail; // anlag från äldre drakar
   for (const q of [PATH[d.path], PATH[d.path2]]) if (q) { for (const k of ['main', 'belly', 'wing', 'horn', 'eye']) if (q[k]) p[k] = mix(p[k], q[k], k === 'eye' ? .8 : k === 'main' ? q.k : q.k + .15); for (const k in q.x) p[k] *= q.x[k]; }
-  return { ...p, back: mix(p.main, '#0b0709', .6), wingEdge: mix(p.wing, '#0e070c', .7), ...d.over };
+  return { ...p, back: mix(p.main, '#0b0709', .6), wingEdge: mix(p.wing, '#0e070c', .7), armor: d.armor || 0, ...d.over };
 }
 const SYL = [['Vor', 'Skar', 'Ash', 'Myr', 'Dra', 'Zeph', 'Kar', 'Isk', 'Thal', 'Bryn', 'Orm', 'Sael', 'Gri', 'Nyx', 'Ru', 'Fenn', 'Hal', 'Ty'], ['na', 'ga', 'ri', 'mo', 'the', 'va', 'lu', 'do', '', '', ''], ['x', 'th', 'ros', 'nir', 'dra', 'mir', 'gon', 'wyn', 'rax', 'lis', 'vane', 'dur']];
 export const nameOf = R => SYL.map(l => pick(l, R)).join('');

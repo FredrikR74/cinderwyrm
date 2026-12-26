@@ -29,8 +29,8 @@ export const open = (k, done) => !REALMS[k].needs.length || REALMS[k].needs.some
 export const SHOP = {
   egg:    { max: 3, cost: n => [120, 240, 400][n] },
   hearth: { max: 3, cost: n => 70 + 70 * n },
-  wall:   { max: 3, cost: n => 60 + 60 * n },
-  guard:  { max: 3, cost: n => 80 + 70 * n },
+  armor:  { max: 3, cost: n => [90, 170, 280][n] },
+  rite:   { max: 3, cost: n => 80 + 60 * n },
   troops: { max: 99, cost: () => 70, war: true },
   repair: { max: 99, cost: () => 90, war: true },
 };
@@ -88,7 +88,8 @@ export function makeTerrain(seed, biome = 'green') {
 
 // Gör om sparfiler från första versionen
 export function migrate(v) {
-  if (!v) return v; if (v.v === 3) { v.relics ??= []; v.worn ??= []; v.traits ??= []; return v; }
+  if (!v) return v; if (v.v === 3) { const n = v.nest; if (n && ('wall' in n || 'guard' in n)) { for (let i = 0; i < (n.wall || 0); i++) v.hoard += 60 + 60 * i; for (let i = 0; i < (n.guard || 0); i++) v.hoard += 80 + 70 * i; delete n.wall; delete n.guard; } // borttagna köp ger guldet tillbaka
+    v.relics ??= []; v.worn ??= []; v.traits ??= []; return v; }
   if (v.v === 2) { const { b, time, rivalDead, lives, ...rest } = v; return { ...rest, v: 3, node: null }; }
   const ups = { ...v.ups }, path = ups.ice ? 'frost' : ups.bolt ? 'storm' : null; delete ups.ice; delete ups.bolt;
   return { v: 3, node: null, done: (v.realm || 1) > 1 ? ['green'] : [], loop: 0, diff: 'normal', stance: 'blue', level: v.level || 1, xp: v.xp || 0, ups, path, hoard: v.hoard || 0, kills: v.kills || 0, nest: {} };
@@ -104,26 +105,26 @@ export function createSim(save) {
   const S = {
     seed, world, mods, bonus, relics: [...(save?.relics || [])], worn: [...(save?.worn || [])].slice(0, 3), moon: !!save?.moon, twin: mod('twins') && !save?.twinDown,
     node, stance, both, flip: stance === 'shadow', terrain, ev: [], units: [], shots: [], bombs: [], gold: [], buildings: [], trees: [], rocks: [], brood: [], villages: [], pois: [], nests: save?.nests || [1, 0, 0], buff: null, tribT: 30, rival: null, quest: null, questT: 40, foe,
-    time: save?.time || 0, wave: 3, rivalDead: !!save?.rivalDead, over: null, pending: 0, kills: save?.kills || 0, lives: save?.lives ?? 5, nest: { egg: 0, hearth: 0, wall: 0, guard: 0, ...save?.nest },
+    time: save?.time || 0, wave: 3, rivalDead: !!save?.rivalDead, over: null, pending: 0, kills: save?.kills || 0, lives: save?.lives ?? 5, nest: { egg: 0, hearth: 0, armor: 0, ...save?.nest, rite: save?.rite || 0 },
     input: { x: 0, z: 0, fire: false, dive: false, roar: false, grab: false, power: false, land: false },
   };
   const D = S.dragon = {
     x: NEST.x, z: NEST.z, y: 20, yaw: Math.PI * .8, speed: 0, turn: 0, level: save?.level || 1, xp: save?.xp || 0, ups: { ...save?.ups }, path: save?.path || null, path2: save?.path2 || null, dna: save?.dna || CLASSIC, name: save?.name || '', traits: save?.traits || [], gen: save?.gen || 1,
     hp: 1, breath: 100, firing: false, aim: 0, dive: 0, diveCd: 0, roarCd: 0, powCd: 0, gold: 0, hoard: save?.hoard || 0, dead: 0, calm: 9, slow: 0, tired: false, atNest: false, ground: false, held: null, dip: 0, egg: false, dps: 0, sweep: 0,
   };
-  let dealt = 0, guardCd = 0, lavaT = 14, boltT = 8; const has = k => S.worn.includes(k), born = k => D.traits.includes(k); S.has = has;
+  let dealt = 0, lavaT = 14, boltT = 8; const has = k => S.worn.includes(k), born = k => D.traits.includes(k); S.has = has;
   if (born('roar') && !D.ups.roar) D.ups.roar = 1;
   if (D.level >= 5 && !D.path) S.pending++; if (D.level >= 10 && !D.path2) S.pending++;
   const up = k => D.ups[k] || 0;
   const emit = (t, o) => S.ev.push({ ...o, t });
   const stat = S.stat = () => {
-    D.scale = .72 + .075 * (D.level - 1);
+    D.armor = S.nest.armor; D.scale = .72 + .075 * (D.level - 1);
     D.maxHp = 100 + 15 * (D.level - 1) + 35 * up('scale') + Math.min(200, Math.floor(D.hoard / 100) * 10) + (born('thick') ? 30 : 0) + (has('titan') ? 80 : 0); if (has('glass')) D.maxHp *= .75;
     if (D.path === 'frost') D.maxHp *= 1.15; if (D.path2 === 'glacier') D.maxHp *= 1.25; D.maxHp = Math.round(D.maxHp);
     D.vmax = 19.5 * (S.buff?.k === 'wind' ? 1.4 : 1) * (1 + .14 * up('wings')) * (D.path === 'storm' ? 1.12 : 1) * (D.path2 === 'gale' ? 1.18 : 1) * (born('swift') ? 1.08 : 1) * (has('feather') ? 1.15 : 1) * (has('titan') ? .93 : 1) * (mod('storm') ? 1.1 : 1);
     D.range = (13 + D.scale * 4) * (1 + .2 * up('reach'));
     D.cone = .27 + .1 * up('wide');
-    D.power = (S.buff?.k === 'rage' ? 1.7 : 1) * (38 + 4.5 * D.level) * (1 + .3 * up('heat')) * (D.path === 'ember' ? 1.15 : 1) * (born('hot') ? 1.12 : 1) * (has('glass') ? 1.4 : 1);
+    D.power = (S.buff?.k === 'rage' ? 1.7 : 1) * (38 + 4.5 * D.level) * (1 + .3 * up('heat')) * (D.path === 'ember' ? 1.15 : 1) * (born('hot') ? 1.12 : 1) * (has('glass') ? 1.4 : 1) * (1 + .15 * S.nest.rite);
     D.powMax = (D.path ? PATHS[D.path].cd : 1) * (has('clock') ? .65 : 1); D.diveMax = (D.path2 === 'gale' ? 1.8 : 3) * (has('feather') ? .75 : 1) * (born('diver') ? .8 : 1);
     D.element = D.path ? PATHS[D.path].element : 'fire';
   };
@@ -261,7 +262,7 @@ export function createSim(save) {
   };
   const hurtDragon = (n, src) => {
     if (D.dead || S.over) return;
-    if (S.buff?.k === 'ward') n *= .4; n *= (has('greed') ? 1.15 : 1) * bite * (1 - .12 * up('scale')) * (D.dive > 0 ? .5 : 1) * (D.path2 === 'glacier' ? .8 : 1); D.hp -= n; D.calm = 0; emit('ouch', { n }); if (has('thorn')) { const u = S.units.filter(u => foe(u) && u.hp > 0 && Math.hypot(u.x - D.x, u.z - D.z) < 28).sort((a, b) => Math.hypot(a.x - D.x, a.z - D.z) - Math.hypot(b.x - D.x, b.z - D.z))[0]; if (u) { hurt(u, n * 2.5, true); emit('strike', { x: u.x, y: u.y, z: u.z, soft: 1 }); } }
+    if (S.buff?.k === 'ward') n *= .4; n *= (has('greed') ? 1.15 : 1) * bite * (1 - .1 * S.nest.armor) * (1 - .12 * up('scale')) * (D.dive > 0 ? .5 : 1) * (D.path2 === 'glacier' ? .8 : 1); D.hp -= n; D.calm = 0; emit('ouch', { n }); if (has('thorn')) { const u = S.units.filter(u => foe(u) && u.hp > 0 && Math.hypot(u.x - D.x, u.z - D.z) < 28).sort((a, b) => Math.hypot(a.x - D.x, a.z - D.z) - Math.hypot(b.x - D.x, b.z - D.z))[0]; if (u) { hurt(u, n * 2.5, true); emit('strike', { x: u.x, y: u.y, z: u.z, soft: 1 }); } }
     if (D.hp <= 0 && has('moon') && !S.moon) { S.moon = true; D.hp = D.maxHp * .5; S.buff = { k: 'ward', t: 6 }; D.hook = null; D.net = 0; emit('reborn', {}); return; }
     if (D.hp <= 0) { D.hp = 0; D.dead = 4.5; D.gold = 0; D.firing = D.ground = false; D.held = D.hook = null; D.net = 0; if (D.egg) questEnd(false); emit('fall', {}); if (both && --S.lives <= 0) { S.over = 'lose'; emit('over', {}); } }
   };
@@ -483,11 +484,11 @@ export function createSim(save) {
   // ---- drakjägare: jaktlag som spårar draken, och ibland tjuvar som tar en säck guld och flyr ----
   const early = node === 'desert', minLvl = early ? 3 : 4; let huntT = early ? 60 : 110, raidT = early ? 170 : 280, chiefN = R() * 6 | 0;
   const hunterStep = (u, dt, T, dx, dz, dd, go, speed) => {
-    const nd = Math.hypot(u.x - NEST.x, u.z - NEST.z); if (S.nest.wall && nd < 14) hurt(u, S.nest.wall * 26 * dt); if (u.swing > 0) u.swing -= dt;
+    const nd = Math.hypot(u.x - NEST.x, u.z - NEST.z); if (u.swing > 0) u.swing -= dt;
     if (u.role === 'raid') {
       if (u.loot) { go(0, -CASTLE_Z + 12); if (Math.hypot(u.x, u.z + CASTLE_Z - 12) < 6) { u.gone = 1; emit('gone', { n: u.loot }); } }
       else if (nd > 7) { speed(10); go(NEST.x, NEST.z); }
-      else { u.loot = Math.min(D.hoard, Math.ceil(D.hoard * .15 * (1 - .22 * S.nest.wall) / u.of)); if (!u.loot) u.gone = 1; else { D.hoard -= u.loot; stat(); D.hp = Math.min(D.hp, D.maxHp); emit('loot', { n: u.loot }); } }
+      else { u.loot = Math.min(D.hoard, Math.ceil(D.hoard * .15 / u.of)); if (!u.loot) u.gone = 1; else { D.hoard -= u.loot; stat(); D.hp = Math.min(D.hp, D.maxHp); emit('loot', { n: u.loot }); } }
     } else {
       u.t -= dt; const away = u.t <= 0 || D.dead;
       if (away) { u.left = (u.left || 0) + dt; speed(11); go(u.x - dx, u.z - dz); if (dd > 60 || u.left > 9) { u.gone = 1; if (u.chief >= 0) emit('huntEnd', {}); } }
@@ -628,7 +629,6 @@ export function createSim(save) {
     for (const b of S.bombs) { b.t += dt; const k = Math.min(1, b.t / b.T), g = Math.max(0, H(b.x, b.z)); b.cx = b.x0 + (b.x - b.x0) * k; b.cz = b.z0 + (b.z - b.z0) * k; b.y = b.y0 + (g - b.y0) * k + Math.sin(k * Math.PI) * b.T * (b.kind === 'lava' ? 12 : 4); if (b.t >= b.T) boom(b); }
     S.bombs = S.bombs.filter(b => b.t < b.T);
     for (const r of S.rocks) if (r.gone > 0) r.gone -= dt;
-    if (S.nest.guard && (guardCd -= dt) < 0) { const u = S.units.find(u => foe(u) && Math.hypot(u.x - NEST.x, u.z - NEST.z) < 27); guardCd = u ? .9 : .3; if (u) shoot('arrow', 0, NEST.x + (R() - .5) * 8, H(NEST.x, NEST.z) + 3, NEST.z + (R() - .5) * 8, u, 17 * S.nest.guard * (1 + D.level * .06)); }
     if (node === 'volcano' && !D.dead && (lavaT -= dt) < 0) { lavaT = 9 + R() * 6; for (let i = 0; i < 4; i++) lob('lava', { x: VOLCANO.x, y: 26, z: VOLCANO.z }, D.x + (R() - .5) * 30, D.z + (R() - .5) * 30, 2 + R(), 4, 16, 'all'); emit('erupt', {}); }
     // ovädret slår ner där det vill, men aldrig utan varning
     if (mod('storm') && !D.dead && (boltT -= dt) < 0) { boltT = 5 + R() * 5; for (let i = 0; i < 2; i++) { const x = D.x + (R() - .5) * 46, z = D.z + (R() - .5) * 40; lob('sky', { x, y: 40, z }, x, z, 1.7, 4.5, 14, 'all'); } }
@@ -660,7 +660,7 @@ export function createSim(save) {
       for (const s of [0, 1]) if (S.units.filter(u => u.side === s).length < (mod('hordes') ? 82 : 62)) for (let l = 0; l < 3; l++) group(s, l, front(s, l));
     }
   };
-  S.keep = () => ({ v: 3, done, loop, diff: save?.diff || 'normal', stance, level: D.level, xp: D.xp, ups: D.ups, path: D.path, path2: D.path2, dna: D.dna, name: D.name, traits: D.traits, gen: D.gen, world, from: save?.from, relics: S.relics, worn: S.worn, hoard: D.hoard, kills: S.kills, nest: { egg: S.nest.egg, hearth: S.nest.hearth, wall: S.nest.wall, guard: S.nest.guard } });
-  S.save = () => ({ ...S.keep(), node, time: S.time, rivalDead: S.rivalDead, moon: S.moon, twinDown: mod('twins') && !S.twin, lives: S.lives, nests: S.nests, b: S.buildings.map(b => Math.round(b.hp) + (b.kind === 'fort' ? b.side * 10000 : 0)), t: S.villages.map(v => v.side === 2 ? 1 : 0), p: S.pois.map(p => p.taken ? 2 : p.found ? 1 : 0) });
+  S.keep = () => ({ v: 3, done, loop, diff: save?.diff || 'normal', stance, level: D.level, xp: D.xp, ups: D.ups, path: D.path, path2: D.path2, dna: D.dna, name: D.name, traits: D.traits, gen: D.gen, world, from: save?.from, relics: S.relics, worn: S.worn, hoard: D.hoard, kills: S.kills, nest: { egg: S.nest.egg, hearth: S.nest.hearth, armor: S.nest.armor } });
+  S.save = () => ({ ...S.keep(), node, rite: S.nest.rite, time: S.time, rivalDead: S.rivalDead, moon: S.moon, twinDown: mod('twins') && !S.twin, lives: S.lives, nests: S.nests, b: S.buildings.map(b => Math.round(b.hp) + (b.kind === 'fort' ? b.side * 10000 : 0)), t: S.villages.map(v => v.side === 2 ? 1 : 0), p: S.pois.map(p => p.taken ? 2 : p.found ? 1 : 0) });
   return S;
 }

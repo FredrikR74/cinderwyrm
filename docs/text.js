@@ -28,8 +28,8 @@ export const CARD = pick({
 export const SHOPT = pick({
   egg: [['Drakunge', 'Slåss vid din sida och vaktar nästet.'], ['Wyrmling', 'Fights beside you and guards the nest.']],
   hearth: [['Varm härd', 'Du läker snabbare i nästet.'], ['Warm hearth', 'You heal faster in the nest.']],
-  wall: [['Taggmur', 'Skadar tjuvar, som får med sig mindre.'], ['Spike wall', 'Hurts thieves, who carry off less.']],
-  guard: [['Nästvakter', 'Skjuter på alla fiender som kommer nära.'], ['Nest guards', 'Shoot any enemy that comes close.']],
+  armor: [['Smid pansar', '10 % mindre skada per del.'], ['Forge armour', '10% less damage per piece.']],
+  rite: [['Blodsoffer', '15 % starkare eld resten av riket.'], ['Blood rite', '15% stronger breath for the rest of the realm.']],
   troops: [['Trupper', 'Förstärker alla tre vägar direkt.'], ['Reinforce', 'Troops to all three roads at once.']],
   repair: [['Laga', 'Reser era torn och lagar borgen lite.'], ['Repair', 'Raises your towers, mends the castle a bit.']],
 });

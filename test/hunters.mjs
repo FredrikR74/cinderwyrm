@@ -2,7 +2,7 @@
 import { createSim, NESTS } from '../docs/sim.js'; import assert from 'assert';
 const mk = (nest, level = 9, more) => createSim({ v: 3, node: 'green', done: [], level, hoard: 600, nest, stance: 'blue', ...more });
 const run = (S, t, f) => { const c = {}; for (let i = 0; i < t * 30 && !S.over; i++) { f?.(S, i / 30); S.step(1 / 30); while (S.pending) S.choose(S.choices()[0]); for (const e of S.ev) c[e.t] = (c[e.t] || 0) + 1; S.ev.length = 0; } return c; };
-for (const [name, nest] of Object.entries({ inget: {}, 'tre ungar': { egg: 3 }, 'två vakter': { guard: 2 }, 'mur+vakt': { wall: 1, guard: 1 }, allt: { egg: 3, guard: 3, wall: 3 } })) {
+for (const [name, nest] of Object.entries({ inget: {}, 'tre ungar': { egg: 3 }, 'en unge': { egg: 1 } })) {
   const S = mk(nest); S.callRaid(); S.questT = 1e9; let min = 600; const c = run(S, 100, S => { S.dragon.x = 200; S.dragon.z = -20; S.dragon.hp = 1e5; S.dragon.landed = true; S.lair.hp = 520; min = Math.min(min, S.dragon.hoard); });
   console.log(name.padEnd(11), 'lägst', min, 'slut', S.dragon.hoard, JSON.stringify(Object.fromEntries(['raid', 'loot', 'back', 'gone'].map(k => [k, c[k] || 0])))); assert(min >= 600 * .85 - 3, 'högst 15 %');
 }

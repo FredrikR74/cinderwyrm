@@ -3,7 +3,7 @@ import { createRequire } from 'module'; const { chromium } = createRequire('/')(
 const [node = 'green', q = 'high', w = 1180, h = 820] = process.argv.slice(2); const b = await chromium.launch(), errs = [], c = await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: true, locale: 'sv-SE' }), p = await c.newPage();
 p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => ['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text()) && errs.push(m.text().slice(0, 900)));
 const path = { green: 'ember', snow: 'frost', desert: 'storm', isles: 'ember', volcano: 'storm' }[node];
-await p.addInitScript(([n, q, path]) => { localStorage.setItem('cinderwyrm-1', JSON.stringify({ v: 3, node: n, done: ['green'], level: 9, ups: { roar: 1 }, path, hoard: 500, nest: { egg: 1, wall: 1, guard: 1 }, stance: 'blue' })); localStorage.setItem('cinderwyrm-1-gfx', q); localStorage.setItem('cinderwyrm-1-tips', '{"fly":1,"fire":1,"dive":1,"shop":1,"grab":1}'); }, [node, q, path]);
+await p.addInitScript(([n, q, path]) => { localStorage.setItem('cinderwyrm-1', JSON.stringify({ v: 3, node: n, done: ['green'], level: 9, ups: { roar: 1 }, path, hoard: 500, nest: { egg: 1, armor: 3 }, stance: 'blue' })); localStorage.setItem('cinderwyrm-1-gfx', q); localStorage.setItem('cinderwyrm-1-tips', '{"fly":1,"fire":1,"dive":1,"shop":1,"grab":1}'); }, [node, q, path]);
 const shot = n => p.screenshot({ path: `shots/l-${node}-${n}.png` });
 try {
   await p.goto('http://localhost:8123/#test'); await p.waitForFunction(() => window.test, null, { timeout: 40000 }); await p.waitForTimeout(1200); await shot('0title');
