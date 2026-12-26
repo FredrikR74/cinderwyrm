@@ -35,7 +35,7 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('fire').
 for (const k of ['dive', 'roar', 'grab', 'power', 'land']) $(k).addEventListener('pointerdown', e => { e.preventDefault(); if (mode === 'play') S.input[k] = true; });
 for (const t of ['contextmenu', 'gesturestart', 'dblclick', 'selectstart']) document.addEventListener(t, e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
-addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape' && mode === 'nest') return go('play'); if (e.code === 'Escape' && (mode === 'play' || mode === 'pause')) return go(mode === 'play' ? 'pause' : 'play'); if (mode !== 'play') return; keys.add(e.code); if (e.code === 'ShiftLeft' || e.code === 'KeyF') S.input.dive = true; if (e.code === 'KeyE') S.input.power = true; if (e.code === 'KeyQ') S.input.grab = true; if (e.code === 'KeyR') S.input.roar = true; if (e.code === 'KeyC') S.input.land = true; if (/Space|Arrow/.test(e.code)) e.preventDefault(); });
+addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'Escape' && (mode === 'nest' || mode === 'chart') || e.code === 'KeyM' && mode === 'chart') return go('play'); if (e.code === 'KeyM' && mode === 'play') return chart(); if (e.code === 'Escape' && (mode === 'play' || mode === 'pause')) return go(mode === 'play' ? 'pause' : 'play'); if (mode !== 'play') return; keys.add(e.code); if (e.code === 'ShiftLeft' || e.code === 'KeyF') S.input.dive = true; if (e.code === 'KeyE') S.input.power = true; if (e.code === 'KeyQ') S.input.grab = true; if (e.code === 'KeyR') S.input.roar = true; if (e.code === 'KeyC') S.input.land = true; if (/Space|Arrow/.test(e.code)) e.preventDefault(); });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', release);
 function readInput() {
   const k = (a, b) => (keys.has(a) || keys.has(b)) ? 1 : 0; let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), z = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp'); const l = Math.hypot(x, z);
@@ -73,27 +73,78 @@ const closest = l => { let b = null, m = 1e9; for (const o of l) { const d = Mat
 const near = () => closest(S.units.filter(S.foe)), tower = () => closest(S.buildings.filter(b => b.kind === 'tower' && b.side && b.hp > 0));
 
 // ---- karta ----
-const mc = $('map'), mx = mc.getContext('2d'), MS = 2; const MW = mc.width = 110 * MS, MH = mc.height = Math.round(110 * HALF_Z / HALF_X) * MS;
-const px = x => (x / HALF_X + 1) / 2 * MW, pz = z => (z / HALF_Z + 1) / 2 * MH;
-function drawLand() { mc.style.background = BIOME[S.node].lava ? '#c2480e' : BIOME[S.node].deep; map0 = document.createElement('canvas'); map0.width = MW; map0.height = MH; const c = map0.getContext('2d'); for (let y = 0; y < MH; y += 2) for (let x = 0; x < MW; x += 2) { const X = (x / MW * 2 - 1) * HALF_X, Z = (y / MH * 2 - 1) * HALF_Z, h = S.terrain.height(X, Z); if (h < -.35) continue; c.fillStyle = h > 11 ? BIOME[S.node].rock : S.terrain.laneDist(X, Z) < 4 ? BIOME[S.node].path : BIOME[S.node].grass[Z * (S.flip ? -1 : 1) < 0 ? 1 : 0]; c.fillRect(x, y, 2, 2); } }
-function drawMap() {
-  mx.clearRect(0, 0, MW, MH); mx.drawImage(map0, 0, 0); const dot = (x, z, r, c) => { mx.fillStyle = c; mx.beginPath(); mx.arc(px(x), pz(z), r, 0, 7); mx.fill(); };
-
-  const disc = (x, y, r, c) => { mx.fillStyle = c; mx.beginPath(); mx.arc(x, y, r, 0, 7); mx.fill(); };
-  const col = s => (S.flip ? 1 - s : s); for (const u of S.units) if (u.type !== 'hunter' && u.side < 2) dot(u.x, u.z, 2.2, col(u.side) ? '#d9a8ff' : '#bfe0ff');
-  for (const v of S.villages) dot(v.x, v.z, 4, v.side === 2 ? '#ffc928' : col(v.side) ? '#6a35a0' : '#2f6fc4');
-  for (const p of S.pois) if (p.found && !p.taken) { const x = px(p.x), y = pz(p.z); mx.fillStyle = p.kind === 'chest' ? '#ffe270' : p.cd > 0 ? '#8a97a0' : '#8ff0ff'; mx.strokeStyle = '#16232b'; mx.lineWidth = 3; mx.beginPath(); if (p.kind === 'chest') { mx.moveTo(x - 6, y - 6); mx.lineTo(x + 6, y + 6); mx.moveTo(x + 6, y - 6); mx.lineTo(x - 6, y + 6); mx.lineWidth = 7; mx.stroke(); mx.strokeStyle = '#ffe270'; mx.lineWidth = 4; mx.stroke(); } else { mx.moveTo(x, y - 8); mx.lineTo(x + 5, y); mx.lineTo(x, y + 8); mx.lineTo(x - 5, y); mx.closePath(); mx.stroke(); mx.fill(); } }
-  for (const b of S.buildings) if (b.kind === 'lair') { const x = px(b.x), y = pz(b.z), k = b.hp > 0; mx.fillStyle = k ? '#ff8a1f' : '#77858c'; mx.strokeStyle = '#16232b'; mx.lineWidth = 4; mx.beginPath(); mx.moveTo(x, y - 10); mx.lineTo(x + 10, y + 8); mx.lineTo(x - 10, y + 8); mx.closePath(); mx.stroke(); mx.fill(); } else if (b.hp > 0 && b.kind !== 'house') { const r = b.kind === 'castle' ? 9 : b.kind === 'fort' ? 6 : 5; mx.fillStyle = '#16232b'; mx.fillRect(px(b.x) - r - 2, pz(b.z) - r - 2, r * 2 + 4, r * 2 + 4); mx.fillStyle = b.side > 1 ? '#ffc928' : col(b.side) ? '#a35be0' : '#4d95ee'; mx.fillRect(px(b.x) - r, pz(b.z) - r, r * 2, r * 2); if (b.kind === 'fort') { mx.fillStyle = '#16232b'; mx.fillRect(px(b.x) - 2, pz(b.z) - 2, 4, 4); } }
-  NESTS.forEach((n, i) => { dot(n.x, n.z, 7, '#16232b'); dot(n.x, n.z, 5, S.nests[i] ? '#ffd23f' : '#77858c'); }); const tri = (d, c, s) => { mx.save(); mx.translate(px(d.x), pz(d.z)); mx.rotate(Math.PI - d.yaw); mx.beginPath(); mx.moveTo(0, -s); mx.lineTo(s * .8, s * .8); mx.lineTo(-s * .8, s * .8); mx.closePath(); mx.fillStyle = c; mx.strokeStyle = '#16232b'; mx.lineWidth = 3; mx.stroke(); mx.fill(); mx.restore(); };
-  // drakjägarna: stora orange romber med en puls, ritade ovanpå allt annat
-  const pulse = (performance.now() / 700) % 1; for (const u of S.units) if (u.type === 'hunter') { const x = px(u.x), y = pz(u.z); mx.strokeStyle = `rgba(255,120,30,${1 - pulse})`; mx.lineWidth = 4; mx.beginPath(); mx.arc(x, y, 7 + pulse * 17, 0, 7); mx.stroke(); mx.beginPath(); mx.moveTo(x, y - 11); mx.lineTo(x + 9, y); mx.lineTo(x, y + 11); mx.lineTo(x - 9, y); mx.closePath(); mx.fillStyle = u.loot ? '#ffe270' : '#ff8a1f'; mx.strokeStyle = '#16232b'; mx.lineWidth = 4; mx.stroke(); mx.fill(); }
-  // strider som går dåligt: gult utropstecken vid underläge, rött och blinkande när något är nära att falla
-  for (const a of S.alarms) { const x = clamp(px(a.x), 16, MW - 16), y = clamp(pz(a.z), 16, MH - 16), bad = a.lvl > 1, r = bad ? 15 : 11; if (bad) { mx.strokeStyle = `rgba(255,40,30,${1 - pulse})`; mx.lineWidth = 6; mx.beginPath(); mx.arc(x, y, r + pulse * 24, 0, 7); mx.stroke(); } disc(x, y, r + 3, '#16232b'); disc(x, y, r, bad ? pulse < .5 ? '#ff2d1f' : '#c01616' : '#ffd23f'); mx.fillStyle = bad ? '#fff' : '#16232b'; mx.fillRect(x - 2.5, y - r * .62, 5, r * .72); mx.fillRect(x - 2.5, y + r * .3, 5, 5); }
-  if (S.quest) dot(S.quest.at.x, S.quest.at.z, 5 + pulse * 4, '#fff27a');
-  if (S.rival && !S.rival.under) tri(S.rival, '#7dffb0', 13); tri(S.dragon, '#ff4a3a', 11);
+// Den lilla kartan visar trakten runt draken, den stora hela riket. Båda ritas av samma funktion.
+const mc = $('map'), big = $('big'), INK = '#16232b', NEAR = 170;
+function drawLand() {
+  const B = BIOME[S.node], w = HALF_X, h = HALF_Z; mc.style.background = big.style.background = B.lava ? '#c2480e' : B.deep;
+  map0 = document.createElement('canvas'); map0.width = w; map0.height = h; const c = map0.getContext('2d'), im = c.createImageData(w, h), d = im.data;
+  const rgb = v => { c.fillStyle = v; const n = parseInt(c.fillStyle.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, rock = rgb(B.rock), path = rgb(B.path), grass = B.grass.map(rgb);
+  for (let x = 0; x < w; x++) { let was = 0; for (let y = 0; y < h; y++) { const X = x * 2 + 1 - HALF_X, Z = y * 2 + 1 - HALF_Z, H = S.terrain.height(X, Z), i = (y * w + x) * 4; if (H > -.35) { const k = clamp(1 + (H - was) * .09, .72, 1.25) * .82, q = H > 11 ? rock : S.terrain.laneDist(X, Z) < 4 ? path : grass[Z * (S.flip ? -1 : 1) < 0 ? 1 : 0]; d[i] = q[0] * k; d[i + 1] = q[1] * k; d[i + 2] = q[2] * k; d[i + 3] = 255; } was = H; } }
+  c.putImageData(im, 0, 0);
 }
-
-mc.addEventListener('pointerdown', e => { e.preventDefault(); mc.classList.toggle('big'); });
+const MARK = { // alla tecken ritas runt origo, i skärmens bildpunkter
+  poly(x, pts, fill, line = 2.5) { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = line * 2; x.stroke(); x.fillStyle = fill; x.fill(); },
+  disc(x, r, fill) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.strokeStyle = INK; x.lineWidth = 4; x.stroke(); x.fillStyle = fill; x.fill(); },
+  tower(x, c) { MARK.poly(x, [[-3.5, 6], [-3.5, -1], [-5, -2], [-5, -6.5], [-1.8, -6.5], [-1.8, -4.5], [1.8, -4.5], [1.8, -6.5], [5, -6.5], [5, -2], [3.5, -1], [3.5, 6]], c, 1.8); },
+  fort(x, c) { MARK.poly(x, [[-7, -6], [0, -8], [7, -6], [6, 2], [0, 8], [-6, 2]], c, 2); },
+  castle(x, c) { MARK.poly(x, [[-11, 8], [-11, -9], [-6, -9], [-6, -4], [-3, -4], [-3, -12], [3, -12], [3, -4], [6, -4], [6, -9], [11, -9], [11, 8]], c); x.fillStyle = INK; x.fillRect(-2.5, 1, 5, 7); },
+  nest(x, c = '#ffd23f') { MARK.disc(x, 7, c); x.fillStyle = INK; x.beginPath(); x.ellipse(0, 0, 2.8, 3.8, 0, 0, 7); x.fill(); },
+  lair(x, c) { MARK.poly(x, [[0, -8], [8, 7], [-8, 7]], c, 2); },
+  hunter(x, c, k = 1) { MARK.poly(x, [[0, -7 * k], [6 * k, 0], [0, 7 * k], [-6 * k, 0]], c, 2); },
+  chest(x, c) { x.lineCap = 'round'; for (const [w, s] of [[7, INK], [3.5, c]]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); x.moveTo(-4.5, -4.5); x.lineTo(4.5, 4.5); x.moveTo(4.5, -4.5); x.lineTo(-4.5, 4.5); x.stroke(); } },
+  shrine(x, c) { MARK.poly(x, [[0, -7], [4, 0], [0, 7], [-4, 0]], c, 1.6); },
+  village(x, c) { MARK.poly(x, [[0, -5], [5, -1], [4, 5], [-4, 5], [-5, -1]], c, 1.5); },
+  boss(x) { MARK.poly(x, [[0, -10], [3, -3.5], [10, -3.5], [4.5, 1], [6.5, 8.5], [0, 4], [-6.5, 8.5], [-4.5, 1], [-10, -3.5], [-3, -3.5]], '#7dffb0', 2); },
+  alarm(x, bad, on = true) { MARK.disc(x, bad ? 9.5 : 8, bad ? on ? '#ff2d1f' : '#a81212' : '#ffd23f'); x.fillStyle = bad ? '#ffe9a8' : INK; x.fillRect(-1.6, -5.5, 3.2, 6.5); x.fillRect(-1.6, 2.6, 3.2, 3.2); },
+  quest(x, c = '#fff27a') { MARK.disc(x, 6.5, c); x.fillStyle = INK; x.beginPath(); x.arc(0, 0, 2.4, 0, 7); x.fill(); },
+  // draken: det enda vita på kartan
+  you(x, a = 0, k = 1) { x.rotate(a); MARK.poly(x, [[0, -13 * k], [9 * k, 10 * k], [0, 5 * k], [-9 * k, 10 * k]], '#fff', 2.6); x.beginPath(); x.moveTo(0, -5 * k); x.lineTo(3.8 * k, 4.6 * k); x.lineTo(0, 2.6 * k); x.lineTo(-3.8 * k, 4.6 * k); x.closePath(); x.fillStyle = '#e8321f'; x.fill(); },
+};
+const RED = '#a35be0', BLUE = '#3f8df0', col = s => s > 1 ? '#ffc928' : (S.flip ? 1 - s : s) ? RED : BLUE;
+function fit(c, w, h) { const r = Math.min(3, devicePixelRatio || 1), W = Math.round(w * r), Hh = Math.round(h * r); if (c.width !== W || c.height !== Hh) { c.width = W; c.height = Hh; } const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); return x; }
+function paint(x, w, h, all) {
+  const D = S.dragon, k = all ? w / (HALF_X * 2) : w / NEAR, cx = all ? 0 : D.x, cz = all ? 0 : D.z, X = v => (v - cx) * k + w / 2, Y = v => (v - cz) * k + h / 2, pulse = performance.now() / 700 % 1;
+  x.imageSmoothingQuality = 'high'; x.drawImage(map0, X(-HALF_X), Y(-HALF_Z), HALF_X * 2 * k, HALF_Z * 2 * k);
+  const put = (o, f, ...a) => { const px = X(o.x), py = Y(o.z); if (px < -14 || py < -14 || px > w + 14 || py > h + 14) return; x.save(); x.translate(px, py); f(x, ...a); x.restore(); };
+  // det som är viktigt syns i kanten när det ligger utanför, med en spets åt rätt håll
+  const edge = (o, r, c, f, ...a) => { const px = X(o.x), py = Y(o.z), m = r + 7, dx = px - w / 2, dy = py - h / 2, q = Math.min(1, (w / 2 - m) / (Math.abs(dx) || 1), (h / 2 - m) / (Math.abs(dy) || 1)); x.save(); x.translate(w / 2 + dx * q, h / 2 + dy * q); if (q < 1) { x.save(); x.rotate(Math.atan2(dx, -dy)); MARK.poly(x, [[0, -r - 6], [5, -r + 1], [-5, -r + 1]], c, 1.6); x.restore(); const z = .82; x.scale(z, z); } f(x, ...a); x.restore(); };
+  // frontlinjerna: varje sidas väg i sin färg, fram till de främsta trupperna
+  x.lineCap = 'butt'; for (let l = 0; l < 3; l++) {
+    let own = S.front(0, l), foe = S.front(1, l); for (const u of S.units) if (u.lane === l && !u.hold && !u.boss && u.type !== 'hunter' && u.type !== 'wagon') { if (u.side === 0 && u.z < own) own = u.z; if (u.side === 1 && u.z > foe) foe = u.z; }
+    if (own < foe) own = foe = (own + foe) / 2;
+    const road = (a, b) => { x.beginPath(); for (let i = 0; i <= 24; i++) { const z = a + (b - a) * i / 24; x.lineTo(X(S.terrain.laneX(l, z)), Y(z)); } };
+    for (const [s, from, to] of [[0, 212, own], [1, -212, foe]]) { road(from, to); x.strokeStyle = INK + 'aa'; x.lineWidth = all ? 6 : 8; x.stroke(); x.strokeStyle = col(s); x.lineWidth = all ? 3.5 : 5; x.stroke(); }
+    const mid = (own + foe) / 2; if (foe - own > -25) put({ x: S.terrain.laneX(l, mid), z: mid }, x => { x.fillStyle = INK; x.fillRect(-11, -3.5, 22, 7); x.fillStyle = '#ffd23f'; x.fillRect(-9, -1.5, 18, 3); });
+  }
+  if (all) { for (const v of S.villages) put(v, MARK.village, col(v.side)); for (const p of S.pois) if (p.found && (p.kind !== 'chest' || p.taken)) put(p, p.kind === 'chest' ? MARK.chest : MARK.shrine, p.taken || p.cd > 0 ? '#8a97a0' : '#7fe6f5'); }
+  for (const p of S.pois) if (p.found && p.kind === 'chest' && !p.taken) put(p, MARK.chest, '#ffe270');
+  for (const b of S.buildings) if (b.kind === 'lair') put(b, MARK.lair, b.hp > 0 ? '#ff8a1f' : '#77858c'); else if (b.hp > 0 && b.kind !== 'house') put(b, MARK[b.kind], col(b.side));
+  NESTS.forEach((n, i) => { if (all || S.nests[i]) put(n, MARK.nest, S.nests[i] ? '#ffd23f' : '#8a97a0'); });
+  for (const u of S.units) if (u.type === 'hunter' && !u.loot && !(u.chief >= 0)) put(u, MARK.hunter, '#ff8a1f');
+  if (all) { x.textAlign = 'center'; x.font = `700 ${w < 270 ? 13 : 15}px "Alegreya Sans", sans-serif`; x.lineJoin = 'round'; const name = (o, t, dy) => { const m = x.measureText(t).width / 2 + 5, a = clamp(X(o.x), m, w - m), b = Y(o.z) + dy; x.strokeStyle = INK; x.lineWidth = 4; x.strokeText(t, a, b); x.fillStyle = '#ffe9c4'; x.fillText(t, a, b); };
+    const cap = s => s[0].toUpperCase() + s.slice(1); S.castle.forEach((c, i) => name(c, cap(names()[i]), 23)); name(S.lair, L('Jägarlägret', 'Hunters\' camp'), 21); name(NESTS[0], L('Nästet', 'The nest'), 21); if (S.rival && !S.rival.under) name(S.rival, bossName(), 24); }
+  // bara det närmaste nästet får ta plats i kanten
+  const near = home(); if (!all && near) { const px = X(near.x), py = Y(near.z); if (px < 7 || py < 7 || px > w - 7 || py > h - 7) edge(near, 7, '#ffd23f', MARK.nest); }
+  if (S.quest) edge(S.quest.at, 6.5, '#fff27a', MARK.quest);
+  for (const u of S.units) if (u.type === 'hunter' && (u.loot || u.chief >= 0)) edge(u, 9, u.loot ? '#ffe270' : '#ff8a1f', MARK.hunter, u.loot ? '#ffe270' : '#ff8a1f', 1.4);
+  if (S.rival && !S.rival.under) edge(S.rival, 10, '#7dffb0', MARK.boss);
+  for (const a of S.alarms) edge(a, 9.5, a.lvl > 1 ? '#ff2d1f' : '#ffd23f', MARK.alarm, a.lvl > 1, pulse < .5);
+  // du själv, överst, med en ljus kägla åt det håll du flyger
+  x.save(); x.translate(X(D.x), Y(D.z)); const a = Math.PI - D.yaw, R = all ? 46 : 52, g = x.createRadialGradient(0, 0, 4, 0, 0, R); g.addColorStop(0, '#ffffffc0'); g.addColorStop(1, '#ffffff00'); x.save(); x.rotate(a); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, -Math.PI / 2 - .48, -Math.PI / 2 + .48); x.fill(); x.restore();
+  if (all) { x.strokeStyle = `rgba(255,255,255,${1 - pulse})`; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 12 + pulse * 18, 0, 7); x.stroke(); } MARK.you(x, a, all ? 1 : 1.05); x.restore();
+}
+function drawMap() { const w = mc.clientWidth, h = mc.clientHeight; if (w) paint(fit(mc, w, h), w, h, false); }
+function drawChart() {
+  const wide = innerWidth > innerHeight, room = wide ? [innerWidth - 300, innerHeight - 28] : [innerWidth - 38, innerHeight - 290], k = Math.min(room[0] / HALF_X, room[1] / HALF_Z), w = Math.round(HALF_X * k), h = Math.round(HALF_Z * k); big.style.width = w + 'px'; big.style.height = h + 'px'; big.style.boxSizing = 'content-box'; paint(fit(big, w, h), w, h, true);
+}
+function chart() {
+  go('chart'); $('keys').replaceChildren(...[
+    [L('Du, och dit du flyger', 'You, and where you are heading'), MARK.you, 0, .85], [L('Näste', 'Nest'), MARK.nest], [L('Torn', 'Tower'), MARK.tower, col(1)], [L('Fort', 'Fort'), MARK.fort, col(1)], [L('By', 'Village'), MARK.village, col(1)], [L('Skattkista', 'Treasure chest'), MARK.chest, '#ffe270'], [L('Helgedom', 'Shrine'), MARK.shrine, '#7fe6f5'],
+    [L('Jägarläger', 'Hunters\' camp'), MARK.lair, '#ff8a1f'], [L('Drakjägare', 'Dragon hunter'), MARK.hunter, '#ff8a1f', 1.2], [L('Uppdrag', 'Quest'), MARK.quest], [L('Er sida är i underläge', 'Your side is outnumbered'), MARK.alarm, false], [L('Nära att falla', 'About to fall'), MARK.alarm, true],
+  ].map(([t, f, ...a]) => { const d = el('div'), c = document.createElement('canvas'); d.append(c, el('span', '', t)); const x = fit(c, 26, 26); x.translate(13, 13); f(x, ...a); return d; })); drawChart();
+}
+mc.addEventListener('click', () => { if (mode === 'play') chart(); }); mc.addEventListener('pointerdown', e => e.stopPropagation());
+$('shut').onclick = big.onclick = () => go('play');
 
 // ---- gränssnitt ----
 let mapT = 0;
@@ -204,7 +255,7 @@ function words() {
 for (const i of ['lang', 'lang2']) $(i).onclick = () => { setLang(getLang() === 'sv' ? 'en' : 'sv'); words(); if (mode === 'pause') sheet(); };
 const FS = document.documentElement; $('full').hidden = !FS.requestFullscreen; $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : FS.requestFullscreen()).catch(() => { $('full').hidden = true; }); };
 document.addEventListener('visibilitychange', () => { audio.sleep(document.hidden); if (document.hidden && mode === 'play') { keep(); sheet(); go('pause'); } });
-addEventListener('resize', () => view.resize());
+addEventListener('resize', () => { view.resize(); mapT = 0; if (mode === 'chart') requestAnimationFrame(drawChart); });
 
 // ---- loopen ----
 begin(saved); go('title'); words(); $('msg').textContent = '';
@@ -214,7 +265,7 @@ requestAnimationFrame(function loop(now) {
   requestAnimationFrame(loop); const raw = (now - prev) / 1000, real = Math.min(.1, raw), dt = Math.min(.05, real); prev = now; if (mode === 'load') return;
   fn++; if ((ft += raw) > .5) { if (fpsOn) $('fps').textContent = `${Math.round(fn / ft)} ${L('b/s', 'fps')} · ${{ low: L('låg', 'low'), medium: L('medel', 'medium'), high: L('hög', 'high') }[view.level()]}`; fn = ft = 0; }
   if (mode === 'play') { readInput(); S.step(dt); events(); if (S.pending && mode === 'play') cards(); if ((saveT += dt) > 10) { saveT = 0; keep(); } }
-  const D = S.dragon, still = ['level', 'pause', 'end', 'nest', 'map'].includes(mode);
+  const D = S.dragon, still = ['level', 'pause', 'end', 'nest', 'map', 'chart'].includes(mode);
   const flap = view.frame(still ? 0 : dt, S, mode === 'title', mode === 'play' ? real : 0); if (flap && mode === 'play') audio.play('flap');
   audio.loops(mode === 'play' && (D.firing || S.rival?.firing), mode === 'play' ? D.speed : 0, D.element);
   audio.score(mode === 'play' ? S.rival ? 1 : clamp((D.calm < 4 ? .5 : 0) + (D.firing ? .4 : 0) + .15, 0, .9) : .05);

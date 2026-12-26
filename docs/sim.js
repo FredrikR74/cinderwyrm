@@ -38,6 +38,7 @@ export const UNITS = {
   mage:     { hp: 45, speed: 2.8, range: 16, dmg: 13, cd: 3.2, xp: 20, air: 22, shot: 'orb' },
   hunter:   { hp: 65, speed: 8.0, range: 13, dmg: 9,  cd: 2.2, xp: 26, air: 18, shot: 'bolt' },
 };
+const TREE = 7;
 const BUILD = { castle: { hp: 4500, r: 10 }, tower: { hp: 850, r: 3.5 }, house: { hp: 80, r: 2.4 }, fort: { hp: 620, r: 5.5 }, lair: { hp: 520, r: 5 } };
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -275,6 +276,23 @@ export function createSim(save) {
     const dx = o.x - d.x, dz = o.z - d.z, l = Math.hypot(dx, dz); if (l > range + r) return false;
     return l < r + 2 || Math.abs(angDiff(Math.atan2(dx, dz), d.yaw + d.aim)) < cone + Math.atan(r / l);
   };
+  // Lägsta tillåtna höjd: mark, träd, hus och ruiner med en brant ramp runt om, så att inget flyger genom något.
+  const SOLID = { castle: [31, 12.2], tower: [17.2, 3.8], house: [6, 3], fort: [8.6, 5.6], lair: [5.4, 6] }, grid = new Map(), cell = (x, z) => (Math.floor(x / 8) + 200) * 1000 + Math.floor(z / 8) + 200;
+  for (const t of S.trees) { const k = cell(t.x, t.z); grid.has(k) ? grid.get(k).push(t) : grid.set(k, [t]); }
+  const cover = (x, z, size) => {
+    const clear = 1 + size * 1.8, pad = size * 1.8; let y = Math.max(0, H(x, z)) + clear;
+    const over = (top, r, d, k) => { const v = top + clear - Math.max(0, d - r - pad) * k; if (v > y) y = v; };
+    for (const b of S.buildings) { const [h, r] = SOLID[b.kind], dx = b.x - x, dz = b.z - z, m = r + pad + 20; if (dx > m || dx < -m || dz > m || dz < -m) continue; over(b.y + (b.hp > 0 ? h : Math.min(h, 4)), r, Math.hypot(dx, dz), 2.4); }
+    for (const p of S.pois) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) over(p.y + 5, 4, Math.hypot(p.x - x, p.z - z), 3);
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const t of grid.get(cell(x + i * 8, z + j * 8)) || []) if (!t.done) over(t.y + TREE * t.s, 1.2 * t.s, Math.hypot(t.x - x, t.z - z), 3);
+    return y;
+  };
+  S.cover = cover;
+  // högsta hindret en bit framåt, så att draken börjar stiga i tid
+  const lookout = (o, size, times) => { let y = 0; for (const t of times) { const l = o.speed * t; y = Math.max(y, cover(o.x + Math.sin(o.yaw) * l, o.z + Math.cos(o.yaw) * l, size)); } return y; };
+  // till fots går draken runt byggnaderna i stället för in i dem
+  const aside = (o, x, z, r, max) => { const dx = o.x - x, dz = o.z - z, l = Math.hypot(dx, dz) || .01; if (l >= r) return false; const k = Math.min(r - l, max); o.x += dx / l * k; o.z += dz / l * k; return r - l > max; };
+
   const flyStep = dt => {
     const I = S.input;
     if (S.over) return; if (D.dead) { D.dead -= dt; D.y = Math.max(H(D.x, D.z) + 1, D.y - 14 * dt); D.speed *= 1 - dt; if (D.dead <= 0) { D.dead = 0; const n = NESTS.filter((n, i) => S.nests[i]).sort((a, b) => Math.hypot(a.x - D.x, a.z - D.z) - Math.hypot(b.x - D.x, b.z - D.z))[0]; Object.assign(D, { x: n.x, z: n.z, y: 40, speed: 0, breath: 100, calm: 9 }); D.hp = D.maxHp; emit('rise', {}); } return; }
@@ -313,19 +331,26 @@ export function createSim(save) {
     D.site = NESTS.findIndex(n => Math.hypot(D.x - n.x, D.z - n.z) < 9); D.atNest = D.site >= 0 && !!S.nests[D.site];
     const landed = D.atNest && !mag && D.dive <= 0, g = Math.max(0, H(D.x, D.z));
     const alt = landed ? 1.6 * D.scale : D.ground ? 1.6 * D.scale : D.dive > .15 || D.dip > .15 ? 1.6 + D.scale * .5 : 8 + D.scale * 2.2;
-    D.landed = landed; D.y += (g + alt - D.y) * Math.min(1, dt * (D.dive > .15 || D.dip > .15 ? 7 : D.ground ? 4 : 2.6));
+    const low = D.dive > .15 || D.dip > .15, q0 = S.rival, giant = q0 && (q0.kind === 'giant' || q0.kind === 'king') ? q0 : null, tall = giant?.kind === 'giant' ? 15 : 10; let y = g + alt, floor = 0;
+    if (D.ground) { floor = g + D.scale * .8; for (const b of S.buildings) if (b.hp > 0) { const top = b.y + SOLID[b.kind][0], high = D.y > top; if (aside(D, b.x, b.z, SOLID[b.kind][1] + D.scale, high ? 25 * dt : 99) && high) floor = Math.max(floor, top + D.scale); } }
+    else if (!landed) { if (D.rise > 0) for (const b of S.buildings) if (b.hp > 0 && D.y < b.y + SOLID[b.kind][0] + D.scale) aside(D, b.x, b.z, SOLID[b.kind][1] + D.scale, 99);
+      floor = cover(D.x, D.z, D.scale); y = Math.max(y, lookout(D, D.scale, low ? [.12, .25] : [.2, .4, .65, .9]) + (low ? 0 : 1)); if (giant && !low && Math.hypot(giant.x - D.x, giant.z - D.z) < 14) y = Math.max(y, giant.y + tall + 1 + D.scale * 1.8); }
+    // rakt upp från marken stiger draken mjukt även när den står intill ett hus eller träd
+    D.rise = D.ground || landed ? 1 : D.rise - dt; if (D.rise > 0 && !D.ground) floor = Math.min(floor, Math.max(g + 1, D.y + 26 * dt));
+    if (giant && D.y < giant.y + tall) aside(D, giant.x, giant.z, 2.5 + D.scale, 60 * dt);
+    D.landed = landed; D.y += (y - D.y) * Math.min(1, dt * (low ? 7 : D.ground ? 4 : y > D.y ? 4 : 2.6)); if (D.y < floor) D.y = floor;
     if (D.atNest) {
       if (D.hp < D.maxHp) D.hp = Math.min(D.maxHp, D.hp + D.maxHp * (.16 + .1 * S.nest.hearth) * dt);
       if (D.egg) questEnd(true);
       if (D.gold > 0) { const n = D.gold; D.gold = 0; const m = D.maxHp; D.hoard += n; stat(); D.hp += D.maxHp - m; emit('hoard', { n }); gainXp(n * .8); }
     } else if (D.calm > 5) D.hp = Math.min(D.maxHp, D.hp + 1.5 * dt);
 
-    if (D.dive > 0 && D.y - g < 5) {
+    if (D.dive > 0) for (const b of S.buildings) if (foe(b) && b.hp > 0 && b.hitDive !== D.diveId && D.y < b.y + SOLID[b.kind][0] + 5 + D.scale * 2 && Math.hypot(b.x - D.x, b.z - D.z) < b.r + 1 + D.scale) { b.hitDive = D.diveId; hurt(b, 45 + D.level * 6, true); emit('bite', { x: b.x, y: b.y + SOLID[b.kind][0], z: b.z }); }
+    if (D.dive > 0 && D.y - g < 5 + D.scale * 2) {
       for (const u of S.units) if (foe(u) && u.hitDive !== D.diveId && Math.hypot(u.x - D.x, u.z - D.z) < 2.6 + D.scale * 1.5) {
         u.hitDive = D.diveId; hurt(u, (42 + D.level * 5) * (1 + .35 * up('jaws')) * (D.path2 === 'tyrant' ? 1.8 : 1), true); emit('bite', { x: u.x, y: u.y, z: u.z });
         if (u.hp <= 0) D.hp = Math.min(D.maxHp, D.hp + (5 + 3 * up('jaws')) * (D.path2 === 'tyrant' ? 1.7 : 1));
       }
-      for (const b of S.buildings) if (foe(b) && b.hp > 0 && b.hitDive !== D.diveId && Math.hypot(b.x - D.x, b.z - D.z) < b.r + 1 + D.scale) { b.hitDive = D.diveId; hurt(b, 45 + D.level * 6, true); emit('bite', { x: b.x, y: b.y + 2, z: b.z }); }
       const q = S.rival; if (q && !q.under && q.hitDive !== D.diveId && Math.hypot(q.x - D.x, q.z - D.z) < 4 + D.scale * 1.5) { q.hitDive = D.diveId; hurt(q, 60 + D.level * 8, true); emit('bite', q); }
     }
     if (I.grab) grab(); I.grab = false; if (I.power && D.path && D.powCd <= 0) power(); I.power = false;
@@ -430,7 +455,7 @@ export function createSim(save) {
     const w = clamp(angDiff(goal, r.yaw) * 3, -1, 1) * (r.mode === 'burn' ? .75 : 1.9);
     r.turn += (w - r.turn) * Math.min(1, dt * 5); r.yaw += r.turn * dt; r.speed += (v - r.speed) * dt * 2;
     r.x = clamp(r.x + Math.sin(r.yaw) * r.speed * dt, -HALF_X, HALF_X); r.z = clamp(r.z + Math.cos(r.yaw) * r.speed * dt, -HALF_Z, HALF_Z);
-    r.y += (Math.max(0, H(r.x, r.z)) + 11 - r.y) * dt * 2;
+    r.y = Math.max(cover(r.x, r.z, r.scale), r.y + (Math.max(Math.max(0, H(r.x, r.z)) + 11, lookout(r, r.scale, [.3, .7])) - r.y) * dt * 3);
   };
 
   // ---- trupperna ----
@@ -480,7 +505,7 @@ export function createSim(save) {
       if (D.dead || hd > 46) { if (Math.hypot(u.home.x - u.x, u.home.z - u.z) > 3) go(u.home.x, u.home.z); else u.hp = Math.min(u.maxHp, u.hp + u.maxHp * .05 * dt); }
       else if (fly) { const a = Math.atan2(dx, dz) + (dd < 13 ? 1.5 : 0), w = clamp(angDiff(a, u.yaw) * 3, -2, 2); u.turn += (w - u.turn) * dt * 5; u.yaw += u.turn * dt; u.x += Math.sin(u.yaw) * sp * dt; u.z += Math.cos(u.yaw) * sp * dt; u.move = sp; if (dd < 26 && u.cd <= 0) { u.cd = T.cd; shoot('orb', 3, u.x, u.y, u.z, D, T.dmg * u.k); } }
       else { u.yaw += angDiff(Math.atan2(dx, dz), u.yaw) * Math.min(1, dt * 4); if (u.cd <= 0 && dd < 34) { u.cd = T.cd; u.swing = .6; lob('rock', { x: u.x, y: u.y + 6, z: u.z }, D.x + Math.sin(D.yaw) * D.speed * .9, D.z + Math.cos(D.yaw) * D.speed * .9, 1.2, 4, 19 * u.k, 'dragon'); } }
-      u.speed = u.move; u.y += ((fly ? Math.max(0, H(u.x, u.z)) + 10 : H(u.x, u.z)) - u.y) * Math.min(1, dt * 3); return;
+      u.speed = u.move; u.y += ((fly ? Math.max(0, H(u.x, u.z)) + 10 : H(u.x, u.z)) - u.y) * Math.min(1, dt * 3); if (fly) u.y = Math.max(u.y, cover(u.x, u.z, .8)); return;
     }
     if (u.type === 'wagon') { const z = u.z + u.dir * 5; go(terrain.laneX(u.lane, z), z); u.y = H(u.x, u.z); if ((u.to - u.z) * u.dir < 0) { u.gone = 1; if (S.quest) questEnd(u.side === 0, u); } return; }
     if (u.look <= 0) {
@@ -524,7 +549,7 @@ export function createSim(save) {
     const dx = g.x - b.x, dz = g.z - b.z, l = Math.hypot(dx, dz), near = t && Math.hypot(t.x - b.x, t.z - b.z) < 8.5;
     const w = clamp(angDiff(near ? Math.atan2(t.x - b.x, t.z - b.z) : Math.atan2(dx, dz), b.yaw) * 5, -4.5, 4.5); b.turn += (w - b.turn) * Math.min(1, dt * 8); b.yaw += b.turn * dt;
     b.speed += ((near ? 1.5 : Math.min(27, l * 2.2)) - b.speed) * Math.min(1, dt * 4); b.x += Math.sin(b.yaw) * b.speed * dt; b.z += Math.cos(b.yaw) * b.speed * dt;
-    b.y += (Math.max(0, H(b.x, b.z)) + (near ? 4.5 : 7 + D.scale * 2) - b.y) * Math.min(1, dt * 3);
+    b.y += (Math.max(0, H(b.x, b.z)) + (near ? 4.5 : 7 + D.scale * 2) - b.y) * Math.min(1, dt * 3); b.y = Math.max(b.y, cover(b.x, b.z, b.scale));
     b.firing = !!near && Math.abs(angDiff(Math.atan2(t.x - b.x, t.z - b.z), b.yaw)) < .5; if (b.firing) { hurt(t, (10 + D.level * 1.7) * dt, true); if (D.element === 'fire') t.burn = 1; else if (D.element === 'ice') t.slow = 1.5; }
   });
 

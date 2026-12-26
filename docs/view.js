@@ -205,7 +205,7 @@ export function createView(canvas) {
     if (title) { const a = 1.72 + Math.sin(tm * .13) * .2, wide = W > HH, r = (wide ? 17 : 25) * (.42 + dragon.scale * .8); look.set(D.x, D.y - 8, D.z); camera.position.set(D.x + Math.sin(a) * r, D.y + 3.2, D.z + Math.cos(a) * r); camera.lookAt(D.x, D.y + (wide ? .8 : 2.2), D.z); if (wide) camera.setViewOffset(W, HH, -W * .23, 0, W, HH); else camera.clearViewOffset(); first = true; }
     else {
       camera.clearViewOffset(); const tall = clamp(HH / W, .5, 2), dist = (30 + D.scale * 17 - (D.ground ? 9 : 0)) * (.86 + tall * .28) - (D.dive > 0 ? 3 : 0), f = Math.sin(D.yaw) * D.speed * .3, fz = Math.cos(D.yaw) * D.speed * .3, gy = Math.max(0, H(D.x, D.z));
-      const k = first ? 1 : Math.min(1, dt * 3.2); first = false; look.x += (D.x + f - look.x) * k; look.z += (D.z + fz - look.z) * k; look.y += (gy + 4 - look.y) * k; shake = Math.max(0, shake - dt * 2.4); const s = shake * shake * .6;
+      const k = first ? 1 : Math.min(1, dt * 3.2); first = false; look.x += (D.x + f - look.x) * k; look.z += (D.z + fz - look.z) * k; look.y += (gy + 4 + Math.max(0, D.y - gy - 9 - D.scale * 2.2) - look.y) * k; shake = Math.max(0, shake - dt * 2.4); const s = shake * shake * .6;
       camera.position.set(look.x + Math.sin(tm * 47) * s, look.y + dist * .82 + Math.sin(tm * 53) * s, look.z + dist * .6); camera.lookAt(look.x, look.y, look.z - 1);
     }
     // solen och skuggorna följer med, i hela pixlar så att de inte darrar
