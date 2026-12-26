@@ -1,0 +1,17 @@
+{
+  "name": "cinderwyrm",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test/bot.js",
+    "start": "python3 -m http.server 8123 -d docs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "type": "module"
+}

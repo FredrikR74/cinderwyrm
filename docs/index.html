@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<title>Cinderwyrm</title>
+<meta name="claude:search" content="Cinderwyrm är ett drakspel i 3D för mobil och surfplatta. Spelaren flyger en röd drake över ett slagfält där två riken krigar, sprutar eld, dyker ner på soldater, samlar guld till sitt näste och levlar upp. Lågpolygonstil i varmt kvällsljus. Actionspel, dragon game, i samma anda som klassiska fantasystrategispel.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f3c9a0"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cinderwyrm">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@500;700&display=swap">
+<style>
+:root{--ink:#1c2a30;--bone:#fff3dc;--red:#c22a2e;--gold:#ffc928;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f3c9a0;color:var(--bone);font:500 17px/1.35 "Alegreya Sans","Avenir Next",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+[hidden]{display:none!important}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#hud{position:fixed;inset:0;pointer-events:none;visibility:hidden}
+body:not([data-mode=title]) #hud{visibility:visible}
+#hud>*{position:absolute}
+#left{inset:90px 42% 0 0;pointer-events:auto;touch-action:none}
+#pad{left:calc(var(--l) + 104px);top:calc(100% - var(--b) - 104px);width:132px;height:132px;margin:-66px;border-radius:50%;background:#1c2a3040;border:3px solid #fff3dc66;opacity:.6}
+#pad.on{opacity:1}
+#knob{position:absolute;inset:34px;border-radius:50%;background:var(--bone);box-shadow:0 4px 0 #1c2a3055}
+#me{left:calc(var(--l) + 12px);top:calc(var(--t) + 12px);display:flex;align-items:center;filter:drop-shadow(0 3px 0 #1c2a3055)}
+#lvl{width:56px;height:56px;border-radius:50%;background:var(--red);border:4px solid var(--bone);display:grid;place-items:center;font:600 32px/1 "Grenze Gotisch",serif;z-index:1}
+#bars{margin-left:-10px;width:min(25vw,210px)}
+.bar{height:20px;background:var(--ink);border:3px solid var(--bone);border-radius:0 11px 11px 0;overflow:hidden}
+.bar i{display:block;height:100%;transform-origin:0 0;background:#e8452f}
+#xpbox{height:13px;width:86%;border-top:0;border-radius:0 0 9px 0}#xpbox i{background:var(--gold)}
+#hpbox.low{animation:low .5s infinite alternate}@keyframes low{to{border-color:#ff5a3c}}
+#purse{left:calc(var(--l) + 16px);top:calc(var(--t) + 76px);display:grid;gap:2px;font-weight:700;text-shadow:0 1px 3px #1c2a30,0 0 2px #1c2a30}
+#goldbox{color:#ffe270}
+#top{left:50%;top:calc(var(--t) + 12px);transform:translateX(-50%);width:min(36vw,360px);text-align:center;display:grid;gap:8px;justify-items:center}
+#goal{background:#1c2a30d9;padding:7px 14px;border-radius:14px;text-wrap:balance}
+#foe{width:100%;font-weight:700;text-shadow:0 1px 3px #1c2a30,0 0 2px #1c2a30}#foe .bar{border-radius:11px;height:16px}#foehp{background:#a35be0!important}
+#side{right:calc(var(--r) + 12px);top:calc(var(--t) + 12px);display:flex;gap:10px;align-items:flex-start}
+#map{width:88px;background:#2f8794;border:3px solid var(--bone);border-radius:12px;display:block}
+#pause{pointer-events:auto;width:46px;height:46px;border-radius:50%;background:#1c2a30d9;border:3px solid var(--bone);display:grid;place-items:center}
+#pause::before{content:"";width:14px;height:16px;border:solid var(--bone);border-width:0 5px}
+.act{pointer-events:auto;border-radius:50%;display:grid;place-content:center;justify-items:center;font-weight:700;line-height:1;background:conic-gradient(var(--c) calc(var(--p,1)*360deg),#1c2a30b0 0);border:4px solid var(--bone);box-shadow:0 5px 0 #1c2a3066;text-shadow:0 1px 2px #1c2a30aa}
+.act svg{width:46%;fill:var(--bone);margin-bottom:3px}.act:active,.act.down{transform:translateY(4px);box-shadow:none}
+#fire{--c:#e0431f;width:112px;height:112px;font-size:19px;right:calc(var(--r) + 20px);bottom:calc(var(--b) + 22px)}#fire.tired{--c:#77706a}
+#dive{--c:#2f6f86;width:78px;height:78px;right:calc(var(--r) + 144px);bottom:calc(var(--b) + 16px)}
+#roar{--c:#a8741a;width:78px;height:78px;right:calc(var(--r) + 118px);bottom:calc(var(--b) + 106px)}
+#arrow{left:-18px;top:-18px;width:36px;height:36px}#arrow svg{width:36px;fill:var(--gold);stroke:var(--ink);stroke-width:2}
+.panel{position:fixed;inset:0;display:none;overflow:auto;padding:calc(var(--t) + 20px) calc(var(--r) + 20px) calc(var(--b) + 20px) calc(var(--l) + 20px);touch-action:pan-y}
+[data-mode=title] #title,[data-mode=pause] #paused,[data-mode=level] #level,[data-mode=end] #end{display:grid}
+h1,h2{font:600 clamp(64px,13vmin,120px)/.86 "Grenze Gotisch",serif;margin:0}h2{font-size:clamp(40px,9vmin,64px)}
+#title{align-content:space-between;justify-items:start;gap:14px;padding-left:calc(var(--l) + 7vw);color:var(--ink)}
+#title h1{margin-bottom:14px}#msg:empty{display:none}#title p{text-wrap:balance;margin:0;text-shadow:0 0 10px #f3c9a0,0 0 4px #f3c9a0,0 0 18px #f3c9a0;max-width:21em;font-size:19px}
+.go{min-height:56px;padding:12px 28px;border-radius:16px;background:var(--red);color:var(--bone);font-weight:700;font-size:20px;box-shadow:0 5px 0 #7d1520}
+.go:active{transform:translateY(4px);box-shadow:none}.go.second{background:var(--bone);color:var(--ink);box-shadow:0 5px 0 #b99b78}
+.row{display:flex;flex-wrap:wrap;gap:14px}
+#paused,#end,#level{background:#1c2a30c4;place-content:center;justify-items:center;text-align:center;gap:18px}
+#end p,#paused p{margin:0;max-width:30em}#paused .row,#end .row{justify-content:center}
+#cards{display:flex;gap:14px;justify-content:center;width:min(760px,100%)}
+.card{flex:1 1 0;min-width:0;display:grid;gap:8px;align-content:start;text-align:left;padding:18px 16px;border-radius:18px;background:var(--bone);color:var(--ink);border-bottom:10px solid var(--red);min-height:150px;touch-action:manipulation}
+.card b{font:600 28px/1 "Grenze Gotisch",serif}.card i{font-style:normal;font-weight:700;color:#8a4a12;align-self:end}
+.card.ice{background:#d5f3ff;border-color:#3a9bd6}.card.bolt{background:#e6e3ff;border-color:#5a5fe0}.card.roar{border-color:#d8901c}.card:active{transform:scale(.97)}
+@media(max-width:600px){#bars{width:36vw}#title{align-content:space-between;padding-left:24px}#top{top:calc(var(--t) + 134px);left:12px;transform:none;width:calc(100% - 128px);justify-items:start;text-align:left}#pad{left:calc(var(--l) + 84px)}#fire{width:100px;height:100px;right:16px}#dive{right:128px;bottom:calc(var(--b) + 12px);width:70px;height:70px}#roar{right:98px;bottom:calc(var(--b) + 98px);width:70px;height:70px}#cards{flex-direction:column}.card{min-height:0;flex:none}#left{top:220px}}
+@media(max-height:430px) and (min-width:601px){#map{width:72px}.card{min-height:120px;padding:12px 14px}#level{gap:10px}#title{gap:8px}}
+@media(prefers-reduced-motion:reduce){#hpbox.low{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-mode="title">
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="left"></div><div id="pad"><div id="knob"></div></div>
+  <div id="me"><div id="lvl">1</div><div id="bars"><div class="bar" id="hpbox"><i id="hp"></i></div><div class="bar" id="xpbox"><i id="xp"></i></div></div></div>
+  <div id="purse"><span>Skatt <span id="hoard">0</span></span><span id="goldbox" hidden>Bär <span id="gold">0</span> guld</span></div>
+  <div id="top"><div id="goal"></div><div id="foe" hidden><span id="foename"></span><div class="bar"><i id="foehp"></i></div></div></div>
+  <div id="side"><button id="pause" aria-label="Pausa"></button><canvas id="map"></canvas></div>
+  <div id="arrow" hidden><svg viewBox="0 0 36 36"><path d="M18 3 32 31 18 24 4 31z"/></svg></div>
+  <button id="roar" class="act" hidden><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8q3 4 0 8l2 1q4-5 0-10zM19 5q5 7 0 14l2 1q6-8 0-16z"/></svg>Vrål</button>
+  <button id="dive" class="act"><svg viewBox="0 0 24 24"><path d="M12 23 7 14 1 5l8 3 3 5 3-5 8-3-6 9z"/></svg>Dyk</button>
+  <button id="fire" class="act"><svg viewBox="0 0 24 24"><path d="M13 1q1 5 5 9 5 8-2 12 2-5-3-9 0 4-3 5-1 2 1 4-9-2-7-10 1-3 4-5 0 3 2 3Q9 5 13 1z"/></svg>Eld</button>
+</div>
+<div class="panel" id="title"><div><h1>Cinderwyrm</h1><p>Två riken krigar. Du är draken som avgör det. Bränn, sluka och samla guld tills ingen vågar flyga i din skugga.</p></div><div class="row"><button class="go" id="cont" hidden>Fortsätt</button><button class="go" id="new">Kläck draken</button></div><p id="msg" role="status">Laddar…</p></div>
+<div class="panel" id="paused"><h2>Paus</h2><p>Vänster tumme flyger. Höger tumme styr Eld, Dyk och Vrål. Släpp styrningen över nästet för att landa och hela dig. Med tangentbord: WASD, mellanslag, F och E.</p><div class="row"><button class="go" id="resume">Fortsätt</button><button class="go second" id="mute">Stäng av ljudet</button><button class="go second" id="full">Helskärm</button></div></div>
+<div class="panel" id="level"><h2 id="cardtitle"></h2><div id="cards"></div></div>
+<div class="panel" id="end"><h2 id="endtitle"></h2><p id="endtext"></p><div class="row"><button class="go" id="next"></button></div></div>
+<script type="module" src="main.js"></script>
+</body></html>
