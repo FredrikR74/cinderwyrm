@@ -21,7 +21,7 @@ export function play(save, path, max = 1800) {
     S.step(1 / 60); steps++;
     if (D.site > 0) S.buildNest(D.site); if (D.atNest) for (const o of S.shop()) if (o.ok && D.hoard > o.cost + 50) S.buy(o.id);
     while (S.pending) { const c = S.choices(); S.choose(c.includes(path) ? path : c[Math.random() * c.length | 0]); }
-    for (const e of S.ev) { const m = e.t === 'questEnd' ? e.t + e.kind + e.ok : e.t === 'buy' ? 'buy' + e.id : e.t; n[m] = (n[m] || 0) + 1; if (e.t === 'fall') falls++; if (['rival', 'rivalDead', 'capture', 'tribute', 'chest', 'miniboss'].includes(e.t)) marks.push(e.t + '@' + (S.time | 0)); } S.ev.length = 0;
+    for (const e of S.ev) { const m = e.t === 'questEnd' ? e.t + e.kind + e.ok : e.t === 'buy' ? 'buy' + e.id : e.t; n[m] = (n[m] || 0) + 1; if (e.t === 'fall') falls++; if (['chief', 'loot', 'gone', 'back', 'saved', 'raid', 'hunters', 'lair', 'hooked', 'snap', 'rival', 'rivalDead', 'capture', 'tribute', 'chest', 'miniboss'].includes(e.t)) marks.push(e.t + '@' + (S.time | 0)); } S.ev.length = 0;
     assert(Number.isFinite(D.x + D.y + D.hp + D.dps + D.hoard), 'NaN');
   }
   console.log(S.node, S.stance, save?.diff || 'normal', path, S.over, (S.time | 0) + 's', 'nivå', D.level, 'fall', falls, 'hp', D.maxHp, 'eld', D.power | 0, 'ms', ((performance.now() - t0) / steps).toFixed(2), marks.join(' '));

@@ -25,13 +25,14 @@ export const CARD = pick({
   glacier: [['Glaciärpansar', '25 % mer hälsa och 20 % mindre skada.'], ['Glacier armour', '25% more health and 20% less damage taken.']],
 });
 export const SHOPT = pick({
-  egg: [['Kläck ett ägg', 'En drakunge som flyger och slåss vid din sida.'], ['Hatch an egg', 'A wyrmling that flies and fights beside you.']],
+  egg: [['Kläck ett ägg', 'En drakunge som slåss vid din sida och försvarar nästet mot tjuvar.'], ['Hatch an egg', 'A wyrmling that fights beside you and defends the nest from thieves.']],
   hearth: [['Varm härd', 'Du läker snabbare i nästet.'], ['Warm hearth', 'You heal faster in the nest.']],
-  wall: [['Taggmur', 'Skadar drakjägare och gör dem sämre på att plundra.'], ['Spike wall', 'Hurts dragon hunters and reduces what they steal.']],
+  wall: [['Taggmur', 'Skadar tjuvar vid nästet, och de får med sig mindre guld.'], ['Spike wall', 'Hurts thieves at the nest, and they carry off less gold.']],
   guard: [['Nästvakter', 'Bågskyttar som skjuter på alla som kommer nära.'], ['Nest guards', 'Archers that shoot anyone who comes close.']],
   troops: [['Köp förstärkningar', 'En stor styrka marscherar direkt på alla tre vägar.'], ['Buy reinforcements', 'A large force marches at once on all three roads.']],
   repair: [['Laga försvaret', 'Bygger upp era torn och lagar en del av borgen.'], ['Repair defences', 'Rebuilds your towers and mends part of the castle.']],
 });
+export const CHIEF = i => [['Rigga Järnkrok', 'Rigga Ironhook'], ['Halvard Enögd', 'One-Eyed Halvard'], ['Tysta Vera', 'Silent Vera'], ['Bröderna Garm', 'The Brothers Garm'], ['Askmor', 'Mother Ash'], ['Ulv Drakben', 'Ulv Dragonbone']][i][lang === 'sv' ? 0 : 1];
 export const REALM = pick({
   green: [['Grönmark', 'Skuggdraken', 'Du kläcktes i askan efter ett krig som ingen minns början på. Nu brinner Grönmark igen, och en annan drake har redan valt sin sida.'], ['Greenmark', 'The Shadow Dragon', 'You hatched in the ashes of a war no one remembers starting. Greenmark burns again, and another dragon has already picked a side.']],
   snow: [['Frostfjäll', 'Bergjätten', 'Trummorna har väckt något under isen. Bergjätten går rakt mot borgen, och ingen mur har stoppat den.'], ['Frostfell', 'The Mountain Giant', 'The drums woke something beneath the ice. The Mountain Giant walks straight for the castle, and no wall has ever stopped it.']],
@@ -39,4 +40,4 @@ export const REALM = pick({
   isles: [['Skärvhavet', 'Sjöormen', 'Skeppen som skulle föra hem soldaterna kom aldrig fram. Något stort vänder sig i djupet.'], ['Shardsea', 'The Sea Serpent', 'The ships meant to carry the soldiers home never arrived. Something vast is turning in the deep.']],
   volcano: [['Askberget', 'Askkejsaren', 'Alla krig började här, med den första draken. Askkejsaren vaktar elden du föddes ur, och den lämnar inte ifrån sig den.'], ['Ashmount', 'The Ash Emperor', 'Every war began here, with the first dragon. The Ash Emperor guards the fire you were born from, and will not give it up.']],
 });
-export const twist = k => ({ green: '', snow: L('Kylan gör alla trupper långsammare.', 'The cold slows all troops.'), desert: L('Drakjägare kommer tidigare och oftare.', 'Dragon hunters arrive earlier and more often.'), isles: L('Smala vägar med vatten överallt.', 'Narrow roads with water everywhere.'), volcano: L('Vulkanen regnar lava. Håll dig borta från de röda ringarna.', 'The volcano rains lava. Stay clear of the red rings.') })[k];
+export const twist = k => ({ green: '', snow: L('Kylan gör alla trupper långsammare.', 'The cold slows all troops.'), desert: L('Drakjägarna är på jakt oftare här.', 'Dragon hunters are on the prowl more often here.'), isles: L('Smala vägar med vatten överallt.', 'Narrow roads with water everywhere.'), volcano: L('Vulkanen regnar lava. Håll dig borta från de röda ringarna.', 'The volcano rains lava. Stay clear of the red rings.') })[k];

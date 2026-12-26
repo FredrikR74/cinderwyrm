@@ -11,9 +11,27 @@ let tex; function textures() {
   // fjäll runt om, breda bukplåtar i mitten
   const sc = cv(512, 128, (x, w, h) => { x.fillStyle = '#777'; x.fillRect(0, 0, w, h); const s = 32; for (let r = -1; r <= h / 16 + 1; r++) for (let c = -1; c <= w / s; c++) { const X = c * s + (r & 1 ? s / 2 : 0) + s / 2, Y = r * 16, g = x.createRadialGradient(X, Y - 3, 1, X, Y, 19); g.addColorStop(0, '#fff'); g.addColorStop(.62, '#d8d8d8'); g.addColorStop(.9, '#8a8a8a'); g.addColorStop(1, '#4a4a4a'); x.fillStyle = g; x.beginPath(); x.moveTo(X - 16, Y - 10); x.quadraticCurveTo(X - 16, Y + 8, X, Y + 17); x.quadraticCurveTo(X + 16, Y + 8, X + 16, Y - 10); x.closePath(); x.fill(); }
     for (let r = 0; r < 4; r++) { const g = x.createLinearGradient(0, r * 32, 0, r * 32 + 32); g.addColorStop(0, '#6a6a6a'); g.addColorStop(.18, '#ffffff'); g.addColorStop(.8, '#dadada'); g.addColorStop(1, '#6a6a6a'); x.fillStyle = g; x.fillRect(w * .37, r * 32, w * .26, 32); } });
-  const vn = cv(256, 256, (x, w, h) => { x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, w, h); for (let i = 0; i < 240; i++) { x.fillStyle = `rgba(${i % 2 ? '255,255,255' : '150,150,150'},.1)`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 6 + Math.random() * 20, 0, 7); x.fill(); }
-    const br = (X, Y, a, l, t) => { if (t < .5 || l < 6) return; const e = X + Math.cos(a) * l, f = Y + Math.sin(a) * l; x.strokeStyle = 'rgba(95,95,95,.8)'; x.lineWidth = t; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo((X + e) / 2 + (Math.random() - .5) * 9, (Y + f) / 2 + (Math.random() - .5) * 9, e, f); x.stroke(); br(e, f, a + .18 + Math.random() * .3, l * .8, t * .72); br(e, f, a - .18 - Math.random() * .3, l * .78, t * .7); }; for (const X of [40, 128, 216]) br(X, 0, 1.57 + (Math.random() - .5) * .3, 58, 6); });
-  return tex = { scale: T(sc, true), scaleN: T(normal(sc, 2.4)), vein: T(vn, true), veinN: T(normal(vn, 1.6)) };
+  // vingar: fyra egna fält bredvid varandra. Ådrorna löper från handleden ut mot kanten och grenar sig från fingrarna, tunnare och blekare utåt
+  const vn = cv(1024, 512, (x, w, h) => {
+    x.fillStyle = '#e4e4e4'; x.fillRect(0, 0, w, h); const F = w / 4; let sd = 7; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 150; i++) { const X = rn() * w, Y = rn() * h, r = 20 + rn() * 50, g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, `rgba(${i % 2 ? '255,255,255' : '170,170,170'},.13)`); g.addColorStop(1, 'rgba(200,200,200,0)'); x.fillStyle = g; x.fillRect(X - r, Y - r, r * 2, r * 2); }
+    for (let q = 0; q < 4; q++) {
+      x.save(); x.beginPath(); x.rect(q * F, 0, F, h); x.clip(); x.translate(q * F, 0); x.lineCap = 'round';
+      // mörkare hud närmast fingrarna, ljusare mitt där ljuset lyser igenom
+      const g = x.createLinearGradient(0, 0, F, 0); g.addColorStop(0, 'rgba(120,120,120,.5)'); g.addColorStop(.16, 'rgba(160,160,160,.12)'); g.addColorStop(.5, 'rgba(255,255,255,.32)'); g.addColorStop(.84, 'rgba(160,160,160,.12)'); g.addColorStop(1, 'rgba(120,120,120,.5)'); x.fillStyle = g; x.fillRect(0, 0, F, h);
+      // fina veck längs med kanten
+      for (let i = 0; i < 9; i++) { const Y = h * (.42 + i * .065), b = 10 + i * 5; x.strokeStyle = `rgba(110,110,110,${.05 + i * .012})`; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, Y + b); x.quadraticCurveTo(F / 2, Y - b, F, Y + b); x.stroke(); }
+      const vein = (X, Y, a, len, t, d) => { // en ådra ritas som korta, avsmalnande bitar med mjuk skugga
+        const n = Math.max(5, len / 9 | 0); let px = X, py = Y; const kids = [], bend = (Math.PI / 2 - a) * .55;
+        for (let i = 1; i <= n; i++) { const k = i / n; a += bend / n + Math.sin(i * 1.3 + X) * .025; const nx = px + Math.cos(a) * len / n, ny = py + Math.sin(a) * len / n, W = t * (1 - k * .8), al = (.95 - d * .17) * (1 - k * .55) * Math.min(1, ny / h * 5 + .15); for (const [m, o] of [[2.8, .16], [1, 1]]) { x.strokeStyle = `rgba(74,74,74,${al * o})`; x.lineWidth = W * m; x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); } px = nx; py = ny; if (d < 3 && i % (d ? 4 : 3) === 2 && k < .9) kids.push([px, py, a, t * (1 - k * .8) * .62, len * (d ? .42 : .4) * (1 - k * .45)]); }
+        kids.forEach(([X, Y, a, t, l], i) => vein(X, Y, a + (i % 2 ? 1 : -1) * (.5 + rn() * .16), l, t, d + 1)); };
+      vein(F * (.5 + (rn() - .5) * .1), h * .03, Math.PI / 2 + (rn() - .5) * .1, h * .95, 6, 0);
+      for (let i = 0; i < 6; i++) { const Y = h * (.2 + i * .125); vein(2, Y, .95 + rn() * .15, h * .31, 3, 1); vein(F - 2, Y + h * .06, Math.PI - .95 - rn() * .15, h * .31, 3, 1); }
+      // tunn, mörk söm mot vingkanten
+      const e = x.createLinearGradient(0, h * .9, 0, h); e.addColorStop(0, 'rgba(90,90,90,0)'); e.addColorStop(1, 'rgba(90,90,90,.55)'); x.fillStyle = e; x.fillRect(0, h * .9, F, h * .1); x.restore();
+    }
+  });
+  return tex = { scale: T(sc, true), scaleN: T(normal(sc, 2.4)), vein: T(vn, true), veinN: T(normal(vn, 1.5)) };
 }
 
 const prof = [[4.9, .3], [4.2, .33], [3.4, .37], [2.4, .52], [1.3, .93], [.4, 1.08], [-.6, .98], [-1.5, .8], [-2.6, .55], [-4.2, .36], [-6.2, .2], [-8.7, .05]];
@@ -60,7 +78,7 @@ export class Dragon {
     // vingar: fyra fält med spänd hud mellan fingrarna
     const U = this.U = lod ? 3 : 6, W = this.W = lod ? 3 : 5, a = C(pal.wing), b = C(pal.wingEdge);
     this.wings = [1, -1].map(s => {
-      const w = new THREE.BufferGeometry(), k = 4 * (U + 1) * (W + 1), cl = [], tx = [], id = []; for (let q = 0; q < 4; q++) for (let i = 0; i <= U; i++) for (let j = 0; j <= W; j++) { const u = i / U, v = j / W; c.lerpColors(a, b, smooth(.35, 1.05, u) * .8 + (1 - Math.sin(v * 3.14)) * .16); cl.push(c.r, c.g, c.b); tx.push(v, u); if (i < U && j < W) { const o = q * (U + 1) * (W + 1) + i * (W + 1) + j; id.push(o, o + W + 1, o + 1, o + 1, o + W + 1, o + W + 2); } }
+      const w = new THREE.BufferGeometry(), k = 4 * (U + 1) * (W + 1), cl = [], tx = [], id = []; for (let q = 0; q < 4; q++) for (let i = 0; i <= U; i++) for (let j = 0; j <= W; j++) { const u = i / U, v = j / W; c.lerpColors(a, b, smooth(.35, 1.05, u) * .8 + (1 - Math.sin(v * 3.14)) * .16); cl.push(c.r, c.g, c.b); tx.push((q + .02 + v * .96) / 4, 1 - u); if (i < U && j < W) { const o = q * (U + 1) * (W + 1) + i * (W + 1) + j; id.push(o, o + W + 1, o + 1, o + 1, o + W + 1, o + W + 2); } }
       w.setAttribute('position', new THREE.BufferAttribute(new Float32Array(k * 3), 3)); w.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); w.setAttribute('uv', new THREE.Float32BufferAttribute(tx, 2)); w.setIndex(id); w.computeVertexNormals(); put(w, wingMat);
       return { s, geo: w, p: Array.from({ length: 8 }, () => V(0, 0, 0)) };
     });

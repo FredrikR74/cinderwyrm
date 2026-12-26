@@ -38,7 +38,7 @@ export const UNITS = {
   mage:     { hp: 45, speed: 2.8, range: 16, dmg: 13, cd: 3.2, xp: 20, air: 22, shot: 'orb' },
   hunter:   { hp: 65, speed: 8.0, range: 13, dmg: 9,  cd: 2.2, xp: 26, air: 18, shot: 'bolt' },
 };
-const BUILD = { castle: { hp: 4500, r: 10 }, tower: { hp: 850, r: 3.5 }, house: { hp: 80, r: 2.4 }, fort: { hp: 620, r: 5.5 } };
+const BUILD = { castle: { hp: 4500, r: 10 }, tower: { hp: 850, r: 3.5 }, house: { hp: 80, r: 2.4 }, fort: { hp: 620, r: 5.5 }, lair: { hp: 520, r: 5 } };
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
@@ -142,6 +142,9 @@ export function createSim(save) {
     S.trees.push({ x, z, y: h, s: .8 + R() * .8, pine: terrain.noise(x * .03, z * .03 + 40) > .5, burn: 0 });
   }
   for (let i = 0; i < 3000 && S.rocks.length < 95; i++) { const x = (R() - .5) * 400, z = (R() - .5) * 520; if (H(x, z) > 1 && H(x, z) < 11 && terrain.laneDist(x, z) > 4 && terrain.laneDist(x, z) < 45 && NESTS.every(n => Math.hypot(x - n.x, z - n.z) > 14) && !S.buildings.some(b => Math.hypot(b.x - x, b.z - z) < b.r + 9)) S.rocks.push({ x, z, y: H(x, z), gone: 0 }); }
+  // jägarnas läger. Läggs till sist så att äldre sparningar fortfarande stämmer
+  const lairAt = spot(-150, -75) || { x: -150, z: -75 }, lair = addB('lair', 1, lairAt.x, lairAt.z); S.lair = lair;
+  S.trees = S.trees.filter(t => Math.hypot(t.x - lair.x, t.z - lair.z) > 9); S.rocks = S.rocks.filter(t => Math.hypot(t.x - lair.x, t.z - lair.z) > 9);
   const hatch = () => S.brood.push({ x: NEST.x, y: 14, z: NEST.z, yaw: R() * 6, speed: 0, turn: 0, scale: .3, aim: 0, dive: 0, level: 1, firing: false, a: S.brood.length * 2.1 });
   for (let i = 0; i < S.nest.egg; i++) hatch();
   save?.b?.forEach((hp, i) => { const b = S.buildings[i]; if (b) { if (b.kind === 'fort') { b.side = hp / 10000 | 0; hp %= 10000; } b.hp = Math.min(hp, b.maxHp); if (b.hp <= 0) b.dead = 60; } });
@@ -169,6 +172,7 @@ export function createSim(save) {
   for (let l = 0; l < 3; l++) for (const z of [9, 26, 70]) { group(0, l, z); group(1, l, -z); }
   const wild = (type, x, z, more) => enemy(type, 3, 1, x, z, { hold: 1, home: { x, z }, ...more });
   for (const p of S.pois) if (!p.taken) { if (p.guard === 'camp') { for (let i = 0; i < 6; i++) enemy(i > 3 ? 'archer' : i > 2 ? 'mage' : 'soldier', 1, 1, p.x + Math.cos(i) * 6, p.z + Math.sin(i) * 6, { hold: 1 }); } else if (p.guard) wild(p.guard, p.x + 4, p.z + 4, { boss: 1, alt: 9 }); }
+  const watch = () => { for (let i = 0; i < 4; i++) enemy(i ? 'archer' : 'soldier', 1, 1, lair.x + Math.cos(i * 1.6) * 8, lair.z + Math.sin(i * 1.6) * 8, { hold: 1 }); }; if (lair.hp > 0) watch();
   const herd = () => { for (let k = 0; k < 40; k++) { const x = (R() - .5) * 400, z = (R() - .5) * 520; if (H(x, z) > 1 && H(x, z) < 9 && terrain.laneDist(x, z) > 14 && Math.hypot(x - D.x, z - D.z) > 60) { for (let i = 0; i < 5; i++) wild('deer', x + (R() - .5) * 9, z + (R() - .5) * 9); return; } } };
   for (let i = 0; i < 9; i++) herd();
 
@@ -217,6 +221,7 @@ export function createSim(save) {
       if (o.kind === 'fort' && o.hp <= 0) { const mine = foe(o); o.side = both && byDragon ? 2 : 1 - o.side; o.hp = o.maxHp * .5; o.safe = 5; S.focus = null; if (mine && byDragon) { gainXp(60); dropGold(o.x, o.z, 5); } emit('capture', { x: o.x, y: o.y, z: o.z, side: o.side }); return; }
       if (o.hp <= 0) {
         o.hp = 0; o.dead = 0; emit('collapse', o);
+        if (o.kind === 'lair') emit('lair', {});
         if (foe(o)) { gainXp(o.kind === 'house' ? 14 : 90); dropGold(o.x, o.z, o.kind === 'house' ? 2 : 8); }
         if (o.kind === 'house' && foe(o)) { const v = S.villages[o.vill]; if (byDragon) v.mine = 1; if (v.mine && v.houses.every(h => h.hp <= 0)) { v.side = 2; for (const h of v.houses) { h.side = 2; h.dead = 82; } emit('tribute', { x: v.x, z: v.z }); } }
         if (o.kind === 'castle' && (!both || S.castle.every(c => c.hp <= 0))) { S.over = both || o.side ? 'win' : 'lose'; emit('over', {}); }
@@ -229,20 +234,21 @@ export function createSim(save) {
     if (o.hp <= 0) {
       emit('die', { x: o.x, y: o.y, z: o.z, unit: o.type });
       if (o.quest && S.quest) questEnd(o.side === 1, o);
-      if (foe(o)) { if (o.mine) { S.kills++; gainXp(UNITS[o.type].xp); if (o.type === 'hunter') dropGold(o.x, o.z, 2); if (o.boss) { dropGold(o.x, o.z, 6); emit('miniboss', { unit: o.type }); } } else if (Math.hypot(o.x - D.x, o.z - D.z) < 30) gainXp(1); }
+      if (foe(o)) { if (o.mine) { S.kills++; gainXp(UNITS[o.type].xp); if (o.type === 'hunter') { if (o.loot && Math.hypot(o.x - D.x, o.z - D.z) < 45) { for (let i = 0; i < 5; i++) S.gold.push({ x: o.x + (R() - .5) * 5, z: o.z + (R() - .5) * 5, v: Math.ceil(o.loot * .25), life: 60 }); emit('saved', { n: Math.ceil(o.loot * .25) * 5 }); o.loot = 0; } else dropGold(o.x, o.z, 2); if (o.chief >= 0) { dropGold(o.x, o.z, 10); gainXp(80 + D.level * 14); emit('chief', { chief: o.chief }); } } if (o.boss) { dropGold(o.x, o.z, 6); emit('miniboss', { unit: o.type }); } } else if (Math.hypot(o.x - D.x, o.z - D.z) < 30) gainXp(1); }
+      if (o.loot) { D.hoard += o.loot; stat(); emit('back', { n: o.loot }); }
     }
   };
   const hurtDragon = (n, src) => {
     if (D.dead || S.over) return;
     if (S.buff?.k === 'ward') n *= .4; n *= bite * (1 - .12 * up('scale')) * (D.dive > 0 ? .5 : 1) * (D.path2 === 'glacier' ? .8 : 1); D.hp -= n; D.calm = 0; emit('ouch', { n });
-    if (D.hp <= 0) { D.hp = 0; D.dead = 4.5; D.gold = 0; D.firing = D.ground = false; D.held = null; if (D.egg) questEnd(false); emit('fall', {}); if (both && --S.lives <= 0) { S.over = 'lose'; emit('over', {}); } }
+    if (D.hp <= 0) { D.hp = 0; D.dead = 4.5; D.gold = 0; D.firing = D.ground = false; D.held = D.hook = null; D.net = 0; if (D.egg) questEnd(false); emit('fall', {}); if (both && --S.lives <= 0) { S.over = 'lose'; emit('over', {}); } }
   };
   S.towersLeft = () => S.buildings.filter(b => b.kind === 'tower' && b.side === 1 && b.hp > 0).length;
   // slungade saker: eldklot, stenar, lava. Landar efter T sekunder och skadar i en cirkel.
   const lob = (kind, a, x, z, T, r, dmg, hits) => S.bombs.push({ kind, x0: a.x, y0: a.y, z0: a.z, x, z, y: 0, t: 0, T, r, dmg, hits });
   const boom = b => {
     emit('boom', { x: b.x, y: Math.max(0, H(b.x, b.z)), z: b.z, r: b.r, kind: b.kind });
-    if (b.hits !== 'foes' && !D.dead && Math.hypot(D.x - b.x, D.z - b.z) < b.r + D.scale * .5) hurtDragon(b.dmg);
+    if (b.hits !== 'foes' && !D.dead && Math.hypot(D.x - b.x, D.z - b.z) < b.r + D.scale * .5) { hurtDragon(b.dmg); if (b.kind === 'net' && !D.dead) { D.net = 3.2; emit('netted', {}); } }
     if (b.hits === 'dragon') return;
     for (const u of S.units) if ((b.hits === 'all' || foe(u)) && Math.hypot(u.x - b.x, u.z - b.z) < b.r + .5) { hurt(u, b.dmg, b.hits === 'foes'); if (b.kind === 'ball') u.burn = 3; }
     if (b.hits === 'foes') { for (const o of S.buildings) if (foe(o) && o.hp > 0 && Math.hypot(o.x - b.x, o.z - b.z) < b.r + o.r) hurt(o, b.dmg, true); if (S.rival && Math.hypot(S.rival.x - b.x, S.rival.z - b.z) < b.r + 3) hurt(S.rival, b.dmg, true); }
@@ -285,9 +291,16 @@ export function createSim(save) {
     if (D.ground) { v *= .45; if (H(D.x, D.z) < .2) { D.ground = false; emit('lift', {}); } }
     if (D.held) v *= .9;
     if (D.slow > 0) { D.slow -= dt; v *= .65; }
+    if (D.net > 0) { D.net -= dt; v *= .45; }
     if (D.dive > 0) { D.dive -= dt; v = D.vmax * 2; }
     D.speed += (v - D.speed) * Math.min(1, dt * (D.dive > 0 ? 6 : v > D.speed ? 2.4 : D.ground ? 6 : 2.6));
     D.x += Math.sin(D.yaw) * D.speed * dt; D.z += Math.cos(D.yaw) * D.speed * dt;
+    if (D.hook) { // harpunen håller fast draken tills den dyker, ledaren faller eller linan brister
+      const h = D.hook, u = h.u, dx = D.x - u.x, dz = D.z - u.z, l = Math.hypot(dx, dz) || 1; h.t -= dt;
+      if (D.dive > 0) { D.hook = null; D.net = 0; u.fear = 2; u.cd = 4; hurt(u, 30 + D.level * 5, true); emit('snap', { x: u.x, y: u.y, z: u.z }); }
+      else if (u.hp <= 0 || h.t <= 0) D.hook = null;
+      else if (l > 13) { const k = (l - 13) / l; D.x -= dx * k * .9; D.z -= dz * k * .9; u.x += dx * k * .1; u.z += dz * k * .1; }
+    }
     D.x = clamp(D.x, -HALF_X, HALF_X); D.z = clamp(D.z, -HALF_Z, HALF_Z);
     D.diveCd -= dt; D.roarCd -= dt; D.powCd -= dt; D.calm += dt; D.dip -= dt; D.sweep -= dt;
     if (I.dive && D.ground && D.diveCd <= 0) {
@@ -335,7 +348,7 @@ export function createSim(save) {
   const grab = () => {
     if (D.held) { const t = target(34, .8) || ahead(16), rock = D.held.type === 'rock'; lob(rock ? 'rock' : 'body', D, t.x, t.z, .7, rock ? 5.5 : 4.5, rock ? 95 + D.level * 11 : 50 + D.level * 7, 'foes'); if (!rock) { S.kills++; gainXp(UNITS[D.held.type].xp); } D.held = null; emit('throw', {}); return; }
     let best = null, m = 8 + D.scale * 2.5; const look = (o, w) => { const l = Math.hypot(o.x - D.x, o.z - D.z) + w; if (l < m) { m = l; best = o; } };
-    for (const u of S.units) if (foe(u) && u.type !== 'wagon' && !u.boss) look(u, 0); for (const r of S.rocks) if (r.gone <= 0) look(r, 0);
+    for (const u of S.units) if (foe(u) && u.type !== 'wagon' && !u.boss && !(u.chief >= 0)) look(u, 0); for (const r of S.rocks) if (r.gone <= 0) look(r, 0);
     if (!best) return emit('nograb', {});
     D.dip = D.ground ? 0 : .5; D.held = { type: best.type || 'rock', side: best.side }; if (best.type) best.hp = 0; else best.gone = 35; emit('grab', { x: best.x, y: best.y, z: best.z });
   };
@@ -396,7 +409,7 @@ export function createSim(save) {
       if (D.dead) { face(Math.atan2(-r.x, -120 - r.z), 2); if (Math.hypot(r.x, r.z + 120) > 6) walk(9); return; }
       face(l > 20 ? to : to + 1.45, 3); walk(l > 20 ? 13 : 9); if (H(r.x, r.z) < .3) { r.x -= r.x * dt * .6; r.z -= (r.z + 120) * dt * .1; }
       if (l < 30 && r.shotCd < 0) { r.shotCd = r.hp < r.maxHp * .5 ? 1.6 : 2.4; for (let i = 0; i < 3; i++) shoot('bolt', 1, r.x, r.y + 5, r.z, D, 11); }
-      if (r.callCd < 0) { r.callCd = 15; for (let i = 0; i < 3; i++) enemy('hunter', 1, 1, r.x + i * 2 - 2, r.z - 4); emit('hunters', {}); }
+      if (r.callCd < 0) { r.callCd = 15; for (let i = 0; i < 3; i++) enemy('hunter', 1, 1, r.x + i * 2 - 2, r.z - 4, { role: 'hunt', t: 30 }); emit('hunters', { chief: -1 }); }
       return;
     }
     if (r.kind === 'serpent') {
@@ -421,6 +434,38 @@ export function createSim(save) {
   };
 
   // ---- trupperna ----
+  // ---- drakjägare: jaktlag som spårar draken, och ibland tjuvar som tar en säck guld och flyr ----
+  const early = node === 'desert', minLvl = early ? 3 : 4; let huntT = early ? 60 : 110, raidT = early ? 170 : 280, chiefN = R() * 6 | 0;
+  const hunterStep = (u, dt, T, dx, dz, dd, go, speed) => {
+    const nd = Math.hypot(u.x - NEST.x, u.z - NEST.z); if (S.nest.wall && nd < 14) hurt(u, S.nest.wall * 26 * dt); if (u.swing > 0) u.swing -= dt;
+    if (u.role === 'raid') {
+      if (u.loot) { go(0, -CASTLE_Z + 12); if (Math.hypot(u.x, u.z + CASTLE_Z - 12) < 6) { u.gone = 1; emit('gone', { n: u.loot }); } }
+      else if (nd > 7) { speed(10); go(NEST.x, NEST.z); }
+      else { u.loot = Math.min(D.hoard, Math.ceil(D.hoard * .15 * (1 - .22 * S.nest.wall) / u.of)); if (!u.loot) u.gone = 1; else { D.hoard -= u.loot; stat(); D.hp = Math.min(D.hp, D.maxHp); emit('loot', { n: u.loot }); } }
+    } else {
+      u.t -= dt; const away = u.t <= 0 || D.dead;
+      if (away) { u.left = (u.left || 0) + dt; speed(11); go(u.x - dx, u.z - dz); if (dd > 60 || u.left > 9) { u.gone = 1; if (u.chief >= 0) emit('huntEnd', {}); } }
+      else {
+        if (dd > 30) speed(16); if (dd > 15) go(D.x, D.z); else { const a = Math.atan2(dx, dz) + (u.ox > 0 ? 1.45 : -1.45); speed(6.5); go(u.x + Math.sin(a) * 5, u.z + Math.cos(a) * 5); }
+        if (dd < T.air + 3 && !D.landed && u.cd <= 0) {
+          if (u.chief >= 0) { u.shots = (u.shots || 0) + 1; u.cd = 2.6; u.swing = .25; if (u.shots % 3 === 1) lob('net', { x: u.x, y: u.y + 3, z: u.z }, D.x + Math.sin(D.yaw) * D.speed * .7, D.z + Math.cos(D.yaw) * D.speed * .7, 1.1, 4.2, 5 * u.k, 'dragon'); else { shoot('bolt', 1, u.x, u.y + 2.2, u.z, D, 7 * u.k); if (u.shots % 3 === 2) S.shots[S.shots.length - 1].from = u; } }
+          else { u.cd = T.cd * (1 + R() * .4); shoot('bolt', 1, u.x, u.y + 1.6, u.z, D, T.dmg * .75 * u.k); }
+        }
+      }
+    }
+    u.y = Math.max(-1, H(u.x, u.z));
+  };
+  const huntStep = dt => {
+    if (D.level < minLvl || lair.hp <= 0 || S.rival) return; const active = S.units.some(u => u.type === 'hunter');
+    if (!active && !D.dead && !D.landed && (huntT -= dt) < 0) {
+      huntT = (early ? 110 : 190) + R() * 50; const a = Math.atan2(lair.x - D.x, lair.z - D.z), d = Math.min(70, Math.hypot(lair.x - D.x, lair.z - D.z)), x = clamp(D.x + Math.sin(a) * d, -HALF_X + 5, HALF_X - 5), z = clamp(D.z + Math.cos(a) * d, -HALF_Z + 5, HALF_Z - 5);
+      const n = 1 + Math.min(3, D.level / 5 | 0); for (let i = 0; i < n; i++) enemy('hunter', 1, 1, x + i * 3 - n, z + 3, { role: 'hunt', t: 70, ox: i % 2 ? 1 : -1 });
+      const c = enemy('hunter', 1, 1, x, z, { role: 'hunt', t: 70, chief: chiefN++ % 6 }); c.hp = c.maxHp *= 6; emit('hunters', { chief: c.chief });
+    }
+    if (!active && D.hoard >= 150 && (raidT -= dt) < 0) { raidT = (early ? 200 : 330) + R() * 90; const n = 2 + (D.level > 9); for (let i = 0; i < n; i++) enemy('hunter', 1, 1, NEST.x - 70 + i * 3, NEST.z - 60, { role: 'raid', of: n }); emit('raid', {}); }
+  };
+  S.callHunt = () => { huntT = 0; }; S.callRaid = () => { raidT = 0; };
+
   const unitStep = (u, dt) => {
     const T = UNITS[u.type]; u.cd -= dt; u.look -= dt; u.move = 0;
     if (u.frozen > 0) { u.frozen -= dt; return; }
@@ -447,6 +492,7 @@ export function createSim(save) {
       }
       if (!u.tgt) for (const b of S.buildings) if (b.side !== u.side && b.side !== 2 && b.hp > 0 && b.kind !== 'house' && !(b.safe > 0)) { const m = Math.hypot(b.x - u.x, b.z - u.z) - b.r; if (m < best) { best = m; u.tgt = b; } }
     }
+    if (u.type === 'hunter') return hunterStep(u, dt, T, dx, dz, dd, go, v => sp = v * (u.slow > 0 ? .35 : 1));
     if (foe(u) && !T.air && !D.dead && D.ground && dd < 12) {
       // draken står på marken: fotfolket vågar sig fram
       if (dd < 3 + D.scale * 1.6) { u.yaw += angDiff(Math.atan2(dx, dz), u.yaw) * Math.min(1, dt * 8); if (u.cd <= 0) { u.cd = T.cd; u.swing = .25; hurtDragon(T.dmg * u.k * .5); } } else go(D.x, D.z);
@@ -455,13 +501,7 @@ export function createSim(save) {
     if (foe(u) && T.air && !D.dead && !D.landed && dd < T.air) {
       u.yaw += angDiff(Math.atan2(dx, dz), u.yaw) * Math.min(1, dt * 5);
       if (u.cd <= 0) { u.cd = T.cd * (.85 + R() * .3); shoot(T.shot, 1, u.x, u.y + 1.6, u.z, D, T.dmg * u.k); }
-      if (u.type !== 'hunter') { u.y = H(u.x, u.z); return; }
-    }
-    if (u.type === 'hunter') {
-      // jägarna går efter draken och plundrar nästet
-      const nd = Math.hypot(u.x - NEST.x, u.z - NEST.z);
-      if (nd < 9) { if (u.cd <= 0) { u.cd = 2; if (D.hoard > 0) { D.hoard = Math.max(0, D.hoard - (10 - 3 * S.nest.wall)); emit('loot', {}); } } } else go(NEST.x, NEST.z);
-      if (S.nest.wall && nd < 14) hurt(u, S.nest.wall * 9 * dt); u.y = H(u.x, u.z); return;
+      u.y = H(u.x, u.z); return;
     }
     const t = u.tgt;
     if (t && t.hp > 0) {
@@ -479,6 +519,7 @@ export function createSim(save) {
   const broodStep = dt => S.brood.forEach((b, i) => {
     b.a += dt * .7; b.level = D.level * .6; b.scale = .26 + D.scale * .13;
     let t = null, m = 26; if (!D.dead) { for (const u of S.units) if (foe(u) && u.type !== 'wagon' && u.type !== 'deer') { const l = Math.hypot(u.x - D.x, u.z - D.z) + Math.hypot(u.x - b.x, u.z - b.z) * .6; if (l < m) { m = l; t = u; } } if (!t && S.rival && !S.rival.under && Math.hypot(S.rival.x - D.x, S.rival.z - D.z) < 24) t = S.rival; }
+    const thief = S.units.find(u => u.role === 'raid' && u.hp > 0 && Math.hypot(u.x - NEST.x, u.z - NEST.z) < 55); if (thief) t = thief; // ungarna flyger hem och försvarar skatten
     const hx = D.dead ? NEST.x : D.x, hz = D.dead ? NEST.z : D.z, g = t ? { x: t.x + Math.sin(b.a * 2 + i * 2) * 5, z: t.z + Math.cos(b.a * 2 + i * 2) * 5 } : { x: hx + Math.sin(b.a + i * 2.1) * (6 + D.scale * 3), z: hz + Math.cos(b.a + i * 2.1) * (6 + D.scale * 3) };
     const dx = g.x - b.x, dz = g.z - b.z, l = Math.hypot(dx, dz), near = t && Math.hypot(t.x - b.x, t.z - b.z) < 8.5;
     const w = clamp(angDiff(near ? Math.atan2(t.x - b.x, t.z - b.z) : Math.atan2(dx, dz), b.yaw) * 5, -4.5, 4.5); b.turn += (w - b.turn) * Math.min(1, dt * 8); b.yaw += b.turn * dt;
@@ -536,17 +577,17 @@ export function createSim(save) {
   S.step = dt => {
     if (S.over) return;
     S.time += dt;
-    flyStep(dt); breathStep(dt); rivalStep(dt); broodStep(dt); questStep(dt); placeStep(dt);
+    flyStep(dt); breathStep(dt); rivalStep(dt); broodStep(dt); questStep(dt); placeStep(dt); huntStep(dt);
     D.dps += (dealt / dt - D.dps) * Math.min(1, dt / .8); dealt = 0;
     for (const b of S.bombs) { b.t += dt; const k = Math.min(1, b.t / b.T), g = Math.max(0, H(b.x, b.z)); b.cx = b.x0 + (b.x - b.x0) * k; b.cz = b.z0 + (b.z - b.z0) * k; b.y = b.y0 + (g - b.y0) * k + Math.sin(k * Math.PI) * b.T * (b.kind === 'lava' ? 12 : 4); if (b.t >= b.T) boom(b); }
     S.bombs = S.bombs.filter(b => b.t < b.T);
     for (const r of S.rocks) if (r.gone > 0) r.gone -= dt;
-    if (S.nest.guard && (guardCd -= dt) < 0) { const u = S.units.find(u => foe(u) && Math.hypot(u.x - NEST.x, u.z - NEST.z) < 27); guardCd = u ? .9 : .3; if (u) shoot('arrow', 0, NEST.x + (R() - .5) * 8, H(NEST.x, NEST.z) + 3, NEST.z + (R() - .5) * 8, u, 11 * S.nest.guard * (1 + D.level * .06)); }
+    if (S.nest.guard && (guardCd -= dt) < 0) { const u = S.units.find(u => foe(u) && Math.hypot(u.x - NEST.x, u.z - NEST.z) < 27); guardCd = u ? .9 : .3; if (u) shoot('arrow', 0, NEST.x + (R() - .5) * 8, H(NEST.x, NEST.z) + 3, NEST.z + (R() - .5) * 8, u, 17 * S.nest.guard * (1 + D.level * .06)); }
     if (node === 'volcano' && !D.dead && (lavaT -= dt) < 0) { lavaT = 9 + R() * 6; for (let i = 0; i < 4; i++) lob('lava', { x: VOLCANO.x, y: 26, z: VOLCANO.z }, D.x + (R() - .5) * 30, D.z + (R() - .5) * 30, 2 + R(), 4, 16, 'all'); emit('erupt', {}); }
     for (let i = 0; i < S.units.length; i++) if (S.units[i].hp > 0) unitStep(S.units[i], dt);
     S.units = S.units.filter(u => u.hp > 0 && !u.gone);
     for (const b of S.buildings) {
-      if (b.hp <= 0) { b.dead += dt; if (b.kind === 'house' && b.dead > 110) { b.hp = b.maxHp; emit('rebuilt', b); } continue; }
+      if (b.hp <= 0) { b.dead += dt; if (b.kind === 'house' && b.dead > 110) { b.hp = b.maxHp; emit('rebuilt', b); } if (b.kind === 'lair' && b.dead > 300) { b.hp = b.maxHp; watch(); emit('rebuilt', b); emit('lairUp', {}); } continue; }
       if (b.safe > 0) b.safe -= dt; if (b.kind === 'house') continue;
       b.cd -= dt; if (b.cd > 0) continue;
       const top = b.y + (b.kind === 'castle' ? 14 : b.kind === 'fort' ? 6 : 9.5);
@@ -558,7 +599,7 @@ export function createSim(save) {
       s.life -= dt;
       if (s.kind === 'orb' && s.life > .8) { const t = s.tgt, ty = t === D ? D.y : (t.y || 0) + 1, dx = t.x - s.x, dy = ty - s.y, dz = t.z - s.z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, dt * 2.3); s.vx += (dx / l * s.v - s.vx) * k; s.vy += (dy / l * s.v - s.vy) * k; s.vz += (dz / l * s.v - s.vz) * k; }
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-      if (s.air) { if (!D.dead && Math.hypot(s.x - D.x, s.y - D.y, s.z - D.z) < .9 + D.scale * .9) { hurtDragon(s.dmg); if (s.kind === 'bolt') D.slow = .7; emit('zap', s); s.life = -1; } }
+      if (s.air) { if (!D.dead && Math.hypot(s.x - D.x, s.y - D.y, s.z - D.z) < .9 + D.scale * .9) { hurtDragon(s.dmg); if (s.kind === 'bolt') D.slow = .7; if (s.from?.hp > 0 && !D.dead && !D.hook && D.dive <= 0) { D.hook = { u: s.from, t: 7 }; D.diveCd = Math.min(D.diveCd, .5); emit('hooked', {}); } emit('zap', s); s.life = -1; } }
       else if (s.life <= 0 || Math.hypot(s.x - s.tgt.x, s.z - s.tgt.z) < 1 + (s.tgt.r || 0)) { hurt(s.tgt, s.dmg); if (s.kind === 'orb') emit('zap', s); s.life = -1; }
       if (s.y < H(s.x, s.z) - .5) s.life = -1;
     }
@@ -569,7 +610,6 @@ export function createSim(save) {
     if ((S.wave -= dt) <= 0) {
       S.wave = 15;
       for (const s of [0, 1]) if (S.units.filter(u => u.side === s).length < 62) for (let l = 0; l < 3; l++) group(s, l, front(s, l));
-      if (D.level >= (node === 'desert' ? 3 : 5) && R() < (node === 'desert' ? .6 : .42)) { for (let i = 0; i < 1 + D.level / 5 | 0; i++) enemy('hunter', 1, 0, -20 + i * 4, -150); emit('hunters', {}); }
     }
   };
   S.keep = () => ({ v: 3, done, loop, diff: save?.diff || 'normal', stance, level: D.level, xp: D.xp, ups: D.ups, path: D.path, path2: D.path2, hoard: D.hoard, kills: S.kills, nest: { egg: S.nest.egg, hearth: S.nest.hearth, wall: S.nest.wall, guard: S.nest.guard } });

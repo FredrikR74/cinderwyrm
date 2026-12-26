@@ -76,6 +76,15 @@ export function fortGeo(s) {
   for (const [x, z] of [[-2.6, -1.4], [2.6, 1.4]]) o.push([box(1.9, 5.4, 1.9), '#8a6038|#5b3d24', x, 2.7, z], [box(2.6, .3, 2.6), dark, x, 5.5, z], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [box(.18, 1.6, .18), dark, x + a * 1.1, 6.3, z + b * 1.1]), [cone(2.2, 1.6, 4), `${c.a}|${c.d}`, x, 7.8, z, 0, .785]);
   o.push([cone(1.7, 2, 9), `${c.b}|${c.a}`, -1.6, 1, 2.3], [cone(1.4, 1.7, 9), `${c.b}|${c.a}`, 2, .85, -2.4], [cyl(.5, .6, .3, 9), '#6b645d', .2, .15, -.2], ...flag(0, 0, 0, c, 2.3)); return merge(o);
 }
+export function lairGeo(s) {
+  const c = SIDE[s], hide = '#a86a3c|#6b3f22', o = [];
+  for (const [x, z, r, h] of [[0, -1.5, 2.6, 4.2], [-3.4, 1.6, 1.9, 3], [3.3, 1.9, 1.8, 2.8]]) { o.push([cone(r, h, 9), hide, x, h / 2, z], [cone(r * .55, h * .5, 9), '#d84a2b|#8a2a18', x, h * .77, z], [box(.9, h * .42, .2), '#2a1712', x, h * .2, z + r * .74, -.5]); for (let i = 0; i < 4; i++) o.push([cyl(.05, .07, 1.4, 5), dark, x + Math.sin(i * 1.57) * .2, h + .35, z + Math.cos(i * 1.57) * .2, Math.cos(i * 1.57) * .4, 0, -Math.sin(i * 1.57) * .4]); }
+  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; if (Math.cos(a) > .9) continue; o.push([cone(.24, 2.5, 6), '#8a6038|#4a301c', Math.sin(a) * 5.6, 1, Math.cos(a) * 5.6, Math.cos(a) * .45, 0, -Math.sin(a) * .45]); }
+  // drakskalle på påle, revben och en gillrad harpun
+  o.push([cyl(.14, .18, 3.6, 7), dark, -1.9, 1.8, 4.6], [oval(.55, .45, .8), '#efe4c8|#bfae88', -1.9, 3.9, 4.8], [oval(.34, .24, .7), '#efe4c8', -1.9, 3.75, 5.6], [ball(.16, 1), '#2a1712', -1.6, 4, 5.3], [ball(.16, 1), '#2a1712', -2.2, 4, 5.3], ...[1, -1].map(k => [horn([[-1.9 + k * .3, 4.2, 4.5], [-1.9 + k * .8, 4.7, 4], [-1.9 + k * .7, 5.4, 3.3]], .16, '#d9c9a0', '#fff6dd', 7, 8), '#e8dab4']));
+  for (let i = 0; i < 4; i++) for (const k of [1, -1]) o.push([horn([[2.2 + k * .2, .1, 3.6 + i * .6], [2.2 + k * 1, .9, 3.6 + i * .6], [2.2 + k * .3, 1.8, 3.5 + i * .6]], .12, '#efe4c8', '#fff6dd', 6, 7), '#efe4c8']);
+  o.push([lump(.6, 1, .2, 2), '#4b2a28', 0, .1, 2.6], [cone(.45, 1.1, 7), '#ffd24a|#ff7a1c', 0, .7, 2.6], ...flag(4.6, 0, -2.6, { a: '#ff8a1f', d: '#a8450f', b: '#2a1712' }, 1.5)); return merge(o);
+}
 export function castleGeo(s) {
   const c = SIDE[s], w = `${c.wall}|${c.low}`, p = [], q = 9;
   for (const [x, z] of [[-q, -q], [q, -q], [-q, q], [q, q]]) p.push([cyl(2.4, 3.1, 11, 14), w, x, 4.5, z], ...stones(y => 3 - y * .055, 1, 9, 14, c.low).map(o => { o = [...o]; o[2] += x; o[4] += z; return o; }), [cyl(3.1, 2.5, 1.1, 14), w, x, 10.2, z], ...crown(2.95, 11.2, 10, c.wall, x, z), [cone(3, 5.2, 14), `${c.a}|${c.d}`, x, 14, z], [cyl(3.02, 3.02, .14, 14), gold, x, 11.5, z], ...flag(x, 16.2, z, c, .8), [box(.35, 1.2, .2), '#ffdf94', x + Math.sign(x) * 2, 7.5, z + Math.sign(z) * 2, 0, .785]);
@@ -85,7 +94,7 @@ export function castleGeo(s) {
   return merge(p);
 }
 export function ruinGeo(kind) {
-  const o = [], n = kind === 'house' ? 9 : kind === 'tower' ? 14 : 34, r = kind === 'house' ? 1.9 : kind === 'tower' ? 2.9 : 9; const k = '#5b5350|#2b2624';
+  const o = [], n = kind === 'house' ? 9 : kind === 'tower' || kind === 'lair' ? 14 : 34, r = kind === 'house' ? 1.9 : kind === 'tower' ? 2.9 : 9; const k = '#5b5350|#2b2624';
   for (let i = 0; i < n; i++) { const a = i / n * 6.283, h = .5 + (i * 37 % 11) / 11 * (kind === 'house' ? 1.5 : 3.6), q = kind === 'tower' ? 1 : 1 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) * .82; o.push([box(r * 5.4 / n, h, kind === 'house' ? .3 : .9), k, Math.sin(a) * r * q, h / 2, Math.cos(a) * r * q, 0, kind === 'tower' ? a : Math.abs(Math.sin(a)) > Math.abs(Math.cos(a)) ? 1.57 : 0]); }
   for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * Math.sqrt((i + .5) / n); o.push([lump(.35 + (i % 4) * .16, 1, .2, i), i % 3 ? k : '#2a201c', Math.sin(a) * d, .2, Math.cos(a) * d], ...(i % 3 ? [] : [[box(.2, .2, 2.4), '#1d1512', Math.sin(a) * d, .7, Math.cos(a) * d, .5, a, .3]])); }
   return merge(o);
