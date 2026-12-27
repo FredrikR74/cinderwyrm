@@ -168,7 +168,12 @@ function hunt() {
   for (; n < 4; n++) ha[n].hidden = true;
 }
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const LINE = new Set(['wide', 'reach', 'roar', 'frost', 'winter', 'gale']);
 const ICON = {
+  heat: 'M12 1q1 5 5 8 4 4 4 8a9 7 0 0 1-18 0q0-5 4-9 0 3 2 4Q13 8 12 1zm0 12q-4 4-4 6a4 3 0 0 0 8 0q0-3-4-6z', wide: 'M12 21 3 6m9 15V3m0 18 9-15M3 6q1-3 4-3m14 3q-1-3-4-3', reach: 'M2 12h18m-6-7 7 7-7 7M2 7h7m-7 10h7',
+  lungs: 'M11 2h2v7l2 2q0-5 3-5 5 3 5 13 0 4-4 3-5-1-5-5v-3l-2-2-2 2v3q0 4-5 5-4 1-4-3Q1 9 6 6q3 0 3 5l2-2z', scale: 'M12 1l5 5-5 6-5-6zM6 8l5 5-5 6-5-6zm12 0 5 5-5 6-5-6zm-6 6 5 5-5 4-5-4z', wings: 'M1 4q12-3 22 2-5 0-7 3 2 1 3 4-4-1-6 1 1 2 0 5-3-4-6-3-1-7-6-12z',
+  jaws: 'M1 9q11-10 22 0l-3 1-1 4-2-4-2 5-2-5h-2l-2 5-2-5-2 4-1-4zM3 16l2 2 2-3 2 4 3-4 3 4 2-4 2 3 2-2q-9 11-18 0z', roar: 'M3 8v8l5-2V10zM12 8q3 4 0 8m4-11q5 7 0 14m4-17q7 10 0 20', storm: 'M14 1 4 14h7l-3 9 12-14h-7z', frost: 'M12 1v22M2.500 6.500l19 11m0-11-19 11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m15 5-4-1 1-4M3 14l4 1-1 4m15-5-4 1 1 4',
+  magma: 'M9 9h6l7 13H2zM11 1h2v6h-2zM5 3l3 4-1 1-4-4zm14 0-3 4 1 1 4-4zM11 11l-2 5 2 1-1 4 5-5-2-1 1-4z', tyrant: 'M2 6l5 5 5-9 5 9 5-5-2 12H4zm2 14h16v3H4z', thunder: 'M6 12a5 5 0 0 1 0-9 7 7 0 0 1 12 0 5 5 0 0 1 1 9h-4l1-4-7 4zM13 10l-6 7h4l-2 6 8-8h-4z', gale: 'M2 9h13a3.500 3.500 0 1 0-3-5M2 14h17a3 3 0 1 1-3 4M4 19h7', winter: 'M12 2v20M3 7l18 10m0-10L3 17M12 7l4 2.500v5L12 17l-4-2.500v-5z', glacier: 'M12 1l4 7-1 14H9L8 8zM4 9l3 4v9H2l-1-7zm16 0-3 4v9h5l1-7z',
   egg: 'M12 1c5 0 8 8 8 13a8 8 0 0 1-16 0C4 9 7 1 12 1zm-4 9 3 3-2 3 4 4-1-4 3-3-4-3 1-3z', hearth: 'M12 1q1 5 5 8 5 7-1 11 1-4-3-7-1 3-3 4-2 1-1 3-6-3-4-9 1-3 4-5 0 2 1 3Q13 6 12 1zM2 20h20v3H2z', armor: 'M7 1q5 4 10 0l5 3-2 6h-1v8q-3 4-7 6-4-2-7-6V9H4L2 4zm4 6v13l1 1 1-1V7zM7 11h2v2H7zm8 0h2v2h-2z', rite: 'M3 9h18q0 7-7 8v3h4v3H6v-3h4v-3Q3 16 3 9zm9-9q4 4 4 5a2 2 0 0 1-8 0q0-1 4-5z', troops: 'M5 2h15l-4 5 4 5H7v11H4V2z', repair: 'M4 2h9l5 4-3 3-3-2-1 1 10 11-3 3L8 10 6 12 2 8z',
   ember: 'M12 22 2 11q-1-8 5-8 4 0 5 4 1-4 5-4 6 0 5 8zm0-5q4-3 2-7-1 2-2 2 0-3-2-4 0 3-2 5-1 3 2 4z', gold: 'M12 1q8 10 8 15a8 8 0 0 1-16 0Q4 11 12 1zm0 9-4 6 4 5 4-5z', fang: 'M3 2h7q1 12-2 20Q2 14 3 2zm11 0h7q1 12-5 20-3-8-2-20z', feather: 'M22 2Q8 2 5 16l-3 6 2 1 3-5Q20 17 22 2zM8 15q3-6 9-9-6 5-9 9z', titan: 'M12 1l9 4v8q-2 7-9 10-7-3-9-10V5zm0 4L7 7v5q1 5 5 7z', hunger: 'M1 9q11-10 22 0l-3 1-1 4-2-4-2 5-2-5h-2l-2 5-2-5-2 4-1-4zM3 16l2 2 2-3 2 4 3-4 3 4 2-4 2 3 2-2q-9 11-18 0z', horn: 'M22 3q1 15-12 17-6 1-8-4l3-2q2 3 6 1 7-3 7-12zM2 18l3 4-3 1z', cutter: 'M3 3h7v3H6v5H3zm11 0h7v8h-3V6h-4zM3 13h3v5h4v3H3zm15 0h3v8h-7v-3h4zM8 11l8-2-4 7z', moon: 'M16 1A11 11 0 1 0 22 17 9 9 0 0 1 16 1zm2 6 1 3 3 1-3 1-1 3-1-3-3-1 3-1z', greed: 'M12 1a11 5 0 1 0 0 10 11 5 0 0 0 0-10zM1 9q11 7 22 0v4q-11 7-22 0zm0 7q11 7 22 0v3q-11 7-22 0z', glass: 'M12 4q8 0 11 8-3 8-11 8T1 12q3-8 11-8zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm-1 1h2v8h-2z', clock: 'M4 1h16v3h-2q0 5-4 8 4 3 4 8h2v3H4v-3h2q0-5 4-8-4-3-4-8H4zm5 18h6q-1-3-3-4-2 1-3 4z', bane: 'M20 1l3 3L11 16l3 3-2 2-4-4-4 5-2-2 5-4-4-4 2-2 3 3z', thorn: 'M12 1l2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4z',
 };
@@ -190,11 +195,19 @@ function sheet() {
   $('ups').textContent = [D.path, D.path2].filter(Boolean).map(k => CARD[k][0]).concat(Object.keys(D.ups).map(k => `${CARD[k][0]} ${D.ups[k]}`)).join(', ');
   $('kin').textContent = [D.traits.length && L('Medfött: ', 'Inborn: ') + D.traits.map(k => TRAITT[k][0]).join(', '), S.worn.length && L('Reliker: ', 'Relics: ') + S.worn.map(k => RELT[k][0]).join(', '), S.mods.length && L('Riket: ', 'Realm: ') + S.mods.map(k => MODT[k][0]).join(', ')].filter(Boolean).join('. '); $('pname').textContent = D.name || L('Paus', 'Paused');
 }
+// Kortens värden före och efter
+const GAIN = () => ({ heat: [L('eld', 'fire'), D => Math.round(D.power)], wide: [L('bredd', 'width'), D => Math.round(D.cone * 114.6), '°'], reach: [L('räckvidd', 'reach'), D => Math.round(D.range), ' m'], lungs: [L('eldtid', 'breath'), D => +(100 / 27 * (1 + .35 * (D.ups.lungs || 0))).toFixed(1), ' s'], scale: [L('hälsa', 'health'), D => D.maxHp], wings: [L('fart', 'speed'), D => Math.round(D.vmax), ' m/s'], jaws: [L('dyk', 'dive'), D => Math.round((42 + D.level * 5) * (1 + .35 * (D.ups.jaws || 0)) * (D.path2 === 'tyrant' ? 1.8 : 1))], roar: [L('räckvidd', 'reach'), D => D.ups.roar ? 20 + 4 * D.ups.roar : 0, ' m'] });
+const num = v => getLang() === 'sv' ? String(v).replace('.', ',') : String(v);
 function cards() {
-  go('level'); const list = S.choices(); audio.play('level'); if (!list.length) { while (S.pending) S.choose(null); return go('play'); }
-  const evo = PATHS[list[0]] || !UPGRADES[list[0]]; $('cardtitle').textContent = evo ? L('Välj drakens väg', 'Choose your path') : L('Nivå ', 'Level ') + (S.dragon.level - S.pending + 1);
-  $('cards').replaceChildren(...list.map(k => { const [n, t] = CARD[k], b = el('button', 'card ' + k), r = S.dragon.ups[k] || 0; b.append(el('b', '', n), el('span', '', t), el('i', '', evo ? L('Permanent val', 'Permanent choice') : r ? L(`Steg ${r + 1} av ${UPGRADES[k]}`, `Rank ${r + 1} of ${UPGRADES[k]}`) : L('Ny', 'New'))); b.onclick = () => { if (performance.now() - opened < 350) return; S.choose(k); audio.play('pick'); events(); keep(); S.pending ? cards() : go('play'); }; return b; }));
-  const opened = performance.now();
+  go('level'); const list = S.choices(), D = S.dragon; audio.play('level'); if (!list.length) { while (S.pending) S.choose(null); return go('play'); }
+  const evo = !UPGRADES[list[0]], opened = performance.now(); $('cardtitle').textContent = evo ? L('Välj drakens väg', 'Choose your path') : L('Nivå ', 'Level ') + (D.level - S.pending + 1);
+  $('cardsub').textContent = evo ? L('Valet är permanent', 'This choice is permanent') : S.pending > 1 ? L(`${S.pending} val kvar`, `${S.pending} choices left`) : L('Draken växer. Välj en styrka', 'Your dragon grows. Choose a strength');
+  $('cards').className = ''; view.event({ t: 'levelup' });
+  $('cards').replaceChildren(...list.map((k, i) => {
+    const [n, t] = CARD[k], b = el('button', 'card ' + k), r = D.ups[k] || 0, sv = icon(k === 'ember' ? 'hearth' : k); if (LINE.has(k)) sv.setAttribute('class', 'line'); b.style.setProperty('--i', i); b.append(sv, el('b', '', n), el('span', '', t));
+    if (!evo) { const f = el('footer'), v = el('i'), m = el('em'), [name, get, unit = ''] = GAIN()[k], was = get(D), now = S.peek(k, () => get(D)); v.append(was ? `${name} ${num(was)} → ` : name + ' ', el('strong', '', num(now) + unit)); for (let q = 0; q < UPGRADES[k]; q++) m.append(el('u', q < r ? 'on' : q === r ? 'new' : '')); m.setAttribute('role', 'img'); m.setAttribute('aria-label', L(`Steg ${r + 1} av ${UPGRADES[k]}`, `Rank ${r + 1} of ${UPGRADES[k]}`)); f.append(v, m); b.append(f); }
+    b.onclick = () => { if (performance.now() - opened < 450 || $('cards').className) return; $('cards').className = 'done'; b.classList.add('won'); S.choose(k); audio.play('pick'); if (evo) audio.play('roar'); else view.event({ t: 'levelup' }); events(); keep(); setTimeout(() => { if (mode === 'level') S.pending ? cards() : go('play'); }, evo ? 1100 : 380); }; return b;
+  }));
 }
 const keep = () => { if (!S.over) store(S.save()); };
 function events() {
@@ -286,6 +299,12 @@ function showHall(i = parents().length - 1) {
   $('sgo').textContent = L('Kläck ägg efter ', 'Hatch an egg from ') + p.name; $('sgo').onclick = () => hatch(at);
 }
 $('sback').onclick = () => { view.show(null); go('title'); words(); }; $('hall').onclick = () => { wake(); showHall(); };
+// Dra för att vrida draken i startmenyn, vid kläckningen och i ättlingasalen
+{ let g = null; for (const id of ['title', 'show']) { const p = $(id);
+  p.addEventListener('pointerdown', e => { if (g || e.target.closest('button,#sbox')) return; g = { id: e.pointerId, x: e.clientX, y: e.clientY }; p.setPointerCapture(e.pointerId); view.turn(0, 0, true); });
+  p.addEventListener('pointermove', e => { if (e.pointerId !== g?.id) return; view.turn((e.clientX - g.x) * .011, (e.clientY - g.y) * .005, true); g.x = e.clientX; g.y = e.clientY; $('hint').className = 'used'; });
+  for (const t of ['pointerup', 'pointercancel']) p.addEventListener(t, e => { if (e.pointerId === g?.id) { g = null; view.turn(0, 0, false); } }); }
+  addEventListener('keydown', e => { const k = { ArrowLeft: -.25, ArrowRight: .25 }[e.key]; if (k && ['title', 'hatch', 'hall'].includes(mode)) view.turn(k, 0, false); }); }
 
 const saved = load(); if (saved && !saved.name) { saved.name = nameOf(rng(salt)); if (saved.node == null) saved.world ||= newWorld(); store(saved); } profile = saved || fresh();
 const wake = () => audio.start();
@@ -304,7 +323,7 @@ function words() {
   $('gfx').textContent = L('Grafik: ', 'Graphics: ') + { auto: L('automatisk', 'automatic'), low: L('låg', 'low'), medium: L('medel', 'medium'), high: L('hög', 'high') }[gfx]; $('fpsb').textContent = fpsOn ? L('Bilder/s: visas', 'FPS: shown') : L('Bilder/s: dolt', 'FPS: hidden'); $('fps').hidden = !fpsOn;
   audio.mute(mutedNow); audio.music(tunes); document.documentElement.lang = getLang(); for (const e of document.querySelectorAll('[data-en]')) { e.dataset.sv ??= e.textContent; e.textContent = L(e.dataset.sv, e.dataset.en); }
   $('mute').textContent = mutedNow ? L('Ljud: av', 'Sound: off') : L('Ljud: på', 'Sound: on'); $('tunes').textContent = tunes ? L('Musik: på', 'Music: on') : L('Musik: av', 'Music: off');
-  const has = !!load(); $('cont').hidden = !has; $('new').classList.toggle('second', has); $('hall').hidden = !parents().length; $('hall').textContent = L('Ättlingasalen', 'Hall of dragons'); $('new').textContent = L('Kläck en ny drake', 'Hatch a new dragon'); $('cont').textContent = L('Fortsätt med ', 'Continue with ') + (load()?.name || '') + L(', nivå ', ', level ') + (load()?.level || 1); $('pause').setAttribute('aria-label', L('Pausa', 'Pause'));
+  const has = !!load(); $('cont').hidden = !has; $('new').classList.toggle('second', has); $('hall').hidden = !parents().length; $('hall').textContent = L('Ättlingasalen', 'Hall of dragons'); $('new').replaceChildren(icon('egg'), L('Kläck en ny drake', 'Hatch a new dragon')); { const v = load() || {}, t = el('span'); t.append(el('b', '', L('Fortsätt', 'Continue')), el('small', '', [v.name, L('nivå ', 'level ') + (v.level || 1), CARD[v.path2 || v.path]?.[0]].filter(Boolean).join(', '))); $('cont').replaceChildren(icon('hearth'), t); } $('pause').setAttribute('aria-label', L('Pausa', 'Pause'));
 }
 for (const i of ['lang', 'lang2']) $(i).onclick = () => { setLang(getLang() === 'sv' ? 'en' : 'sv'); words(); if (mode === 'pause') sheet(); };
 const FS = document.documentElement; $('full').hidden = !FS.requestFullscreen; $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : FS.requestFullscreen()).catch(() => { $('full').hidden = true; }); };
@@ -316,11 +335,11 @@ begin(saved); go('title'); words(); $('msg').textContent = '';
 if (self === top && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
 let prev = performance.now(), fn = 0, ft = 0;
 requestAnimationFrame(function loop(now) {
-  requestAnimationFrame(loop); const raw = (now - prev) / 1000, real = Math.min(.1, raw), dt = Math.min(.05, real); prev = now; if (mode === 'load') return;
+  requestAnimationFrame(loop); const raw = Math.max(0, now - prev) / 1000, real = Math.min(.1, raw), dt = Math.min(.05, real); prev = now; if (mode === 'load') return;
   fn++; if ((ft += raw) > .5) { if (fpsOn) $('fps').textContent = `${Math.round(fn / ft)} ${L('b/s', 'fps')} · ${{ low: L('låg', 'low'), medium: L('medel', 'medium'), high: L('hög', 'high') }[view.level()]}`; fn = ft = 0; }
   if (mode === 'play') { readInput(); S.step(dt); events(); if (S.pending && mode === 'play') cards(); if ((saveT += dt) > 10) { saveT = 0; keep(); } }
   const D = S.dragon, still = ['level', 'pause', 'end', 'nest', 'map', 'chart'].includes(mode);
-  const flap = view.frame(still && mode !== 'nest' ? 0 : dt, S, mode === 'nest' ? 'nest' : ['title', 'hatch', 'hall'].includes(mode), mode === 'play' ? real : 0); if (flap && mode === 'play') audio.play('flap');
+  const flap = view.frame(still && mode !== 'nest' && mode !== 'level' ? 0 : dt, S, mode === 'nest' || mode === 'level' ? mode : ['title', 'hatch', 'hall'].includes(mode), mode === 'play' ? real : 0); if (flap && mode === 'play') audio.play('flap');
   audio.loops(mode === 'play' && (D.firing || S.rival?.firing), mode === 'play' ? D.speed : 0, D.element);
   audio.score(mode === 'play' ? S.rival ? 1 : clamp((D.calm < 4 ? .5 : 0) + (D.firing ? .4 : 0) + .15, 0, .9) : .05);
   if (!['title', 'map', 'hatch', 'hall'].includes(mode)) hud(dt);

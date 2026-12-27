@@ -211,6 +211,8 @@ export function createSim(save) {
     while (out.length < 3 && pool.length) { const k = pool.splice(R() * pool.length | 0, 1)[0]; if (!out.includes(k)) out.push(k); }
     return out;
   };
+  // vad ett värde blir om man väljer kortet, utan att välja det
+  S.peek = (k, f) => { const u = D.ups[k]; D.ups[k] = (u || 0) + 1; stat(); const v = f(); if (u) D.ups[k] = u; else delete D.ups[k]; stat(); return v; };
   S.choose = k => {
     if (PATHS[k]) { D.path = k; emit('evolve', {}); } else if (D.path && PATHS[D.path].next.includes(k)) { D.path2 = k; emit('evolve', {}); } else if (k) D.ups[k] = up(k) + 1;
     S.pending--; const m = D.maxHp; stat(); D.hp += D.maxHp - m;
