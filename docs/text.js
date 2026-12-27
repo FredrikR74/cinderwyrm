@@ -77,6 +77,9 @@ export const TRAITT = pick({
   wise: [['Läraktig', '15 % mer erfarenhet'], ['Quick learner', '15% more experience']], mend: [['Snabbläkt', 'läker fort utanför strid'], ['Fast healer', 'heals quickly out of combat']], diver: [['Störtdykare', 'dyket laddas fortare'], ['Plunger', 'dives recharge faster']], hunter: [['Jägarnas skräck', '60 % mer skada mot drakjägare'], ['Hunters\' dread', '60% more damage to dragon hunters']],
 });
 const LOOKT = {
+  coat: { black: ['svarta fjäll', 'black scales'], blood: ['blodröda fjäll', 'blood-red scales'], gold: ['gyllene fjäll', 'golden scales'], green: ['skogsgröna fjäll', 'forest-green scales'], bronze: ['bronsfjäll', 'bronze scales'], blue: ['mörkblå fjäll', 'dark blue scales'], silver: ['silverfjäll', 'silver scales'], brown: ['jordbruna fjäll', 'earth-brown scales'], white: ['benvita fjäll', 'bone-white scales'], wine: ['vinröda fjäll', 'wine-red scales'] },
+  under: { same: null, cream: ['ljus buk', 'a pale belly'], ember: ['glödande buk', 'an ember belly'], ash: ['askgrå buk', 'an ash-grey belly'] },
+  marks: { none: null, marked: ['tecknad hud', 'a patterned hide'] },
   horns: { sweep: ['svepande horn', 'swept horns'], ram: ['bagghorn', 'ram horns'], crown: ['hornkrona', 'a crown of horns'], antler: ['hjorthorn', 'antlers'], bull: ['tjurhorn', 'bull horns'], nose: ['noshorn', 'a nose horn'], stub: ['små hornknoppar', 'horn buds'] },
   snout: { classic: null, long: ['lång nos', 'a long snout'], short: ['trubbig nos', 'a blunt snout'], beak: ['näbb', 'a beak'] },
   teeth: { hidden: null, fangs: ['huggtänder', 'fangs'], under: ['underbett', 'an underbite'], jagged: ['krokodilgap', 'a crocodile grin'] },
