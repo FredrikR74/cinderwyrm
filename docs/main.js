@@ -176,7 +176,9 @@ function roads(x, X, Y, all) { const own = i => S.big.regs[i].state === 3 ? S.bo
 let fogC = null, fogK = ''; function fogMap() { const W = S.big, key = S.seed + '_' + W.fogN + '_' + W.fog.length; if (key === fogK && fogC) return fogC; fogK = key; fogC = document.createElement('canvas'); fogC.width = W.FW; fogC.height = W.FH; const c = fogC.getContext('2d'), im = c.createImageData(W.FW, W.FH); for (let i = 0; i < W.fog.length; i++) { im.data[i * 4] = 18; im.data[i * 4 + 1] = 26; im.data[i * 4 + 2] = 34; im.data[i * 4 + 3] = W.fog[i] ? 0 : 175; } c.putImageData(im, 0, 0); return fogC; }
 function drawMap() { const w = mc.clientWidth, h = mc.clientHeight; if (w) paint(fit(mc, w, h), w, h, false); }
 function drawChart() {
-  const wide = innerWidth > innerHeight, room = wide ? [innerWidth - 350, innerHeight - 28] : [innerWidth - 38, innerHeight - (S.big ? 466 + (raid() ? 30 : 0) + (S.quest ? 30 : 0) : 290)], k = Math.min(room[0] / HALF_X, room[1] / HALF_Z), w = Math.round(HALF_X * k), h = Math.round(HALF_Z * k); big.style.width = w + 'px'; big.style.height = h + 'px'; big.style.boxSizing = 'content-box'; paint(fit(big, w, h), w, h, true);
+  // kartan och listan får exakt den yta som finns, så att stängknappen alltid syns
+  const c = getComputedStyle($('chart')), W = innerWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 6, H = innerHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), side = innerWidth > 600;
+  const room = side ? [W - 330, H - 6] : [W, H - (S.big ? 446 + (raid() ? 30 : 0) + (S.quest ? 30 : 0) : 270)], k = Math.max(.12, Math.min(room[0] / HALF_X, room[1] / HALF_Z)), w = Math.round(HALF_X * k), h = Math.round(HALF_Z * k); big.style.width = w + 'px'; big.style.height = h + 'px'; big.style.boxSizing = 'content-box'; $('cside').style.maxHeight = Math.floor(side ? H : H - h - 16) + 'px'; paint(fit(big, w, h), w, h, true);
 }
 function chart() {
   go('chart'); $('keys').replaceChildren(...(S.big ? [regInfo()] : []), ...(S.big ? [
@@ -184,8 +186,10 @@ function chart() {
   ] : [
     ['You', (x, a, k) => { x.translate(0, -11); MARK.you(x, a, k); }, 0, .85], ['Nest', MARK.nest], ['Tower', MARK.tower, col(1)], ['Fort', MARK.fort, col(1)], ['Village', MARK.village, col(1)], ['Treasure chest', MARK.chest, '#ffe270'], ['Shrine', MARK.shrine, '#7fe6f5'],
     ['Hunters\' camp', MARK.lair, '#ff8a1f'], ['Dragon hunter', MARK.hunter, '#ff8a1f', 1.2], ['Quest', MARK.quest], ['Losing ground', MARK.alarm, false], ['About to fall', MARK.alarm, true],
-  ]).map(([t, f, ...a]) => { const d = el('div'), c = document.createElement('canvas'); d.append(c, el('span', '', t)); const x = fit(c, 26, 26); x.translate(13, 13); f(x, ...a); return d; })); drawChart();
+  ]).map(([t, f, ...a]) => { const d = el('div'), c = document.createElement('canvas'); d.append(c, el('span', '', t)); const x = fit(c, 26, 26); x.translate(13, 13); f(x, ...a); return d; })); drawChart(); fitKeys();
 }
+// teckenförklaringen får bara vara med när allt annat ryms
+function fitKeys() { const k = $('keys'), l = [...k.children].filter(e => !e.classList.contains('reg')); for (const e of l) e.style.display = ''; if (S.big && k.scrollHeight > k.clientHeight + 1) for (const e of l) e.style.display = 'none'; }
 // uppdragsloggen: rikets mål, landskapet du valt steg för steg och alla landskap i en lista
 function regInfo() {
   const W = S.big, t = W.regs[W.target], r = t.state === 3 && !W.look ? targetReg() : W.look ? W.regs[W.look] : t, d = el('div', 'reg' + (S.big.attack && S.quest ? ' busy' : '')), [k, v] = r.def.boon || [], a = raid(), x = sideQuest();
@@ -441,7 +445,7 @@ function words() {
 }
 const FS = document.documentElement; $('full').hidden = !FS.requestFullscreen; $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : FS.requestFullscreen()).catch(() => { $('full').hidden = true; }); };
 document.addEventListener('visibilitychange', () => { audio.sleep(document.hidden); if (document.hidden && mode === 'play') { keep(); sheet(); go('pause'); } });
-addEventListener('resize', () => { view.resize(); mapT = 0; if (mode === 'chart') requestAnimationFrame(drawChart); });
+addEventListener('resize', () => { view.resize(); mapT = 0; if (mode === 'chart') requestAnimationFrame(() => { drawChart(); fitKeys(); }); });
 
 // ---- loopen ----
 begin(saved); go('title'); words(); $('msg').textContent = '';
