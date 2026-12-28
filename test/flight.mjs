@@ -1,0 +1,10 @@
+// Flygkänsla: hur mycket draken gungar över fälten, hur ofta ett dyk träffar och om bergen håller sig undan vägarna.
+import assert from 'assert'; const { createSim, rng } = await import(process.argv[2] || '../docs/sim.js');
+for (const node of ['green', 'snow', 'desert', 'isles', 'volcano']) {
+  const S = createSim({ v: 3, node, level: 8, done: [], stance: 'blue', path: 'ember', world: 3, nest: {} }), D = S.dragon, R = rng(4), H = S.terrain.height; let bob = 0, t = 0, hit = 0, dives = 0, dipMax = 0;
+  const step = () => { D.hp = D.maxHp = 1e6; S.pending = 0; S.over = null; S.step(1 / 30); };
+  for (let k = 0; k < 24; k++) { D.x = (R() - .5) * 300; D.z = (R() - .5) * 380; D.y = Math.max(0, H(D.x, D.z)) + 14; D.yaw = R() * 6.28; D.ground = false; D.dive = 0; S.rival = null; let was = D.y; for (let i = 0; i < 90; i++) { S.input.x = Math.sin(D.yaw); S.input.z = Math.cos(D.yaw); step(); if (i > 30 && Math.max(H(D.x, D.z), H(D.x + Math.sin(D.yaw) * 30, D.z + Math.cos(D.yaw) * 30)) < 9) { bob += Math.abs(D.y - was); t += 1 / 30; } was = D.y; S.ev.length = 0; } }
+  for (let k = 0; k < 40; k++) { const foes = S.units.filter(u => u.side === 1 && u.hp > 0 && u.type !== 'deer' && !u.boss && H(u.x, u.z) > 0); if (!foes.length) { for (let i = 0; i < 200; i++) step(); continue; } const u = foes[R() * foes.length | 0], a = R() * 6.28, d = 14 + R() * 14; D.x = u.x - Math.sin(a) * d; D.z = u.z - Math.cos(a) * d; D.yaw = a + (R() - .5) * .7; D.y = Math.max(0, H(D.x, D.z)) + 14; D.diveCd = 0; D.speed = 15; D.hook = null; D.ground = false; S.input.x = S.input.z = 0; S.input.dive = true; dives++; let h = 0; for (let i = 0; i < 45; i++) { step(); for (const e of S.ev) if (e.t === 'bite') h = 1; S.ev.length = 0; } hit += h; }
+  console.log(node.padEnd(8), 'gung', (bob / t).toFixed(2), 'm/s | dyk som träffar', Math.round(hit / dives * 100) + '%', dives);
+  if (S.terrain.peaks) { assert(S.terrain.peaks.length >= 4); for (let z = -200; z <= 200; z += 2) for (let l = 0; l < 3; l++) assert(H(S.terrain.laneX(l, z), z) < 4, 'vägen är platt'); assert(hit / dives > .75); }
+}

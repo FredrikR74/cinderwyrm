@@ -51,6 +51,7 @@ export function createView(canvas) {
   let turn0 = null; const denTurn = k => { if (turn0 !== null) return turn0; const r = (W > HH ? 25 : 33) * (.42 + k * .8); let best = 1e9; for (const t of [.95, -.95, 1.5, -1.5, .5, -.5, 2.2, -2.2]) { let m = 0; const a = S.dragon.yaw + t; for (let i = 2; i <= 10; i++) { const q = i / 10 * r; m = Math.max(m, gH(S.dragon.x + Math.sin(a) * q, S.dragon.z + Math.cos(a) * q) - S.dragon.y - q * .22); } if (m < best - .8) { best = m; turn0 = t; } } return turn0; };
   // vridning i menyerna: draken snurrar, kameran höjs och sänks. Släpper man fortsätter den en stund
   let spin = 0, spinV = 0, tilt = 0, grip = false, lastT = 0; const turn = (x, y, h) => { const n = performance.now(); if (h && x) spinV = spinV * .5 + clamp(x / Math.max(.008, (n - lastT) / 1000), -9, 9) * .5; else if (!h && x) spinV = 0; if (!h && !x && n - lastT > 90) spinV = 0; if (x || !h) lastT = n; spin += x; tilt = clamp(tilt + y, -.3, .75); grip = h; };
+  let lift = 0;
   let guest = null; // en drake som visas upp i kläckningen eller ättlingasalen
   const foeLook = (o, k) => lookOf({ dna: wild(rng(S.seed + k * 7 + 5)), over: o });
   const babe = i => ({ dna: breed(S.dragon.dna, wild(rng(S.seed + i * 31)), rng(S.seed + i * 17 + 3)), path: S.dragon.path, path2: S.dragon.path2 });
@@ -207,9 +208,11 @@ export function createView(canvas) {
     if (title !== 'nest' && title !== 'level') turn0 = null; if (title) { const up = title === 'level', den = title === 'nest' || up, side = guest || den, a = (den ? D.yaw + denTurn(dragon.scale) : 1.72) + Math.sin(tm * .13) * .2, wide = W > HH, r = (wide ? up ? 31 : den ? 25 : side ? 23 : 22 : den ? 33 : side ? 30 : 37) * (.42 + dragon.scale * .8); look.set(D.x, D.y - 8, D.z);
       const cx = D.x + Math.sin(a) * r, cz = D.z + Math.cos(a) * r; camera.position.set(cx, Math.max(D.y + (up ? r * .16 : den ? r * .3 : 3.2 + tilt * r), H(cx, cz) + 2), cz); camera.lookAt(D.x, D.y + (wide ? .8 : 2.2), D.z); if (up) camera.setViewOffset(W, HH, 0, HH * (wide ? .13 : .2), W, HH); else if (wide) camera.setViewOffset(W, HH, -W * (side ? .27 : .23), 0, W, HH); else if (side) camera.setViewOffset(W, HH, 0, HH * (den ? .27 : .2), W, HH); else camera.setViewOffset(W, HH, 0, HH * .05, W, HH); first = true; }
     else {
-      camera.clearViewOffset(); const tall = clamp(HH / W, .5, 2), dist = (30 + D.scale * 17 - (D.ground ? 9 : 0)) * (.86 + tall * .28) - (D.dive > 0 ? 3 : 0), f = Math.sin(D.yaw) * D.speed * .3, fz = Math.cos(D.yaw) * D.speed * .3, gy = Math.max(0, H(D.x, D.z));
-      const k = first ? 1 : Math.min(1, dt * 3.2); first = false; look.x += (D.x + f - look.x) * k; look.z += (D.z + fz - look.z) * k; look.y += (gy + 4 + Math.max(0, D.y - gy - 9 - D.scale * 2.2) - look.y) * k; shake = Math.max(0, shake - dt * 2.4); const s = shake * shake * .6;
-      camera.position.set(look.x + Math.sin(tm * 47) * s, look.y + dist * .82 + Math.sin(tm * 53) * s, look.z + dist * .6); camera.lookAt(look.x, look.y, look.z - 1);
+      camera.clearViewOffset(); const tall = clamp(HH / W, .5, 2), dist = (30 + D.scale * 17 - (D.ground ? 9 : 0)) * (.86 + tall * .28) - (D.dive > 0 ? 3 : 0), f = Math.sin(D.yaw) * D.speed * .3, fz = Math.cos(D.yaw) * D.speed * .3, gy = D.base ?? Math.max(0, H(D.x, D.z));
+      const k = first ? 1 : Math.min(1, dt * 3.2); first = false; look.x += (D.x + f - look.x) * k; look.z += (D.z + fz - look.z) * k; look.y += (gy + 4 + Math.max(0, D.y - gy - 11 - D.scale * 2.2) - look.y) * k; shake = Math.max(0, shake - dt * 2.4); const s = shake * shake * .6;
+      // skymmer ett berg draken eller marken runt den höjs kameran
+      let up = 0; const cy = look.y + dist * .82; for (const ox of [-9, 0, 9]) for (let i = 1; i < 9; i++) { const t = i / 9, py = look.y + (cy - look.y) * t; up = Math.max(up, (gH(look.x + ox * (1 - t), look.z + dist * .6 * t) + 3 - py) / t); } lift += (Math.min(up, 45) - lift) * (k === 1 ? 1 : Math.min(1, dt * 3.5));
+      camera.position.set(look.x + Math.sin(tm * 47) * s, cy + lift + Math.sin(tm * 53) * s, look.z + dist * .6); camera.lookAt(look.x, look.y, look.z - 1);
     }
     // solen och skuggorna följer med, i hela pixlar så att de inte darrar
     const st = 144 / sun.shadow.mapSize.x * (q.sh ? 1 : 60), lx = Math.round(look.x / st) * st, lz = Math.round((look.z - 6) / st) * st; if (!q.sh && (lx !== sun.target.position.x || lz !== sun.target.position.z || dirty)) renderer.shadowMap.needsUpdate = true; sun.target.position.set(lx, 0, lz); sun.position.set(lx - 88, 112, lz - 58);
@@ -218,5 +221,5 @@ export function createView(canvas) {
   const limbs = (o, w, swing) => { const s = swing > 0 ? -Math.sin(swing / .6 * 3.14) * 2.4 : 0; o.legs[0].rotation.x = w; o.legs[1].rotation.x = -w; o.arms[0].rotation.x = -w * .7 + s; o.arms[1].rotation.x = w * .7 + s; };
   const project = (x, y, z) => { const v = V(x, y, z).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * HH, back: v.z > 1 }; };
   resize();
-  return { build, frame, show, turn, event, resize, project, quality, level: () => level, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr, avg: Math.round(avg), level, spin }) };
+  return { build, frame, show, turn, eye: () => camera.position, event, resize, project, quality, level: () => level, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr, avg: Math.round(avg), level, spin }) };
 }

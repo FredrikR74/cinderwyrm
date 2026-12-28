@@ -43,7 +43,7 @@ export function buildWorld(scene, S, B, U, R) {
       diffuseColor.rgb*=1.-.3*smoothstep(.5,.72,texture2D(uNoise,wp*.0022+uT*.0016).r);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.6,.42,.06)*sh.g*sh.g*(.25+.75*smoothstep(.2,.8,n2*.6+n3*.4+.08*sin(uT*4.+wp.x)))*.7;');
   };
-  const pal = B.grass.map(C), sand = C(B.sand), field = C(B.field), ash = C('#6a5a68'), snow = C(B.lava ? '#7a3a28' : S.node === 'desert' ? '#e8b07a' : '#f4f1ec'), bed = C(B.lava ? '#2a1512' : B.shallow).multiplyScalar(.6), c = C('#000');
+  const pal = B.grass.map(C), sand = C(B.sand), field = C(B.field), ash = C('#6a5a68'), snow = C(B.lava ? '#7a3a28' : S.node === 'desert' ? '#e8b07a' : S.node === 'isles' ? '#7fb85a' : '#f4f1ec'), bed = C(B.lava ? '#2a1512' : B.shallow).multiplyScalar(.6), c = C('#000');
   const idx = []; for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { const a = j * (CH + 1) + i; idx.push(a, a + CH + 1, a + 1, a + 1, a + CH + 1, a + CH + 2); } const index = new THREE.BufferAttribute(new Uint16Array(idx), 1);
   for (let cj = 0; cj < NZ / CH; cj++) for (let ci = 0; ci < NX / CH; ci++) {
     const n = (CH + 1) ** 2, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), aux = new Float32Array(n * 2); let max = -99;
