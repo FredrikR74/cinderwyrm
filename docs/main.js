@@ -90,7 +90,7 @@ function track() {
   if (S.big && !S.big.open()) { const p = el('div', 'pips'); p.append(el('span', '', 'Lands freed')); for (let k = 0; k < 5; k++) p.append(el('u', k < free ? 'on' : '')); l.push(p); }
   $('track').replaceChildren(...l); $('track').setAttribute('aria-label', `Quest: ${q.title}. ${s.t}. Open the quest log`); return q;
 }
-const uName = u => u.lord !== undefined ? REGT[S.big.regs[u.lord].k][1] : u.duel ? DUELN() : u.chief >= 0 ? CHIEF(u.chief) : u.rank > 1 ? foeName(u) : UNITT[u.type];
+const uName = u => u.lord !== undefined ? REGT[S.big.regs[u.lord].k][1] : u.duel ? DUELN() : u.treasure ? UNITT[u.type] : u.chief >= 0 ? CHIEF(u.chief) : u.rank > 1 ? foeName(u) : UNITT[u.type];
 const wild = () => S.units.filter(u => (u.type === 'troll' || u.type === 'wyvern' || u.chief >= 0 || u.rank) && u.hp > 0 && !u.gone && S.foe(u) && Math.hypot(u.x - S.dragon.x, u.z - S.dragon.z) < (u.lord !== undefined || u.duel ? 60 : u.rank === 1 ? 22 : 36)).sort((a, b) => rankOf(b) - rankOf(a))[0];
 const rankOf = u => u.lord !== undefined || u.duel ? 9 : u.chief >= 0 ? 5 : u.rank || 3;
 const alarmText = a => a.kind === 'region' ? regName(a.reg) + ' is under attack!' : a.kind === 'castle' ? 'Your castle is under attack!' : 'Your ' + ['left', 'middle', 'right'][a.l ?? a.lane] + (a.kind === 'fort' ? ' fort is about to fall!' : ' tower is about to fall!');
@@ -215,7 +215,7 @@ function hud(dt) {
   if ((trackT -= dt) < 0 || !aim) { trackT = .25; aim = track(); } const [g, ha0] = hint(), at = ha0 || (raid()?.right && S.big.attack.t < 45 ? S.big.regs[S.big.attack.reg] : S.big?.attack?.on ? S.big.attack : aim.at), msg = noteT > 0 ? note : g; noteT -= dt; S.mark = aim.at; hide('goal', !msg); text('goal', msg);
   hide('gearb', !D.bag.length && !Object.keys(D.gear).length); { const n = D.bag.filter(S.better).length; hide('gearn', !n); text('gearn', n); } toasts(dt);
   const w0 = wild(), f = S.rival || w0 || (S.focus?.hp > 0 && S.focus.kind !== 'house' && Math.hypot(S.focus.x - D.x, S.focus.z - D.z) < 40 ? S.focus : null); hide('foe', !f);
-  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ' · Lv ' + f.lvl : '') : f.kind === 'lair' ? 'Hunters\' Camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle is shielded')); width('foehp', f.hp / f.maxHp); hide('foemut', !f.mut?.length); if (f.mut?.length) text('foemut', f.mut.map(m => MUTT[m]).join(', ')); set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
+  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ' · Lv ' + f.lvl : '') : f.kind === 'lair' ? 'Hunters\' Camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle is shielded')); width('foehp', f.hp / f.maxHp); { const l = [f.treasure ? 'Optional: guards a treasure chest' : f.lord !== undefined || f.duel || f === S.rival ? 'Quest target' : '', (f.mut || []).map(m => MUTT[m]).join(', ')].filter(Boolean); hide('foemut', !l.length); if (l.length) text('foemut', l.join(' · ')); set('foeopt', !!f.treasure, (e, v) => $('foe').classList.toggle('opt', v)); } set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
   let show = false; if (at) { const p = view.project(at.x, S.terrain.height(at.x, at.z) + 2, at.z), w = innerWidth, h = innerHeight; if (p.back || p.x < 0 || p.x > w || p.y < 0 || p.y > h) { let dx = at.x - D.x, dy = at.z - D.z; const k = Math.min((w / 2 - 34) / Math.max(1e-3, Math.abs(dx)), (h / 2 - 96) / Math.max(1e-3, Math.abs(dy))); show = true; $('arrow').style.transform = `translate(${w / 2 + dx * k}px,${h / 2 + dy * k}px) rotate(${Math.atan2(dx, -dy)}rad)`; } } hide('arrow', !show); hunt();
   if ((mapT -= dt) < 0) { mapT = .1; drawMap(); }
 }
@@ -340,7 +340,7 @@ function bigEvents(e) {
   if (e.t === 'attack') say(e.reg ? `Counterattack! An army is marching on ${n}.` : 'An army is marching on your castle!', 5); if (e.t === 'battle') say('They\'re here! Kill the captain and the rest will run.', 4);
   if (e.t === 'held') { say(e.guard ? `Your garrison held ${n}.` : (e.reg ? n : 'Your castle') + ' is safe!', 4.5); keep(); } if (e.t === 'lost') { say(`${n} has fallen. Burn its fort to take it back.` + (S.big.breach() ? ' Your castle is exposed!' : ''), 6); keep(); } if (e.t === 'homeHit') { say(`They broke through! Your castle is down to ${Math.round(e.f * 100)}%. Rebuild it from your nest.`, 6); keep(); }
   if (e.t === 'convoy') say('The wagons are rolling. Stay close!', 4); if (e.t === 'ambush') say('Ambush!', 2.5); if (e.t === 'convoyLost') say('You lost the wagons. More are on their way to the start of the road.', 5);
-  if (e.t === 'woke') say('Something big just woke up.', 3);
+  if (e.t === 'woke') say('You woke a treasure guard. Fight it for the chest, or fly on.', 3);
 }
 let boon = '';
 function end() {
