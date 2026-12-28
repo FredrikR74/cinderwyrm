@@ -5,7 +5,7 @@ for (const node of ['green', 'volcano', 'isles']) for (const level of [1, 16]) {
   const S = createSim({ v: 3, node, level, done: [], stance: 'blue', path: 'ember', path2: 'magma' }), D = S.dragon; let n = 0, inB = 0, inT = 0, inG = 0, ground = 0, jump = 0, dives = 0, hits = 0;
   const goals = [...S.buildings.filter(b => b.kind !== 'house'), ...S.buildings.filter(b => b.kind === 'house').slice(0, 12)];
   for (let gi = 0; gi < goals.length; gi++) for (const mode of ['fly', 'dive', 'walk']) {
-    const b = goals[gi], a = gi * 2.4; D.x = b.x + Math.sin(a) * 45; D.z = b.z + Math.cos(a) * 45; D.y = 60; D.yaw = a + Math.PI; D.speed = 0; D.ground = false; for (const o of S.buildings) o.hp = o.maxHp; let last = 0;
+    const b = goals[gi], a = gi * 2.4; D.x = b.x + Math.sin(a) * 45; D.z = b.z + Math.cos(a) * 45; D.y = 60; D.yaw = a + Math.PI; D.speed = 0; for (const o of S.buildings) o.hp = o.maxHp; let last = 0;
     for (let i = 0; i < 150; i++) {
       D.hp = D.maxHp = 1e6; S.pending = 0; S.over = null; S.rival = null; const l = Math.hypot(b.x - D.x, b.z - D.z); if (i < 40) { D.x = b.x + Math.sin(a) * 45; D.z = b.z + Math.cos(a) * 45; D.speed = 0; } S.input.x = i > 110 ? -Math.sin(a) : (b.x - D.x) / l; S.input.z = i > 110 ? -Math.cos(a) : (b.z - D.z) / l;
       if (mode === 'dive' && l < 26 && i > 40) { S.input.dive = true; } if (mode === 'walk' && i === 41) S.input.land = true;

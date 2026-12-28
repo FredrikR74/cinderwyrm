@@ -207,7 +207,7 @@ export class Dragon {
     this.lag += (turn - this.lag) * Math.min(1, dt * 5); this.lag2 += (this.lag - this.lag2) * Math.min(1, dt * 3.5);
     this.bank += (-turn * .32 * Math.min(1, .3 + sp) - this.bank) * k; this.pitch += ((dive ? (d.dive > .55 ? .55 : -.25) : dead ? .7 : .05 + (land ? 0 : (1 - Math.min(1, sp)) * -.3)) - this.pitch) * k;
     const s = this.scale, bob = Math.sin(this.ph + 2.2) * .28 * (1 - this.fold);
-    this.root.position.set(d.x, d.y + bob * s, d.z); this.root.rotation.y = d.yaw; this.body.scale.setScalar(s); this.body.rotation.set(this.pitch, d.sweep > 0 ? (1 - d.sweep / .45) * 6.283 : 0, this.bank + (dead ? t * 3 : 0));
+    this.root.position.set(d.x, d.y + bob * s, d.z); this.root.rotation.y = d.yaw; this.body.scale.setScalar(s); this.body.rotation.set(this.pitch, 0, this.bank + (dead ? t * 3 : 0));
     // kropp
     const pos = this.skin.attributes.position.array, nor = this.skin.attributes.normal.array, sp3 = this.spine, N = this.N, R = this.R, br = 1 + Math.sin(t * 1.7) * .018, ring = this.ring;
     for (let i = 0; i < N; i++) {

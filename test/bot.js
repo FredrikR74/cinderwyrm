@@ -17,7 +17,7 @@ export function play(save, path, max = 1800) {
     }
     const l = t ? Math.hypot(t.x - D.x, t.z - D.z) : 1, k = home ? (l < 5 ? 0 : 1) : l > 9 ? 1 : .3;
     S.input.x = t ? (t.x - D.x) / l * k : 0; S.input.z = t ? (t.z - D.z) / l * k : 0; const q = Math.random();
-    S.input.fire = !home && l < D.range; S.input.dive = !home && l < 12 && q < .01; S.input.power = !home && l < 25; S.input.grab = !home && q > .995; S.input.roar = q > .4 && q < .41; S.input.land = q > .7 && q < (D.ground ? .71 : .7005);
+    S.input.fire = !home && l < D.range; S.input.dive = !home && l < 12 && q < .01; S.input.power = !home && l < 25; S.input.grab = !home && q > .995; S.input.roar = q > .4 && q < .41;
     S.step(1 / 60); steps++;
     if (D.site > 0) S.buildNest(D.site); if (D.atNest) for (const o of S.shop()) if (o.ok && D.hoard > o.cost + 50) S.buy(o.id);
     for (let i = D.bag.length - 1; i >= 0; i--) if (S.better(D.bag[i])) S.equip(i); if (D.bag.length > 12) S.meltWorse();
