@@ -1,6 +1,6 @@
 // Bytet: föremål med slumpade magiska egenskaper, och mutationerna som gör monster till mästare.
 export const SLOTS = ['crown', 'heart', 'amulet', 'wing', 'claw', 'tail'];
-export const BAG = 16;
+export const PER = 3, BAG = SLOTS.length * PER; // så många föremål av varje sort ryms i väskan
 // Egenskaper: [värde på nivå 1, ökning per nivå, tak per föremål]
 export const AFFIX = {
   fire: [4, .75, 60], hp: [10, 4.2, 260], armor: [2, .22, 13], speed: [2, .13, 9], reach: [3, .2, 13], crit: [2, .24, 14], dive: [8, 1.3, 90],

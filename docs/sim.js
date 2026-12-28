@@ -1,7 +1,7 @@
 // Spellogiken. Vet ingenting om grafik: allt som ska synas eller höras läggs i sim.ev.
 import { CLASSIC } from './genes.js';
 import { BIGX, BIGZ, REG, makePlan, bigTerrain, realm } from './regions.js';
-import { SLOTS, BAG, rollItem, rollRarity, score, scrap, sum, mutate, grow, bite as biteOf, wit } from './items.js';
+import { SLOTS, PER, BAG, rollItem, rollRarity, score, scrap, sum, mutate, grow, bite as biteOf, wit } from './items.js';
 // Kartans mått. Det stora riket (Grönmark) har egna, så de sätts om när ett rike skapas
 const SMALLN = [{ x: -58, z: 128, cost: 0 }, { x: 58, z: 62, cost: 100 }, { x: -58, z: -62, cost: 220 }];
 export const VOLCANO = { x: 58, z: 6 };
@@ -56,9 +56,9 @@ export const UNITS = {
   hunter:   { hp: 65, speed: 8.0, range: 13, dmg: 9,  cd: 2.2, xp: 26, air: 18, shot: 'bolt' },
 };
 const TREE = 7;
-const BUILD = { castle: { hp: 4500, r: 10 }, tower: { hp: 850, r: 3.5 }, house: { hp: 80, r: 2.4 }, fort: { hp: 620, r: 5.5 }, lair: { hp: 520, r: 5 }, depot: { hp: 520, r: 3.4 }, den: { hp: 640, r: 4 }, obelisk: { hp: 760, r: 2.4 }, ship: { hp: 640, r: 4.5 }, beacon: { hp: 260, r: 2.6 } };
+const BUILD = { castle: { hp: 4500, r: 10 }, tower: { hp: 850, r: 3.5 }, house: { hp: 80, r: 2.4 }, fort: { hp: 620, r: 5.5 }, lair: { hp: 520, r: 5 }, depot: { hp: 520, r: 3.4 }, den: { hp: 640, r: 4 }, obelisk: { hp: 760, r: 2.4 }, ship: { hp: 640, r: 4.5 }, beacon: { hp: 260, r: 2.6 }, camp: { hp: 420, r: 4 }, roost: { hp: 380, r: 3.4 } };
 // står bara där och skjuter inte
-const IDLE = new Set(['house', 'depot', 'den', 'beacon', 'obelisk']);
+const IDLE = new Set(['house', 'depot', 'den', 'beacon', 'obelisk', 'camp', 'roost']);
 
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
@@ -131,7 +131,7 @@ export function createSim(save) {
   const foe = o => o.side === 1 || o.side === 3 || (both && o.side === 0); // 0 och 1 är rikena, 2 är drakens egna, 3 är vilda
   const S = {
     seed, world, mods, bonus, relics: [...(save?.relics || [])], worn: [...(save?.worn || [])].slice(0, 3), moon: !!save?.moon, twin: mod('twins') && !save?.twinDown,
-    node, stance, both, flip: stance === 'shadow', terrain, ev: [], units: [], shots: [], bombs: [], gold: [], buildings: [], trees: [], rocks: [], brood: [], villages: [], pois: [], nests: save?.nests || NESTS.map((n, i) => i ? 0 : 1), drops: [], boons: { ...save?.boons }, big: null, buff: null, tribT: 30, rival: null, quest: null, questT: 40, foe,
+    node, stance, both, flip: stance === 'shadow', terrain, ev: [], units: [], shots: [], bombs: [], gold: [], buildings: [], trees: [], rocks: [], brood: [], villages: [], pois: [], nests: save?.nests || NESTS.map((n, i) => i ? 0 : 1), drops: [], boons: { ...save?.boons }, big: null, buff: null, tribT: 30, rival: null, quest: null, questT: BIG ? 120 : 40, foe,
     time: save?.time || 0, wave: 3, rivalDead: !!save?.rivalDead, over: null, pending: 0, kills: save?.kills || 0, lives: save?.lives ?? 5, nest: { egg: 0, hearth: 0, armor: 0, ...save?.nest, rite: save?.rite || 0 },
     input: { x: 0, z: 0, fire: false, dive: false, roar: false, grab: false, power: false, land: false },
   };
@@ -275,12 +275,15 @@ export function createSim(save) {
   const drop = (x, z, rar, lvl, slot) => { S.drops.push({ x: x + (R() - .5) * 3, z: z + (R() - .5) * 3, it: rollItem(R, lvl, rar, slot), life: 150 }); emit('drop', { x, z, r: rar }); };
   const loot = u => { const rank = u.rank || 0, luck = 1 + D.gearSum.luck / 100, src = u.lord !== undefined ? 3 : u.boss || u.chief >= 0 ? 2 : rank; if (src === 3) return; if (R() < [.02, .4, 1][src] * (src ? 1 : luck)) drop(u.x, u.z, Math.max(src === 2 ? 1 : 0, rollRarity(R, src, D.gearSum.luck)), u.lvl || D.level); };
   S.better = it => score(it) > score(D.gear[it.s]); S.score = score; S.scrap = scrap;
+  // allt hamnar i väskan, spelaren väljer själv vad som ska bäras. Den sämsta av varje sort får lämna plats
   const take = it => {
-    if (!D.gear[it.s]) { D.gear[it.s] = it; refit(); return emit('item', { it, worn: 1 }); }
+    const same = D.bag.filter(q => q.s === it.s); if (same.length >= PER) { const w = [it, ...same].reduce((a, b) => score(b) < score(a) ? b : a); D.hoard += scrap(w); if (w === it) return emit('melt', { n: scrap(w), auto: 1, it }); D.bag.splice(D.bag.indexOf(w), 1); }
     if (D.bag.length >= BAG) { let w = it, i = -1; D.bag.forEach((q, k) => { if (!S.better(q) && score(q) < score(w)) { w = q; i = k; } }); D.hoard += scrap(w); if (i >= 0) { D.bag.splice(i, 1); D.bag.push(it); emit('item', { it, up: S.better(it) }); } else emit('melt', { n: scrap(w), auto: 1 }); return; }
     D.bag.push(it); emit('item', { it, up: S.better(it) });
   };
   S.take = take;
+  // drakens värden med ett annat föremål på plats, för att kunna jämföra innan man byter
+  S.stats = it => { const old = D.gear; if (it) D.gear = { ...old, [it.s]: it }; stat(); const g = D.gearSum, v = { fire: Math.round(D.power), hp: D.maxHp, guard: Math.round((1 - D.guard) * 100), speed: +D.vmax.toFixed(1), reach: +D.range.toFixed(1), dive: S.biteDmg(), breath: +(100 / 27 * (1 + .35 * up('lungs')) * D.haste).toFixed(1), cool: Math.round((1 / D.powMax * (D.path ? PATHS[D.path].cd : 1) - 1) * 100), leech: +g.leech.toFixed(1), gold: g.gold, xp: g.xp, luck: g.luck }; if (it) { D.gear = old; stat(); } return v; };
   S.equip = i => { const it = D.bag[i]; if (!it) return false; const old = D.gear[it.s]; D.gear[it.s] = it; if (old) D.bag[i] = old; else D.bag.splice(i, 1); refit(); emit('equip', {}); return true; };
   S.melt = i => { const it = D.bag[i]; if (!it) return 0; D.bag.splice(i, 1); D.hoard += scrap(it); refit(); emit('melt', { n: scrap(it) }); return scrap(it); };
   S.meltWorse = () => { let n = 0; D.bag = D.bag.filter(it => { if (S.better(it) || it.r === 3) return true; n += scrap(it); return false; }); if (n) { D.hoard += n; refit(); emit('melt', { n }); } return n; };
@@ -372,7 +375,7 @@ export function createSim(save) {
     return l < r + 2 || Math.abs(angDiff(Math.atan2(dx, dz), d.yaw + d.aim)) < cone + Math.atan(r / l);
   };
   // Lägsta tillåtna höjd: mark, träd, hus och ruiner med en brant ramp runt om, så att inget flyger genom något.
-  const SOLID = { castle: [31, 12.2], tower: [17.2, 3.8], house: [6, 3], fort: [8.6, 5.6], lair: [5.4, 6], depot: [6, 3.6], den: [4.5, 4.5], obelisk: [11, 2.4], ship: [9, 4.5], beacon: [6.5, 2.6] }, grid = new Map(), cell = (x, z) => (Math.floor(x / 8) + 200) * 1000 + Math.floor(z / 8) + 200;
+  const SOLID = { castle: [31, 12.2], tower: [17.2, 3.8], house: [6, 3], fort: [8.6, 5.6], lair: [5.4, 6], depot: [6, 3.6], den: [4.5, 4.5], obelisk: [11, 2.4], ship: [9, 4.5], beacon: [6.5, 2.6], camp: [5, 4.4], roost: [5.5, 3.6] }, grid = new Map(), cell = (x, z) => (Math.floor(x / 8) + 200) * 1000 + Math.floor(z / 8) + 200;
   for (const t of S.trees) { const k = cell(t.x, t.z); grid.has(k) ? grid.get(k).push(t) : grid.set(k, [t]); }
   const cover = (x, z, size) => {
     const clear = 1 + size * 1.8, pad = size * 1.8; let y = Math.max(0, H(x, z)) + clear;
@@ -588,7 +591,7 @@ export function createSim(save) {
   };
   const huntStep = dt => {
     if (D.level < (big ? 6 : minLvl) || lair.hp <= 0 || S.rival || S.big?.regs[S.big.here].state === 2) return; const active = S.units.some(u => u.type === 'hunter');
-    if (!active && !D.dead && !D.landed && (huntT -= mod('goldrush') ? dt * 2 : dt) < 0) {
+    if (!active && !D.dead && !D.landed && !(big && S.big.free() < 2) && (huntT -= mod('goldrush') ? dt * 2 : dt) < 0) {
       huntT = (early ? 110 : big ? 300 : 190) + R() * 50; const a = Math.atan2(lair.x - D.x, lair.z - D.z), d = Math.min(70, Math.hypot(lair.x - D.x, lair.z - D.z)), x = clamp(D.x + Math.sin(a) * d, -HALF_X + 5, HALF_X - 5), z = clamp(D.z + Math.cos(a) * d, -HALF_Z + 5, HALF_Z - 5);
       const n = 1 + Math.min(3, D.level / 5 | 0); for (let i = 0; i < n; i++) enemy('hunter', 1, 1, x + i * 3 - n, z + 3, { role: 'hunt', t: 70, ox: i % 2 ? 1 : -1 });
       const c = enemy('hunter', 1, 1, x, z, { role: 'hunt', t: 70, chief: chiefN++ % 6 }); c.hp = c.maxHp *= 6; emit('hunters', { chief: c.chief });
@@ -644,9 +647,15 @@ export function createSim(save) {
       if (dd < 3 + D.scale * 1.6) { u.yaw += angDiff(Math.atan2(dx, dz), u.yaw) * Math.min(1, dt * 8); if (u.cd <= 0) { u.cd = T.cd; u.swing = .25; hurtDragon(T.dmg * u.k * .5, u); } } else go(D.x, D.z);
       if (u.swing > 0) u.swing -= dt; u.y = H(u.x, u.z); return;
     }
-    if (foe(u) && T.air && !D.dead && !D.landed && dd < T.air) {
+    const air = T.air || (big && u.type === 'soldier' ? 15 : 0);
+    if (u.hold && u.home && !u.afloat) {
+      const hd = Math.hypot(u.home.x - D.x, u.home.z - D.z), hx = u.home.x - u.x, hz = u.home.z - u.z, away = Math.hypot(hx, hz);
+      if (foe(u) && !D.dead && !D.landed && dd < (u.mad ? 60 : 42) && hd < 66 && away < 52) { if (!u.mad) { u.mad = 1; for (const o of S.units) if (o.hold && o.side === u.side && !o.boss && Math.abs(o.x - u.x) + Math.abs(o.z - u.z) < 26) o.mad = 1; } if (dd > (air || 14) * .8) { go(D.x, D.z); u.y = H(u.x, u.z); return; } }
+      else if (!u.tgt) { u.mad = 0; if (away > 14) { sp *= .8; go(u.home.x, u.home.z); } else { u.rest = (u.rest ?? R() * 3) - dt; if (u.rest < 0) { u.rest = 2.5 + R() * 4; const a = R() * 6.28, d = 3 + R() * 8; u.walk = { x: u.home.x + Math.sin(a) * d, z: u.home.z + Math.cos(a) * d }; } if (u.walk && Math.hypot(u.walk.x - u.x, u.walk.z - u.z) > 1 && H(u.walk.x, u.walk.z) > .3) { sp *= .45; go(u.walk.x, u.walk.z); } } u.y = H(u.x, u.z); if (u.swing > 0) u.swing -= dt; return; }
+    }
+    if (foe(u) && air && !D.dead && !D.landed && dd < air) {
       u.yaw += angDiff(Math.atan2(dx, dz), u.yaw) * Math.min(1, dt * 5);
-      if (u.cd <= 0) { u.cd = T.cd * (.85 + R() * .3); if (T.lob) { u.swing = .3; lob('rock', { x: u.x, y: u.y + 3, z: u.z }, D.x + Math.sin(D.yaw) * D.speed * .8, D.z + Math.cos(D.yaw) * D.speed * .8, 1.2, 3.2, T.dmg * u.k * .9, 'dragon', u); } else { const n = mut?.includes('volley') ? 3 : 1; for (let i = 0; i < n; i++) { shoot(T.shot, 1, u.x, u.y + 1.6, u.z, D, T.dmg * u.k * (n > 1 ? .7 : 1), u); fan(i - (n - 1) / 2); } } } if (u.swing > 0) u.swing -= dt;
+      if (u.cd <= 0) { u.cd = (T.air ? T.cd : 2.6) * (.85 + R() * .3); if (T.lob) { u.swing = .3; lob('rock', { x: u.x, y: u.y + 3, z: u.z }, D.x + Math.sin(D.yaw) * D.speed * .8, D.z + Math.cos(D.yaw) * D.speed * .8, 1.2, 3.2, T.dmg * u.k * .9, 'dragon', u); } else { const n = mut?.includes('volley') ? 3 : 1; for (let i = 0; i < n; i++) { shoot(T.shot || 'arrow', 1, u.x, u.y + 1.6, u.z, D, (T.air ? T.dmg : 3) * u.k * (n > 1 ? .7 : 1), u); fan(i - (n - 1) / 2); if (!T.air) u.swing = .25; } } } if (u.swing > 0) u.swing -= dt;
       u.y = H(u.x, u.z); return;
     }
     const t = u.tgt;
@@ -678,7 +687,7 @@ export function createSim(save) {
   // ---- uppdrag på vägen ----
   const questStart = () => {
     if (big) {
-      const W = S.big, r = W.regs[W.here], roads = plan.roads.filter(e => e.a === r.i || e.b === r.i), v = R(), out = e => e.a === r.i ? e.pts : [...e.pts].reverse(); if (W.attack || r.state === 2 || W.escort) { S.questT = 20; return; }
+      const W = S.big, r = W.regs[W.here], roads = plan.roads.filter(e => e.a === r.i || e.b === r.i), v = R(), out = e => e.a === r.i ? e.pts : [...e.pts].reverse(); if (W.attack || r.state === 2 || W.escort || W.free() < 1) { S.questT = 20; return; }
       if (r.state === 3 && !both) { const e = roads.find(e => W.regs[e.a].state === 3 && W.regs[e.b].state === 3); if (!e) { S.questT = 25; return; } const p = out(e).slice(5, 21), u = enemy('wagon', 0, r.i, p[0].x, p[0].z, { quest: 1, lvl: r.lvl, route: p, leg: 1 }); u.hp = u.maxHp *= 1.6; for (const q of [p[6], p[11]]) for (let i = 0; i < 6; i++) enemy(i > 3 ? 'archer' : 'soldier', 1, r.i, q.x + (R() - .5) * 10, q.z + (R() - .5) * 10, { lvl: r.lvl, hold: 1, home: q, fade: 110 }); S.quest = { kind: 'caravan', at: u, t: 90 }; return emit('quest', { kind: 'caravan' }); }
       if (v < .4) { const p = out(roads[R() * roads.length | 0]).slice(2, 22), u = enemy('wagon', 1, r.i, p[0].x, p[0].z, { quest: 1, lvl: r.lvl, route: p, leg: 1 }); u.hp = u.maxHp *= .6; for (let i = 0; i < 5; i++) enemy(i > 3 ? 'archer' : 'soldier', 1, r.i, u.x + (R() - .5) * 8, u.z + (R() - .5) * 8, { lvl: r.lvl, route: p, leg: 1, fade: 90 }); S.quest = { kind: 'gold', at: u, t: 60 }; return emit('quest', { kind: 'gold' }); }
       if (v < .75 || S.nest.egg > 2) { const p = r.packs.filter(p => p.land && p.mix && !p.on).sort((a, b) => Math.abs(Math.hypot(a.x - D.x, a.z - D.z) - 90) - Math.abs(Math.hypot(b.x - D.x, b.z - D.z) - 90))[0]; if (!p) { S.questT = 20; return; } const u = enemy(p.mix[0], p.mix[0] === 'soldier' ? 1 : 3, r.i, p.x, p.z, { lvl: r.lvl + 2, hold: 1, home: { x: p.x, z: p.z }, bounty: 1 }); mutate(R, u, 2, r.lvl + 4); u.quest = 1; S.quest = { kind: 'bounty', at: u, t: 240 }; return emit('quest', { kind: 'bounty' }); }
@@ -690,7 +699,7 @@ export function createSim(save) {
     emit('quest', { kind });
   };
   const questEnd = (ok, o) => {
-    const q = S.quest; if (!q) return; S.quest = null; S.questT = 45 + R() * 25; D.egg = false;
+    const q = S.quest; if (!q) return; S.quest = null; S.questT = big ? 130 + R() * 60 : 45 + R() * 25; D.egg = false;
     if (ok) { gainXp(big ? S.xpNeed() * .12 : 40 + D.level * 12); if (R() < .5) drop(o?.x ?? D.x, o?.z ?? D.z, Math.max(1, rollRarity(R, 1, D.gearSum.luck)), (o?.lvl || D.level) + 1); if (q.kind === 'egg') { if (S.nest.egg < 3) { S.nest.egg++; hatch(); } else D.gold += 150; } else dropGold(o.x, o.z, q.kind === 'gold' ? 12 : 10); }
     emit('questEnd', { kind: q.kind, ok });
   };

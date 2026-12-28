@@ -7,7 +7,7 @@ export function playBig(save, path = 'ember', max = 6000, stop) {
     if (D.hp < D.maxHp * .35 || D.gold > 400 || D.egg) home = true; if (D.hp > D.maxHp * .95 && !D.gold && !D.egg) home = false;
     let t = null, g = null, b = 34; const dist = o => Math.hypot(o.x - D.x, o.z - D.z);
     if (home) t = NESTS.filter((q, i) => S.nests[i]).sort((a, b) => dist(a) - dist(b))[0];
-    else { g = W.goal(); if (S.rival) t = S.rival; else { const f = g.at; t = f; if (g.k !== 'go' || dist(f) < 200) for (const u of S.units) if (S.foe(u) && u.type !== 'deer' && !u.sleep) { const l = dist(u); if (l < b) { b = l; t = u; } } if ((g.k === 'lord' || g.k === 'duel') && dist(f) < 70) t = f; if (g.k === 'beacons' && dist(f) < 200) t = f; } }
+    else { g = W.goal(1); if (S.rival) t = S.rival; else { const f = g.at; t = f; if (g.k !== 'go' || dist(f) < 200) for (const u of S.units) if (S.foe(u) && u.type !== 'deer' && !u.sleep) { const l = dist(u); if (l < b) { b = l; t = u; } } if ((g.k === 'lord' || g.k === 'duel') && dist(f) < 70) t = f; if (g.k === 'beacons' && dist(f) < 200) t = f; } }
     const l = t ? dist(t) || 1 : 1, k = home ? (l < 5 ? 0 : 1) : l > 10 ? 1 : .3, dodge = S.bombs.some(b => b.hits !== 'foes' && Math.hypot(b.x - D.x, b.z - D.z) < b.r + 3) ? 1.2 : 0, a = Math.atan2(t.x - D.x, t.z - D.z) + dodge;
     S.input.x = Math.sin(a) * (dodge ? 1 : k); S.input.z = Math.cos(a) * (dodge ? 1 : k); const q = Math.random();
     S.input.fire = !home && l < D.range + 5; S.input.dive = !home && l < 24 && q < .01; S.input.power = !home && l < 25; S.input.roar = q > .4 && q < .405;

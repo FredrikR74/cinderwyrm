@@ -1,7 +1,7 @@
 import { BIG, RELICS, modsFor, bonusOf, rng, createSim, migrate, open, UPGRADES, REALMS, PATHS, UNITS, MAX_LEVEL, HALF_X, HALF_Z, NESTS, clamp } from './sim.js';
 import { eggs, nameOf } from './genes.js';
 import { SLOTS, BAG } from './items.js';
-import { REGT, DUELN, MUTT, UNITT, foeName, RARITY, SLOTT, itemName, affix, L, MODT, RELT, TRAITT, looks, hidden, CHIEF, CARD, SHOPT, REALM, twist, getLang } from './text.js';
+import { REGT, DUELN, MUTT, UNITT, foeName, RARITY, SLOTT, itemName, affix, MODT, RELT, TRAITT, looks, hidden, CHIEF, CARD, SHOPT, REALM, twist, getLang } from './text.js';
 import { createView, BIOME, QUALITY } from './view.js';
 import * as audio from './audio.js';
 
@@ -9,7 +9,7 @@ const $ = i => document.getElementById(i), KEY = 'cinderwyrm-1';
 const load = () => { try { return migrate(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } };
 const store = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { } };
 
-let view; try { view = createView($('c')); } catch (e) { $('msg').textContent = L('Spelet behöver WebGL, och det gick inte att starta i den här webbläsaren.', 'The game needs WebGL, which could not start in this browser.'); throw e; }
+let view; try { view = createView($('c')); } catch (e) { $('msg').textContent = 'The game needs WebGL, which could not start in this browser.'; throw e; }
 let S, mode = 'title', shown = {}, saveT = 0, map0;
 const set = (id, v, f) => { if (shown[id] !== v) { shown[id] = v; f($(id), v); } };
 const text = (id, v) => set(id, v, (e, v) => e.textContent = v), width = (id, v) => set(id, Math.round(v * 200) / 2, (e, v) => e.style.transform = `scaleX(${v / 100})`);
@@ -48,39 +48,39 @@ function readInput() {
 let learned = {}; try { learned = JSON.parse(localStorage.getItem(KEY + '-tips')) || {}; } catch { }
 const learn = k => { if (!learned[k]) { learned[k] = 1; try { localStorage.setItem(KEY + '-tips', JSON.stringify(learned)); } catch { } } };
 let note = '', noteT = 0; const say = (s, t = 3.5) => { note = s; noteT = t; };
-const names = () => S.flip ? [L('Skuggriket', 'the Shadow Realm'), 'Nordvall'] : ['Nordvall', L('Skuggriket', 'the Shadow Realm')];
+const names = () => S.flip ? ['the Shadow Realm', 'Nordvall'] : ['Nordvall', 'the Shadow Realm'];
 function goal() {
   const D = S.dragon, n = S.towersLeft(), q = S.quest;
-  if (D.dead) return [L('Du är fälld. Du vaknar snart i nästet.', 'You are down. You will wake in the nest.')];
-  if (!learned.fly) return [L('Dra med vänster tumme för att flyga. Dra lite för att vända på stället', 'Drag with your left thumb to fly. Drag a little to turn on the spot')];
-  if (!learned.fire) return [L('Håll in Eld när du är nära fiender', 'Hold Fire when you are near enemies'), near()];
-  if (!learned.dive) return [L('Tryck Dyk för att sluka soldater och få hälsa', 'Tap Dive to devour soldiers and heal'), near()];
-  const NEST = home(); if (D.egg) return [L('Bär ägget hem till nästet', 'Carry the egg home to the nest'), NEST];
-  if (D.hp < D.maxHp * .3) return [L('Flyg hem till nästet och hela dig', 'Fly home to the nest and heal'), NEST];
-  if (D.gold >= 60) return [L('Bär hem guldet till nästet', 'Carry the gold home to the nest'), NEST];
-  if (S.rival) return [L('Besegra: ', 'Defeat: ') + bossName(), S.rival];
+  if (D.dead) return ['You are down. You will wake in the nest.'];
+  if (!learned.fly) return ['Drag with your left thumb to fly. Drag a little to turn on the spot'];
+  if (!learned.fire) return ['Hold Fire when you are near enemies', near()];
+  if (!learned.dive) return ['Tap Dive to devour soldiers and heal', near()];
+  const NEST = home(); if (D.egg) return ['Carry the egg home to the nest', NEST];
+  if (D.hp < D.maxHp * .3) return ['Fly home to the nest and heal', NEST];
+  if (D.gold >= 60) return ['Carry the gold home to the nest', NEST];
+  if (S.rival) return ['Defeat: ' + bossName(), S.rival];
   if (S.big && !q) return bigGoal();
-  if (q) { const t = q.kind === 'egg' ? ` (${Math.ceil(q.t)} s)` : ''; return [{ caravan: L('Skydda karavanen hela vägen fram', 'Protect the caravan all the way'), gold: L('Stoppa guldtransporten innan den når borgen', 'Stop the gold wagon before it reaches the castle'), egg: L('Rädda drakägget ur byn', 'Rescue the dragon egg from the village'), bounty: L('Prisjakt: fäll ', 'Bounty: slay ') + foeName(q.at) }[q.kind] + t, q.at]; }
+  if (q) { const t = q.kind === 'egg' ? ` (${Math.ceil(q.t)} s)` : ''; return [{ caravan: 'Protect the caravan all the way', gold: 'Stop the gold wagon before it reaches the castle', egg: 'Rescue the dragon egg from the village', bounty: 'Bounty: slay ' + foeName(q.at) }[q.kind] + t, q.at]; }
   const al = S.alarms.find(a => a.lvl > 1); if (al) return [alarmText(al), al];
-  if (!learned.shop && D.hoard >= 120) return [L('Du har råd med ett ägg. Flyg hem och öppna nästet', 'You can afford an egg. Fly home and open the nest'), NEST];
-  if (!learned.grab && D.level >= 2) return [L('Tryck Grip nära en fiende eller sten, och igen för att kasta', 'Tap Grab near an enemy or boulder, and again to throw'), near()];
-  if (!S.rivalDead) { if (D.level < 4) return [L('Bränn trupper och hus för att växa', 'Burn troops and houses to grow'), near()]; return [L(`Riv vakttornen, ${n} kvar`, `Tear down the watchtowers, ${n} left`), tower()]; }
-  const c = S.castle[1].hp > 0 ? S.castle[1] : S.castle[0]; return [L('Bränn ner borgen!', 'Burn down the castle!'), c];
+  if (!learned.shop && D.hoard >= 120) return ['You can afford an egg. Fly home and open the nest', NEST];
+  if (!learned.grab && D.level >= 2) return ['Tap Grab near an enemy or boulder, and again to throw', near()];
+  if (!S.rivalDead) { if (D.level < 4) return ['Burn troops and houses to grow', near()]; return [`Tear down the watchtowers, ${n} left`, tower()]; }
+  const c = S.castle[1].hp > 0 ? S.castle[1] : S.castle[0]; return ['Burn down the castle!', c];
 }
 const home = () => closest(NESTS.filter((n, i) => S.nests[i]));
-const BUFF = k => ({ rage: L('Ursinne: starkare eld', 'Rage: stronger fire'), wind: L('Medvind: snabbare', 'Tailwind: faster'), ward: L('Stenskinn: tål mer', 'Stoneskin: tougher') })[k];
+const BUFF = k => ({ rage: 'Rage: stronger fire', wind: 'Tailwind: faster', ward: 'Stoneskin: tougher' })[k];
 // ---- det stora riket ----
-const regName = i => { const k = S.big.regs[i].k; return k === 'capital' ? S.flip ? L('Nordborgen', 'Northkeep') : L('Skuggborgen', 'Shadowkeep') : REGT[k][0]; };
+const regName = i => { const k = S.big.regs[i].k; return k === 'capital' ? S.flip ? 'Northkeep' : 'Shadowkeep' : REGT[k][0]; };
 function bigGoal() {
   const g = S.big.goal(), r = S.big.regs[g.reg], n = regName(g.reg), of = g.of ? `, ${g.of - g.n}/${g.of}` : '', t = REGT[r.k][2];
-  const s = { go: L(`Flyg till ${n}, nivå ${r.lvl}`, `Fly to ${n}, level ${r.lvl}`), defend: g.t ? L(`Försvara ${n}! Fienden är framme om ${Math.ceil(g.t)} s`, `Defend ${n}! The enemy arrives in ${Math.ceil(g.t)} s`) : L(`Försvara ${n}! Fäll deras kapten`, `Defend ${n}! Slay their captain`), fort: L('Skölden är borta. Bränn fortet!', 'The shield is down. Burn the fort!'), lord: L('Besegra ', 'Defeat ') + REGT[r.k][1], walls: L(`Riv borgens torn, ${g.n} kvar`, `Raze the castle towers, ${g.n} left`), keep: L('Bränn ner borgen!', 'Burn down the castle!'), escort: L('Möt vagnarna där vägen börjar', 'Meet the wagons where the road begins'), convoy: L('Skydda vagnarna genom passet', 'Guard the wagons through the pass'), duel: L('Besegra draken ', 'Defeat the dragon ') + DUELN() }[g.k];
+  const s = { go: `Fly to ${n}, level ${r.lvl}`, defend: g.t ? `Defend ${n}! The enemy arrives in ${Math.ceil(g.t)} s` : `Defend ${n}! Slay their captain`, fort: 'The shield is down. Burn the fort!', lord: 'Defeat ' + REGT[r.k][1], walls: `Raze the castle towers, ${g.n} left`, keep: 'Burn down the castle!', escort: 'Meet the wagons where the road begins', convoy: 'Guard the wagons through the pass', duel: 'Defeat the dragon ' + DUELN() }[g.k];
   return [s || t + of, g.at];
 }
 const uName = u => u.lord !== undefined ? REGT[S.big.regs[u.lord].k][1] : u.duel ? DUELN() : u.chief >= 0 ? CHIEF(u.chief) : u.rank > 1 ? foeName(u) : UNITT[u.type];
 const wild = () => S.units.filter(u => (u.type === 'troll' || u.type === 'wyvern' || u.chief >= 0 || u.rank) && u.hp > 0 && !u.gone && S.foe(u) && Math.hypot(u.x - S.dragon.x, u.z - S.dragon.z) < (u.lord !== undefined || u.duel ? 60 : u.rank === 1 ? 22 : 36)).sort((a, b) => rankOf(b) - rankOf(a))[0];
 const rankOf = u => u.lord !== undefined || u.duel ? 9 : u.chief >= 0 ? 5 : u.rank || 3;
-const alarmText = a => a.kind === 'region' ? L('Motanfall mot ', 'Counterattack on ') + regName(a.reg) : a.kind === 'castle' ? L('Din borg är under attack! Flyg dit', 'Your castle is under attack! Fly there') : [L('Vänstra', 'The left'), L('Mittersta', 'The middle'), L('Högra', 'The right')][a.l ?? a.lane] + (a.kind === 'fort' ? L(' fortet är nära att falla!', ' fort is about to fall!') : L(' tornet är nära att falla!', ' tower is about to fall!'));
-const bossName = () => S.flip && S.rival?.kind === 'shadow' ? L('Nordvalls drake', 'The Dragon of Nordvall') : REALM[S.node][1];
+const alarmText = a => a.kind === 'region' ? 'Counterattack on ' + regName(a.reg) : a.kind === 'castle' ? 'Your castle is under attack! Fly there' : ['The left', 'The middle', 'The right'][a.l ?? a.lane] + (a.kind === 'fort' ? ' fort is about to fall!' : ' tower is about to fall!');
+const bossName = () => S.flip && S.rival?.kind === 'shadow' ? 'The Dragon of Nordvall' : REALM[S.node][1];
 const closest = l => { let b = null, m = 1e9; for (const o of l) { const d = Math.hypot(o.x - S.dragon.x, o.z - S.dragon.z); if (d < m) { m = d; b = o; } } return b; };
 const near = () => closest(S.units.filter(S.foe)), tower = () => closest(S.buildings.filter(b => b.kind === 'tower' && b.side && b.hp > 0));
 
@@ -137,7 +137,7 @@ function paint(x, w, h, all) {
   for (const u of S.units) if (u.type === 'hunter' && !u.loot && !(u.chief >= 0)) put(u, MARK.hunter, '#ff8a1f');
   for (const u of S.units) if (u.rank > 1 && u.hp > 0 && !u.gone && S.foe(u)) put(u, MARK.elite, u.lord !== undefined || u.duel ? '#7dffb0' : '#ff5a3c'); for (const g of S.drops) if (g.it.r) put(g, MARK.drop, RARC[g.it.r]);
   if (all) { x.textAlign = 'center'; x.font = `700 ${w < 270 ? 13 : 15}px "Alegreya Sans", sans-serif`; x.lineJoin = 'round'; const name = (o, t, dy) => { const m = x.measureText(t).width / 2 + 5, a = clamp(X(o.x), m, w - m), b = Y(o.z) + dy; x.strokeStyle = INK; x.lineWidth = 4; x.strokeText(t, a, b); x.fillStyle = '#ffe9c4'; x.fillText(t, a, b); };
-    const cap = s => s[0].toUpperCase() + s.slice(1); if (W) W.regs.forEach(r => name(r, regName(r.i).replace(/^The /, ''), r.i % 8 ? 20 : 25)); else S.castle.forEach((c, i) => name(c, cap(names()[i]), 23)); if (seen(S.lair)) name(S.lair, L('Jägarlägret', 'Hunters\' camp'), 21); if (!W) name(NESTS[0], L('Nästet', 'The nest'), 21); if (W && W.target) { const t = W.regs[W.target]; x.save(); x.translate(X(t.x), Y(t.z)); x.strokeStyle = '#fff27a'; x.lineWidth = 3; x.setLineDash([7, 5]); x.beginPath(); x.arc(0, 0, 17, 0, 7); x.stroke(); x.restore(); } if (S.rival && !S.rival.under) name(S.rival, bossName(), 24); }
+    const cap = s => s[0].toUpperCase() + s.slice(1); if (W) W.regs.forEach(r => name(r, regName(r.i).replace(/^The /, ''), r.i % 8 ? 20 : 25)); else S.castle.forEach((c, i) => name(c, cap(names()[i]), 23)); if (seen(S.lair)) name(S.lair, 'Hunters\' camp', 21); if (!W) name(NESTS[0], 'The nest', 21); if (W && W.target) { const t = W.regs[W.target]; x.save(); x.translate(X(t.x), Y(t.z)); x.strokeStyle = '#fff27a'; x.lineWidth = 3; x.setLineDash([7, 5]); x.beginPath(); x.arc(0, 0, 17, 0, 7); x.stroke(); x.restore(); } if (S.rival && !S.rival.under) name(S.rival, bossName(), 24); }
   // bara det närmaste nästet får ta plats i kanten
   const near = home(); if (!all && near) { const px = X(near.x), py = Y(near.z); if (px < 7 || py < 7 || px > w - 7 || py > h - 7) edge(near, 7, '#ffd23f', MARK.nest); }
   if (goalAt?.at && !all && goalAt.k !== 'defend') edge(goalAt.at, 6, '#fff27a', MARK.aim);
@@ -165,14 +165,14 @@ function drawChart() {
 }
 function chart() {
   go('chart'); $('keys').replaceChildren(...(S.big ? [regInfo()] : []), ...(S.big ? [
-    [L('Näste', 'Nest'), MARK.nest], [L('Fort', 'Fort'), MARK.fort, col(1)], [L('Uppgift', 'Objective'), MARK.site, '#ff7a4a'], [L('Mästare', 'Champion'), MARK.elite, '#ff5a3c'], [L('Skattkista', 'Treasure chest'), MARK.chest, '#ffe270'], [L('Helgedom', 'Shrine'), MARK.shrine, '#7fe6f5'],
+    ['Nest', MARK.nest], ['Fort', MARK.fort, col(1)], ['Objective', MARK.site, '#ff7a4a'], ['Champion', MARK.elite, '#ff5a3c'], ['Treasure chest', MARK.chest, '#ffe270'], ['Shrine', MARK.shrine, '#7fe6f5'],
   ] : [
-    [L('Du, och dit du flyger', 'You, and where you are heading'), (x, a, k) => { x.translate(0, -11); MARK.you(x, a, k); }, 0, .85], [L('Näste', 'Nest'), MARK.nest], [L('Torn', 'Tower'), MARK.tower, col(1)], [L('Fort', 'Fort'), MARK.fort, col(1)], [L('By', 'Village'), MARK.village, col(1)], [L('Skattkista', 'Treasure chest'), MARK.chest, '#ffe270'], [L('Helgedom', 'Shrine'), MARK.shrine, '#7fe6f5'],
-    [L('Jägarläger', 'Hunters\' camp'), MARK.lair, '#ff8a1f'], [L('Drakjägare', 'Dragon hunter'), MARK.hunter, '#ff8a1f', 1.2], [L('Uppdrag', 'Quest'), MARK.quest], [L('Er sida är i underläge', 'Your side is outnumbered'), MARK.alarm, false], [L('Nära att falla', 'About to fall'), MARK.alarm, true],
+    ['You, and where you are heading', (x, a, k) => { x.translate(0, -11); MARK.you(x, a, k); }, 0, .85], ['Nest', MARK.nest], ['Tower', MARK.tower, col(1)], ['Fort', MARK.fort, col(1)], ['Village', MARK.village, col(1)], ['Treasure chest', MARK.chest, '#ffe270'], ['Shrine', MARK.shrine, '#7fe6f5'],
+    ['Hunters\' camp', MARK.lair, '#ff8a1f'], ['Dragon hunter', MARK.hunter, '#ff8a1f', 1.2], ['Quest', MARK.quest], ['Your side is outnumbered', MARK.alarm, false], ['About to fall', MARK.alarm, true],
   ]).map(([t, f, ...a]) => { const d = el('div'), c = document.createElement('canvas'); d.append(c, el('span', '', t)); const x = fit(c, 26, 26); x.translate(13, 13); f(x, ...a); return d; })); drawChart();
 }
 // det valda landskapet: vad som väntar och vad man får
-function regInfo() { const W = S.big, r = W.regs[W.target], d = el('div', 'reg'), [k, v] = r.def.boon || []; d.append(el('b', '', regName(r.i) + ', ' + L('nivå ', 'level ') + Math.max(r.lvl, r.base)), el('span', '', r.state === 3 ? r.guard ? L(`Fritt. Garnison: ${r.guard}`, `Free. Garrison: ${r.guard}`) : L('Fritt', 'Free') : r.i === 8 && !W.open() ? L(`Skölden faller när fem landskap är fria, ${W.free()}/5`, `The shield falls once five lands are free, ${W.free()}/5`) : REGT[r.k][2] + '.')); if (k && r.state !== 3) d.append(el('em', '', L('Ger dig: ', 'Reward: ') + affix(k, v))); d.append(el('small', '', L('Tryck på ett landskap för att välja mål', 'Tap a land to choose your target'))); return d; }
+function regInfo() { const W = S.big, r = W.regs[W.target], d = el('div', 'reg'), [k, v] = r.def.boon || []; d.append(el('b', '', regName(r.i) + ', ' + 'level ' + Math.max(r.lvl, r.base)), el('span', '', r.state === 3 ? r.guard ? `Free. Garrison: ${r.guard}` : 'Free' : r.i === 8 && !W.open() ? `The shield falls once five lands are free, ${W.free()}/5` : REGT[r.k][2] + '.')); if (k && r.state !== 3) d.append(el('em', '', 'Reward: ' + affix(k, v))); d.append(el('small', '', 'Tap a land to choose your target')); return d; }
 big.addEventListener('click', e => { if (!S.big) return go('play'); const b = big.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width - .5) * HALF_X * 2, z = ((e.clientY - b.top) / b.height - .5) * HALF_Z * 2, r = S.big.regs.reduce((a, c) => Math.hypot(c.x - x, c.z - z) < Math.hypot(a.x - x, a.z - z) ? c : a); if (r.i) { S.big.target = r.i; chart(); } });
 mc.addEventListener('click', () => { if (mode === 'play') chart(); }); mc.addEventListener('pointerdown', e => e.stopPropagation());
 $('shut').onclick = () => go('play');
@@ -181,13 +181,13 @@ $('shut').onclick = () => go('play');
 let mapT = 0;
 function hud(dt) {
   const D = S.dragon; width('hp', D.hp / D.maxHp); width('xp', D.level >= MAX_LEVEL ? 1 : D.xp / S.xpNeed()); text('lvl', D.level); set('hpbox', D.hp < D.maxHp * .3, (e, v) => e.classList.toggle('low', v));
-  text('hpn', `${Math.ceil(D.hp)} / ${D.maxHp}`); text('dps', L('Eld ', 'Fire ') + Math.round(D.power * (D.ground ? 1.35 : 1)) + '/s'); hide('now', D.dps < 3); text('now', L('Gör ', 'Dealing ') + Math.round(D.dps) + '/s'); hide('lives', !S.both); text('lives', L('Liv ', 'Lives ') + S.lives); text('gold', D.gold); hide('goldbox', !D.gold); text('hoard', D.hoard);
+  text('hpn', `${Math.ceil(D.hp)} / ${D.maxHp}`); text('dps', 'Fire ' + Math.round(D.power * (D.ground ? 1.35 : 1)) + '/s'); hide('now', D.dps < 3); text('now', 'Dealing ' + Math.round(D.dps) + '/s'); hide('lives', !S.both); text('lives', 'Lives ' + S.lives); text('gold', D.gold); hide('goldbox', !D.gold); text('hoard', D.hoard);
   $('fire').style.setProperty('--p', D.breath / 100); set('fire', D.tired, (e, v) => e.classList.toggle('tired', v));
-  $('dive').style.setProperty('--p', clamp(1 - D.diveCd / (D.ground ? 1.5 : D.diveMax), 0, 1)); text('divet', D.ground ? L('Svep', 'Sweep') : L('Dyk', 'Dive')); text('landt', D.ground ? L('Lyft', 'Fly') : L('Landa', 'Land')); text('grabt', D.held ? L('Kasta', 'Throw') : L('Grip', 'Grab')); hide('power', !D.path); $('power').style.setProperty('--p', clamp(1 - D.powCd / D.powMax, 0, 1)); const site = D.site > 0 && !S.nests[D.site]; hide('open', !((D.atNest || site) && D.y < 26) || mode !== 'play'); text('open', site ? L(`Bygg näste (${NESTS[D.site].cost} guld)`, `Build a nest (${NESTS[D.site].cost} gold)`) : L('Öppna nästet', 'Open the nest')); hide('buff', !S.buff); if (S.buff) text('buff', `${BUFF(S.buff.k)} ${Math.ceil(S.buff.t)} s`); hide('roar', !D.ups.roar); if (D.ups.roar) $('roar').style.setProperty('--p', clamp(1 - D.roarCd / (14 - D.ups.roar * 2), 0, 1));
+  $('dive').style.setProperty('--p', clamp(1 - D.diveCd / (D.ground ? 1.5 : D.diveMax), 0, 1)); text('divet', D.ground ? 'Sweep' : 'Dive'); text('landt', D.ground ? 'Fly' : 'Land'); text('grabt', D.held ? 'Throw' : 'Grab'); hide('power', !D.path); $('power').style.setProperty('--p', clamp(1 - D.powCd / D.powMax, 0, 1)); const site = D.site > 0 && !S.nests[D.site]; hide('open', !((D.atNest || site) && D.y < 26) || mode !== 'play'); text('open', site ? `Build a nest (${NESTS[D.site].cost} gold)` : 'Open the nest'); hide('buff', !S.buff); if (S.buff) text('buff', `${BUFF(S.buff.k)} ${Math.ceil(S.buff.t)} s`); hide('roar', !D.ups.roar); if (D.ups.roar) $('roar').style.setProperty('--p', clamp(1 - D.roarCd / (14 - D.ups.roar * 2), 0, 1));
   const [g, at] = goal(); noteT -= dt; text('goal', noteT > 0 ? note : g);
   hide('gearb', !D.bag.length && !Object.keys(D.gear).length); { const n = D.bag.filter(S.better).length; hide('gearn', !n); text('gearn', n); } toasts(dt);
   const w0 = wild(), f = S.rival || w0 || (S.focus?.hp > 0 && S.focus.kind !== 'house' && Math.hypot(S.focus.x - D.x, S.focus.z - D.z) < 40 ? S.focus : null); hide('foe', !f);
-  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? L(' (under ytan)', ' (submerged)') : '') : f === w0 ? uName(f) + (f.lvl ? L(', nivå ', ', level ') + f.lvl : '') : f.kind === 'lair' ? L('Jägarnas läger', 'The hunters\' camp') : f.kind === 'fort' ? L('Fort', 'Fort') : f.kind === 'tower' ? L('Vakttorn', 'Watchtower') : SITET[f.kind] ? L(...SITET[f.kind]) : S.big && f.kind === 'castle' && !S.big.ward(f) ? L('Borgen', 'The castle') : S.rivalDead || !f.side ? L('Borgen', 'The castle') : L('Borgen, skyddad av skölden', 'The castle, shielded')) + ' · ' + Math.ceil(f.hp)); width('foehp', f.hp / f.maxHp); hide('foemut', !f.mut?.length); if (f.mut?.length) text('foemut', f.mut.map(m => MUTT[m]).join(', ')); set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
+  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ', level ' + f.lvl : '') : f.kind === 'lair' ? 'The hunters\' camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle, shielded') + ' · ' + Math.ceil(f.hp)); width('foehp', f.hp / f.maxHp); hide('foemut', !f.mut?.length); if (f.mut?.length) text('foemut', f.mut.map(m => MUTT[m]).join(', ')); set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
   let show = false; if (at) { const p = view.project(at.x, S.terrain.height(at.x, at.z) + 2, at.z), w = innerWidth, h = innerHeight; if (p.back || p.x < 0 || p.x > w || p.y < 0 || p.y > h) { let dx = at.x - D.x, dy = at.z - D.z; const k = Math.min((w / 2 - 34) / Math.max(1e-3, Math.abs(dx)), (h / 2 - 96) / Math.max(1e-3, Math.abs(dy))); show = true; $('arrow').style.transform = `translate(${w / 2 + dx * k}px,${h / 2 + dy * k}px) rotate(${Math.atan2(dx, -dy)}rad)`; } } hide('arrow', !show); hunt();
   if ((mapT -= dt) < 0) { mapT = .1; drawMap(); }
 }
@@ -218,13 +218,13 @@ const icon = k => { const n = 'http://www.w3.org/2000/svg', v = document.createE
 let tab = 'shop', relSel = null, itSel = null;
 function shop(at) {
   const D = S.dragon, inNest = D.atNest; if (inNest) learn('shop'); if (mode !== 'nest') { go('nest'); tab = at || 'shop'; relSel = itSel = null; } if (!inNest && (tab === 'shop' || tab === 'trip')) tab = 'gear';
-  $('hoardn').textContent = S.dragon.hoard; $('hoardt').textContent = L('100 guld ger 10 maxhälsa', '100 gold gives 10 max health'); $('tab-bag').textContent = L('Reliker', 'Relics'); $('tab-gear').textContent = L('Byten', 'Gear'); $('tab-trip').textContent = L('Res', 'Travel'); $('dent').textContent = inNest ? L('Nästet', 'The nest') : L('Utrustning', 'Gear'); $('leave').textContent = inNest ? L('Lyft igen', 'Take flight') : L('Flyg vidare', 'Fly on'); $('tab-shop').hidden = !inNest; $('tab-trip').hidden = !inNest || S.nests.filter(Boolean).length < 2; $('gearbox').hidden = tab !== 'gear'; $('trip').hidden = tab !== 'trip'; gearTab(); tripTab();
+  $('hoardn').textContent = S.dragon.hoard; $('hoardt').textContent = '100 gold gives 10 max health'; $('tab-bag').textContent = 'Relics'; $('tab-gear').textContent = 'Gear'; $('tab-trip').textContent = 'Travel'; $('dent').textContent = inNest ? 'The nest' : 'Gear'; $('leave').textContent = inNest ? 'Take flight' : 'Fly on'; $('tab-shop').hidden = !inNest; $('tab-trip').hidden = !inNest || S.nests.filter(Boolean).length < 2; $('gearbox').hidden = tab !== 'gear'; $('trip').hidden = tab !== 'trip'; gearTab(); tripTab();
   for (const k of ['shop', 'gear', 'bag', 'trip']) { $('tab-' + k).setAttribute('aria-selected', k === tab); $('tab-' + k).onclick = () => { tab = k; shop(); }; } $('shop').hidden = tab !== 'shop'; $('bagbox').hidden = tab !== 'bag';
-  $('shop').replaceChildren(...S.shop().map(o => { const [n, t0] = SHOPT[o.id], t = S.big && o.id === 'troops' ? L('En garnison i varje fritt landskap stoppar ett motanfall.', 'Each free land can stop one attack.') : t0, b = el('button', 'ware'); b.id = 'buy-' + o.id; b.append(icon(o.id), el('b', '', n), el('i', '', o.full ? L('Klart', 'Done') : o.cost), el('span', '', t)); if (o.max < 9) { const e = el('em'); for (let i = 0; i < o.max; i++) e.append(el('u', i < o.have ? 'f' : '')); b.append(e); } b.setAttribute('aria-label', `${n}. ${t} ${o.full ? L('Klart', 'Done') : o.cost + L(' guld', ' gold')}${o.max < 9 ? `, ${o.have}/${o.max}` : ''}`); b.disabled = !o.ok; b.onclick = () => { if (S.buy(o.id)) { events(); keep(); shop(); } }; return b; }));
+  $('shop').replaceChildren(...S.shop().map(o => { const [n, t0] = SHOPT[o.id], t = S.big && o.id === 'troops' ? 'Each free land can stop one attack.' : t0, b = el('button', 'ware'); b.id = 'buy-' + o.id; b.append(icon(o.id), el('b', '', n), el('i', '', o.full ? 'Done' : o.cost), el('span', '', t)); if (o.max < 9) { const e = el('em'); for (let i = 0; i < o.max; i++) e.append(el('u', i < o.have ? 'f' : '')); b.append(e); } b.setAttribute('aria-label', `${n}. ${t} ${o.full ? 'Done' : o.cost + ' gold'}${o.max < 9 ? `, ${o.have}/${o.max}` : ''}`); b.disabled = !o.ok; b.onclick = () => { if (S.buy(o.id)) { events(); keep(); shop(); } }; return b; }));
   relSel ??= S.worn[0] || S.relics[0] || null; const on = S.worn.includes(relSel), full = !on && S.worn.length > 2;
-  $('bag').replaceChildren(...RELICS.map(id => { const own = S.relics.includes(id), w = S.worn.includes(id), b = el(own ? 'button' : 'div', 'relic' + (w ? ' on' : '') + (own ? '' : ' none') + (id === relSel ? ' pick' : '')); b.append(icon(id)); if (own) { b.id = 'relic-' + id; b.setAttribute('aria-label', RELT[id][0] + (w ? L(', bärs', ', worn') : '')); b.onclick = () => { relSel = id; shop(); }; } else b.setAttribute('aria-hidden', 'true'); return b; }));
-  $('relname').textContent = relSel ? RELT[relSel][0] : L('Inga reliker än', 'No relics yet'); $('reltext').textContent = relSel ? RELT[relSel][1] : L('Bossar, troll, vyverner och jägarledare kan bära på dem.', 'Bosses, trolls, wyverns and hunt leaders may carry them.');
-  $('relwear').hidden = !relSel; $('relwear').disabled = full; $('relwear').textContent = on ? L('Ta av', 'Remove') : full ? L('Fullt, 3/3', 'Full, 3/3') : L('Bär', 'Wear'); $('relwear').onclick = () => { if (S.wear(relSel)) { keep(); shop(); } };
+  $('bag').replaceChildren(...RELICS.map(id => { const own = S.relics.includes(id), w = S.worn.includes(id), b = el(own ? 'button' : 'div', 'relic' + (w ? ' on' : '') + (own ? '' : ' none') + (id === relSel ? ' pick' : '')); b.append(icon(id)); if (own) { b.id = 'relic-' + id; b.setAttribute('aria-label', RELT[id][0] + (w ? ', worn' : '')); b.onclick = () => { relSel = id; shop(); }; } else b.setAttribute('aria-hidden', 'true'); return b; }));
+  $('relname').textContent = relSel ? RELT[relSel][0] : 'No relics yet'; $('reltext').textContent = relSel ? RELT[relSel][1] : 'Bosses, trolls, wyverns and hunt leaders may carry them.';
+  $('relwear').hidden = !relSel; $('relwear').disabled = full; $('relwear').textContent = on ? 'Remove' : full ? 'Full, 3/3' : 'Wear'; $('relwear').onclick = () => { if (S.wear(relSel)) { keep(); shop(); } };
 }
 // utrustningen: sex platser, väskan och det valda föremålet jämfört med det du bär
 function gearTab() {
@@ -232,29 +232,29 @@ function gearTab() {
   if (itSel === null || !(typeof itSel === 'number' ? D.bag[itSel] : D.gear[itSel])) { const i = D.bag.findIndex(S.better); itSel = i >= 0 ? i : D.bag.length ? 0 : SLOTS.find(s => D.gear[s]) ?? null; }
   $('worn').replaceChildren(...SLOTS.map(s => { const d = el('div'); d.append(cell(D.gear[s], s, s), el('small', '', SLOTT[s])); return d; })); $('sack').replaceChildren(...Array.from({ length: BAG }, (_, i) => cell(D.bag[i], i)));
   const inBag = typeof itSel === 'number', it = inBag ? D.bag[itSel] : D.gear[itSel], old = inBag && it ? D.gear[it.s] : null, info = $('itinfo'); info.replaceChildren();
-  if (it) { const show = (q, t) => { const d = el('div', 'r' + q.r); d.append(el('b', '', itemName(q)), el('small', '', `${t}${RARITY[q.r]}, ${L('nivå ', 'level ')}${q.l}`)); for (const [k, v] of q.a) d.append(el('span', '', affix(k, v))); if (q.p) d.append(el('span', 'pw', RELT[q.p][1])); return d; }; info.append(show(it, inBag ? '' : L('Bärs. ', 'Worn. '))); if (old) info.append(show(old, L('Du bär: ', 'Wearing: '))); } else info.append(el('p', '', L('Fäll monster för att hitta magiska föremål. Mästare och herrar bär de bästa.', 'Slay monsters to find magic items. Champions and lords carry the best.')));
-  $('itwear').hidden = $('itmelt').hidden = !inBag || !it; $('itall').hidden = !D.bag.some(q => !S.better(q) && q.r < 3); if (it && inBag) { $('itwear').textContent = L('Bär', 'Wear'); $('itmelt').textContent = L(`Smält: ${S.scrap(it)} guld`, `Melt: ${S.scrap(it)} gold`); } $('itall').textContent = L('Smält allt sämre', 'Melt all worse');
+  if (it) { const show = (q, t) => { const d = el('div', 'r' + q.r); d.append(el('b', '', itemName(q)), el('small', '', `${t}${RARITY[q.r]}, ${'level '}${q.l}`)); for (const [k, v] of q.a) d.append(el('span', '', affix(k, v))); if (q.p) d.append(el('span', 'pw', RELT[q.p][1])); return d; }; info.append(show(it, inBag ? '' : 'Worn. ')); if (old) info.append(show(old, 'Wearing: ')); } else info.append(el('p', '', 'Slay monsters to find magic items. Champions and lords carry the best.'));
+  $('itwear').hidden = $('itmelt').hidden = !inBag || !it; $('itall').hidden = !D.bag.some(q => !S.better(q) && q.r < 3); if (it && inBag) { $('itwear').textContent = 'Wear'; $('itmelt').textContent = `Melt: ${S.scrap(it)} gold`; } $('itall').textContent = 'Melt all worse';
   const done = () => { events(); keep(); shop(); }; $('itwear').onclick = () => { if (S.equip(itSel)) { itSel = null; done(); } }; $('itmelt').onclick = () => { S.melt(itSel); itSel = null; done(); }; $('itall').onclick = () => { S.meltWorse(); itSel = null; done(); };
 }
-function tripTab() { $('trip').replaceChildren(...NESTS.map((n, i) => { if (!S.nests[i]) return null; const here = Math.hypot(n.x - S.dragon.x, n.z - S.dragon.z) < 20, b = el('button', 'ware'), r = S.big?.regs[i], bad = S.big?.attack?.reg === i; b.id = 'trip-' + i; b.append(icon('travel'), el('b', '', r ? regName(i) : i ? L(`Näste ${i + 1}`, `Nest ${i + 1}`) : L('Hemnästet', 'Home nest')), el('span', '', here ? L('Du är här', 'You are here') : bad ? L('Under attack!', 'Under attack!') : L('Flyg dit direkt', 'Fly there at once'))); b.disabled = here; b.onclick = () => { if (S.travel(i)) { events(); go('play'); } }; return b; }).filter(Boolean)); }
+function tripTab() { $('trip').replaceChildren(...NESTS.map((n, i) => { if (!S.nests[i]) return null; const here = Math.hypot(n.x - S.dragon.x, n.z - S.dragon.z) < 20, b = el('button', 'ware'), r = S.big?.regs[i], bad = S.big?.attack?.reg === i; b.id = 'trip-' + i; b.append(icon('travel'), el('b', '', r ? regName(i) : i ? `Nest ${i + 1}` : 'Home nest'), el('span', '', here ? 'You are here' : bad ? 'Under attack!' : 'Fly there at once')); b.disabled = here; b.onclick = () => { if (S.travel(i)) { events(); go('play'); } }; return b; }).filter(Boolean)); }
 $('gearb').onclick = () => { learn('gear'); shop('gear'); }; $('gearb').addEventListener('pointerdown', e => e.stopPropagation()); $('pgear').onclick = () => shop('gear');
 function sheet() {
-  const D = S.dragon, rows = [[L('Nivå', 'Level'), D.level], [L('Hälsa', 'Health'), `${Math.ceil(D.hp)} / ${D.maxHp}`], [L('Eld per mål', 'Breath per target'), Math.round(D.power) + '/s'], [L('Eld från marken', 'Breath on the ground'), Math.round(D.power * 1.35) + '/s'], [L('Dyk', 'Dive'), S.biteDmg()], [L('Räckvidd', 'Reach'), Math.round(D.range) + ' m'], [L('Fart', 'Speed'), Math.round(D.vmax) + ' m/s'], [L('Minskad skada', 'Damage reduction'), Math.round((1 - D.guard) * 100) + ' %'], [L('Drakungar', 'Wyrmlings'), S.brood.length], [L('Besegrade', 'Defeated'), S.kills]];
+  const D = S.dragon, rows = [['Level', D.level], ['Health', `${Math.ceil(D.hp)} / ${D.maxHp}`], ['Breath per target', Math.round(D.power) + '/s'], ['Breath on the ground', Math.round(D.power * 1.35) + '/s'], ['Dive', S.biteDmg()], ['Reach', Math.round(D.range) + ' m'], ['Speed', Math.round(D.vmax) + ' m/s'], ['Damage reduction', Math.round((1 - D.guard) * 100) + ' %'], ['Wyrmlings', S.brood.length], ['Defeated', S.kills]];
   $('sheet').replaceChildren(...rows.map(([a, b]) => { const d = el('div'); d.append(el('span', '', a), el('b', '', b)); return d; }));
   $('ups').textContent = [D.path, D.path2].filter(Boolean).map(k => CARD[k][0]).concat(Object.keys(D.ups).map(k => `${CARD[k][0]} ${D.ups[k]}`)).join(', ');
-  $('kin').textContent = [D.traits.length && L('Medfött: ', 'Inborn: ') + D.traits.map(k => TRAITT[k][0]).join(', '), S.worn.length && L('Reliker: ', 'Relics: ') + S.worn.map(k => RELT[k][0]).join(', '), S.mods.length && L('Riket: ', 'Realm: ') + S.mods.map(k => MODT[k][0]).join(', ')].filter(Boolean).join('. '); $('pname').textContent = D.name || L('Paus', 'Paused');
+  $('kin').textContent = [D.traits.length && 'Inborn: ' + D.traits.map(k => TRAITT[k][0]).join(', '), S.worn.length && 'Relics: ' + S.worn.map(k => RELT[k][0]).join(', '), S.mods.length && 'Realm: ' + S.mods.map(k => MODT[k][0]).join(', ')].filter(Boolean).join('. '); $('pname').textContent = D.name || 'Paused';
 }
 // Kortens värden före och efter
-const GAIN = () => ({ heat: [L('eld', 'fire'), D => Math.round(D.power)], wide: [L('bredd', 'width'), D => Math.round(D.cone * 114.6), '°'], reach: [L('räckvidd', 'reach'), D => Math.round(D.range), ' m'], lungs: [L('eldtid', 'breath'), D => +(100 / 27 * (1 + .35 * (D.ups.lungs || 0))).toFixed(1), ' s'], scale: [L('hälsa', 'health'), D => D.maxHp], wings: [L('fart', 'speed'), D => Math.round(D.vmax), ' m/s'], jaws: [L('dyk', 'dive'), () => S.biteDmg()], roar: [L('räckvidd', 'reach'), D => D.ups.roar ? 20 + 4 * D.ups.roar : 0, ' m'] });
+const GAIN = () => ({ heat: ['fire', D => Math.round(D.power)], wide: ['width', D => Math.round(D.cone * 114.6), '°'], reach: ['reach', D => Math.round(D.range), ' m'], lungs: ['breath', D => +(100 / 27 * (1 + .35 * (D.ups.lungs || 0))).toFixed(1), ' s'], scale: ['health', D => D.maxHp], wings: ['speed', D => Math.round(D.vmax), ' m/s'], jaws: ['dive', () => S.biteDmg()], roar: ['reach', D => D.ups.roar ? 20 + 4 * D.ups.roar : 0, ' m'] });
 const num = v => getLang() === 'sv' ? String(v).replace('.', ',') : String(v);
 function cards() {
   go('level'); const list = S.choices(), D = S.dragon; audio.play('level'); if (!list.length) { while (S.pending) S.choose(null); return go('play'); }
-  const evo = !UPGRADES[list[0]], opened = performance.now(); $('cardtitle').textContent = evo ? L('Välj drakens väg', 'Choose your path') : L('Nivå ', 'Level ') + (D.level - S.pending + 1);
-  $('cardsub').textContent = evo ? L('Valet är permanent', 'This choice is permanent') : S.pending > 1 ? L(`${S.pending} val kvar`, `${S.pending} choices left`) : L('Draken växer. Välj en styrka', 'Your dragon grows. Choose a strength');
+  const evo = !UPGRADES[list[0]], opened = performance.now(); $('cardtitle').textContent = evo ? 'Choose your path' : 'Level ' + (D.level - S.pending + 1);
+  $('cardsub').textContent = evo ? 'This choice is permanent' : S.pending > 1 ? `${S.pending} choices left` : 'Your dragon grows. Choose a strength';
   $('cards').className = ''; view.event({ t: 'levelup' });
   $('cards').replaceChildren(...list.map((k, i) => {
     const [n, t] = CARD[k], b = el('button', 'card ' + k), r = D.ups[k] || 0, sv = icon(k === 'ember' ? 'hearth' : k); if (LINE.has(k)) sv.setAttribute('class', 'line'); b.style.setProperty('--i', i); b.append(sv, el('b', '', n), el('span', '', t));
-    if (!evo) { const f = el('footer'), v = el('i'), m = el('em'), [name, get, unit = ''] = GAIN()[k], was = get(D), now = S.peek(k, () => get(D)); v.append(was ? `${name} ${num(was)} → ` : name + ' ', el('strong', '', num(now) + unit)); for (let q = 0; q < UPGRADES[k]; q++) m.append(el('u', q < r ? 'on' : q === r ? 'new' : '')); m.setAttribute('role', 'img'); m.setAttribute('aria-label', L(`Steg ${r + 1} av ${UPGRADES[k]}`, `Rank ${r + 1} of ${UPGRADES[k]}`)); f.append(v, m); b.append(f); }
+    if (!evo) { const f = el('footer'), v = el('i'), m = el('em'), [name, get, unit = ''] = GAIN()[k], was = get(D), now = S.peek(k, () => get(D)); v.append(was ? `${name} ${num(was)} → ` : name + ' ', el('strong', '', num(now) + unit)); for (let q = 0; q < UPGRADES[k]; q++) m.append(el('u', q < r ? 'on' : q === r ? 'new' : '')); m.setAttribute('role', 'img'); m.setAttribute('aria-label', `Rank ${r + 1} of ${UPGRADES[k]}`); f.append(v, m); b.append(f); }
     b.onclick = () => { if (performance.now() - opened < 450 || $('cards').className) return; $('cards').className = 'done'; b.classList.add('won'); S.choose(k); audio.play('pick'); if (evo) audio.play('roar'); else view.event({ t: 'levelup' }); events(); keep(); setTimeout(() => { if (mode === 'level') S.pending ? cards() : go('play'); }, evo ? 1100 : 380); }; return b;
   }));
 }
@@ -264,49 +264,49 @@ function events() {
     view.event(e); audio.play(e.t);
     if (e.t === 'fire') learn('fire'); if (e.t === 'bite') learn('dive'); if (e.t === 'grab') learn('grab'); if (e.t === 'power') learn('power');
     if (S.big || e.t === 'item' || e.t === 'melt') bigEvents(e);
-    if (e.t === 'rival') say((S.big ? L('Borgen rasar. ', 'The castle crumbles. ') : L('Tornen har fallit. ', 'The towers have fallen. ')) + bossName() + L(' är här!', ' is here!'), 5); if (e.t === 'rivalDead' && !S.big) { say(REALM[S.node][1] + L(' är besegrad och skölden brister!', ' is defeated and the shield breaks!'), 5); keep(); }
-    if (e.t === 'hunters') say(e.chief >= 0 ? CHIEF(e.chief) + L(' har hittat ditt spår!', ' has found your trail!') : L('Kungen kallar på sina jägare!', 'The king calls his hunters!'), 4);
-    if (e.t === 'netted') say(L('Fast i ett nät! Du är tung en stund', 'Caught in a net! You are slowed'), 2); if (e.t === 'hooked') say(L('Harpunerad! Dyk för att slita dig loss', 'Harpooned! Dive to tear free'), 3); if (e.t === 'snap') say(L('Linan brast!', 'The line snaps!'), 1.6);
-    if (e.t === 'chief') { say(CHIEF(e.chief) + L(' är fälld. Ta guldet!', ' is slain. Take the gold!'), 4); keep(); } if (e.t === 'huntEnd') say(L('Jaktlaget tappade spåret', 'The hunters lost your trail'), 2.5);
+    if (e.t === 'rival') say((S.big ? 'The castle crumbles. ' : 'The towers have fallen. ') + bossName() + ' is here!', 5); if (e.t === 'rivalDead' && !S.big) { say(REALM[S.node][1] + ' is defeated and the shield breaks!', 5); keep(); }
+    if (e.t === 'hunters') say(e.chief >= 0 ? CHIEF(e.chief) + ' has found your trail!' : 'The king calls his hunters!', 4);
+    if (e.t === 'netted') say('Caught in a net! You are slowed', 2); if (e.t === 'hooked') say('Harpooned! Dive to tear free', 3); if (e.t === 'snap') say('The line snaps!', 1.6);
+    if (e.t === 'chief') { say(CHIEF(e.chief) + ' is slain. Take the gold!', 4); keep(); } if (e.t === 'huntEnd') say('The hunters lost your trail', 2.5);
     if (e.t === 'buy' && e.id === 'armor') audio.play('forge');
-    if (e.t === 'relic') { say(L('Relik: ', 'Relic: ') + RELT[e.id].join('. ').replace(/\.$/, '') + (e.on ? '' : L('. Byt reliker i nästet', '. Swap relics in the nest')), 6); keep(); } if (e.t === 'reborn') say(L('Månägget brister och du reser dig igen!', 'The moon egg shatters and you rise again!'), 4); if (e.t === 'twin') say(L('En till! Den andra herren är här', 'Another! The second master is here'), 5);
-    if (e.t === 'raid') say(L('Tjuvar är på väg mot nästet', 'Thieves are heading for the nest'), 3); if (e.t === 'loot') say(L(`En tjuv flyr med ${e.n} guld. Fånga den och få mer tillbaka!`, `A thief flees with ${e.n} gold. Catch it and get more back!`), 4); if (e.t === 'gone') say(L('Tjuven kom undan', 'The thief got away'), 2); if (e.t === 'back') { say(L(`${e.n} stulet guld är tillbaka i nästet`, `${e.n} stolen gold is back in the nest`), 3); keep(); } if (e.t === 'saved') say(L('Tjuven är fast. Ta tillbaka guldet, med ränta!', 'Thief caught. Take the gold back, with interest!'), 3);
-    if (e.t === 'lair') { say(L('Jägarnas läger brinner! Inga drakjägare på fem minuter', 'The hunters\' camp burns! No dragon hunters for five minutes'), 5); keep(); } if (e.t === 'lairUp') say(L('Drakjägarna har rest sitt läger igen', 'The dragon hunters have rebuilt their camp'), 3);
-    if (e.t === 'hoard') { say(L(`${e.n} guld till skatten`, `${e.n} gold to the hoard`), 2.2); keep(); }
-    if (e.t === 'collapse' && e.kind === 'tower') { say(e.side || S.both ? L('Ett vakttorn föll!', 'A watchtower fell!') : L('Ni förlorade ett torn!', 'You lost a tower!')); keep(); }
-    if (e.t === 'nograb') say(L('Inget att gripa här', 'Nothing to grab here'), 1.4); if (e.t === 'erupt') say(L('Vulkanen får utbrott! Undvik de röda ringarna', 'The volcano erupts! Avoid the red rings'), 3);
-    if (e.t === 'quest') say({ caravan: L('En karavan behöver ditt skydd', 'A caravan needs your protection'), gold: L('En guldtransport är på väg till borgen!', 'A gold wagon is heading for the castle!'), egg: L('Ett drakägg har stulits till en by!', 'A dragon egg was taken to a village!'), bounty: L('Prisjakt! Ett namngivet monster strövar i närheten', 'Bounty! A named monster roams nearby') }[e.kind], 4);
-    if (e.t === 'questEnd') { say(!e.ok ? L('Uppdraget misslyckades', 'Mission failed') : e.kind === 'egg' ? S.nest.egg < 4 && S.brood.length ? L('Ägget är hemma. Din drakunge vaktar dig nu!', 'The egg is home. A wyrmling now guards you!') : '' : L('Uppdraget klart. Hämta guldet!', 'Mission complete. Grab the gold!'), 4); audio.play(e.ok ? 'level' : 'nograb'); keep(); }
+    if (e.t === 'relic') { say('Relic: ' + RELT[e.id].join('. ').replace(/\.$/, '') + (e.on ? '' : '. Swap relics in the nest'), 6); keep(); } if (e.t === 'reborn') say('The moon egg shatters and you rise again!', 4); if (e.t === 'twin') say('Another! The second master is here', 5);
+    if (e.t === 'raid') say('Thieves are heading for the nest', 3); if (e.t === 'loot') say(`A thief flees with ${e.n} gold. Catch it and get more back!`, 4); if (e.t === 'gone') say('The thief got away', 2); if (e.t === 'back') { say(`${e.n} stolen gold is back in the nest`, 3); keep(); } if (e.t === 'saved') say('Thief caught. Take the gold back, with interest!', 3);
+    if (e.t === 'lair') { say('The hunters\' camp burns! No dragon hunters for five minutes', 5); keep(); } if (e.t === 'lairUp') say('The dragon hunters have rebuilt their camp', 3);
+    if (e.t === 'hoard') { say(`${e.n} gold to the hoard`, 2.2); keep(); }
+    if (e.t === 'collapse' && e.kind === 'tower') { say(e.side || S.both ? 'A watchtower fell!' : 'You lost a tower!'); keep(); }
+    if (e.t === 'nograb') say('Nothing to grab here', 1.4); if (e.t === 'erupt') say('The volcano erupts! Avoid the red rings', 3);
+    if (e.t === 'quest') say({ caravan: 'A caravan needs your protection', gold: 'A gold wagon is heading for the castle!', egg: 'A dragon egg was taken to a village!', bounty: 'Bounty! A named monster roams nearby' }[e.kind], 4);
+    if (e.t === 'questEnd') { say(!e.ok ? 'Mission failed' : e.kind === 'egg' ? S.nest.egg < 4 && S.brood.length ? 'The egg is home. A wyrmling now guards you!' : '' : 'Mission complete. Grab the gold!', 4); audio.play(e.ok ? 'level' : 'nograb'); keep(); }
     if (e.t === 'alarm') say(alarmText(e), 4);
-    if (e.t === 'capture') { const ok = e.side === 2 || e.side === 0 && !S.both; say(ok ? L('Fortet är erövrat! Fronten flyttas framåt', 'Fort captured! The front moves forward') : L('Fienden har tagit ett fort', 'The enemy has taken a fort')); if (ok) keep(); }
-    if (e.t === 'tribute') { say(L('Byn ger upp och betalar tribut till dig', 'The village yields and now pays you tribute'), 4); keep(); } if (e.t === 'income') say(L(`Byarna lämnar ${e.n} guld i nästet`, `Your villages bring ${e.n} gold to the nest`), 2.5);
-    if (e.t === 'found') say(e.kind === 'chest' ? L('Du har hittat en gömd skatt', 'You found a hidden treasure') : L('Du har hittat en uråldrig helgedom', 'You found an ancient shrine')); if (e.t === 'guarded') say(L('Skatten är vaktad. Besegra väktaren först', 'The treasure is guarded. Defeat its keeper first'), 2.5); if (e.t === 'chest') { say(L('Kistan är öppen. Ta guldet!', 'The chest is open. Take the gold!')); keep(); }
-    if (e.t === 'shrine') say(BUFF(e.k), 3.5); if (e.t === 'miniboss') say(UNITT[e.unit] + L(' är besegrad!', ' is slain!')); if (e.t === 'nest') { say(L('Ett nytt näste! Här kan du läka och lämna guld', 'A new nest! Heal and store gold here'), 4); keep(); }
+    if (e.t === 'capture') { const ok = e.side === 2 || e.side === 0 && !S.both; say(ok ? 'Fort captured! The front moves forward' : 'The enemy has taken a fort'); if (ok) keep(); }
+    if (e.t === 'tribute') { say('The village yields and now pays you tribute', 4); keep(); } if (e.t === 'income') say(`Your villages bring ${e.n} gold to the nest`, 2.5);
+    if (e.t === 'found') say(e.kind === 'chest' ? 'You found a hidden treasure' : 'You found an ancient shrine'); if (e.t === 'guarded') say('The treasure is guarded. Defeat its keeper first', 2.5); if (e.t === 'chest') { say('The chest is open. Take the gold!'); keep(); }
+    if (e.t === 'shrine') say(BUFF(e.k), 3.5); if (e.t === 'miniboss') say(UNITT[e.unit] + ' is slain!'); if (e.t === 'nest') { say('A new nest! Heal and store gold here', 4); keep(); }
     if (e.t === 'over') end();
   }
   S.ev.length = 0;
 }
 function bigEvents(e) {
   const n = e.reg !== undefined && S.big ? regName(e.reg) : '', r = S.big?.regs[e.reg];
-  if (e.t === 'item') { lootMsg(itemName(e.it), e.it.r, e.up || e.worn); if (e.it.r > 1 || e.up || e.worn) keep(); if (e.up && !learned.gear) say(L('Bättre utrustning! Tryck på väskan bredvid kartan', 'Better gear! Tap the bag next to the map'), 5); }
-  if (e.t === 'melt' && e.auto) lootMsg(L(`Väskan full, smält för ${e.n} guld`, `Bag full, melted for ${e.n} gold`), 0);
-  if (e.t === 'enter') { say(r.state === 3 ? n : `${n}. ${L('Nivå ', 'Level ')}${e.lvl}`, 3); if (r.state < 3 && e.reg) S.big.target = e.reg; }
-  if (e.t === 'site') say(e.n ? L(`Bra! ${e.n} kvar`, `Good! ${e.n} left`) : '', 2.5); if (e.t === 'beacon') say(L(`Vårdkase ${e.n} av ${e.of} brinner. Skynda till nästa!`, `Beacon ${e.n} of ${e.of} burns. Hurry to the next!`), 3.5); if (e.t === 'beaconOut') say(L('En vårdkase slocknade', 'A beacon went out'), 3);
-  if (e.t === 'opened') { say(L('Fortets sköld brister!', 'The fort\'s shield shatters!'), 4); keep(); } if (e.t === 'lord') { say(REGT[r.k][1] + L(' stiger ur ruinerna!', ' rises from the ruins!'), 4.5); audio.play('rival'); }
-  if (e.t === 'boon') boon = affix(e.k, e.v); if (e.t === 'freed') { say(n + (e.first ? L(' är fritt! Draken får ', ' is free! Your dragon gains ') + boon : L(' är fritt igen!', ' is free again!')), 7); keep(); if (S.big.free() === 5 && e.first) setTimeout(() => say(L('Fem landskap är fria. Skölden runt huvudborgen faller!', 'Five lands are free. The capital\'s shield falls!'), 6), 7000); }
-  if (e.t === 'attack') say(L(`Motanfall! Fienden marscherar mot ${n}`, `Counterattack! The enemy marches on ${n}`), 5); if (e.t === 'battle') say(L(`Slaget om ${n} har börjat. Fäll kaptenen!`, `The battle for ${n} begins. Slay the captain!`), 4);
-  if (e.t === 'held') { say(e.guard ? L(`Garnisonen höll ${n}`, `The garrison held ${n}`) : L(`${n} är räddat! Guld till skatten`, `${n} is saved! Gold for the hoard`), 4.5); keep(); } if (e.t === 'lost') { say(L(`${n} har fallit. Bränn fortet för att ta tillbaka det`, `${n} has fallen. Burn its fort to win it back`), 5); keep(); } if (e.t === 'homeHit') { say(L(`Hemborgen är skadad, ${Math.round(e.f * 100)} % kvar. Laga den i nästet`, `Your castle is damaged, ${Math.round(e.f * 100)}% left. Repair it at the nest`), 5); keep(); }
-  if (e.t === 'convoy') say(L('Vagnarna rullar. Håll dem vid liv!', 'The wagons roll. Keep them alive!'), 4); if (e.t === 'ambush') say(L('Bakhåll!', 'Ambush!'), 2.5); if (e.t === 'convoyLost') say(L('Vagnarna är förstörda. Nya väntar snart där vägen börjar', 'The wagons are lost. New ones will wait where the road begins'), 5);
-  if (e.t === 'woke') say(L('Något stort vaknar!', 'Something huge awakens!'), 3);
+  if (e.t === 'item') { lootMsg(itemName(e.it), e.it.r, e.up || e.worn); if (e.it.r > 1 || e.up || e.worn) keep(); if (e.up && !learned.gear) say('Better gear! Tap the bag next to the map', 5); }
+  if (e.t === 'melt' && e.auto) lootMsg(`Bag full, melted for ${e.n} gold`, 0);
+  if (e.t === 'enter') { say(r.state === 3 ? n : `${n}. ${'Level '}${e.lvl}`, 3); if (r.state < 3 && e.reg) S.big.target = e.reg; }
+  if (e.t === 'site') say(e.n ? `Good! ${e.n} left` : '', 2.5); if (e.t === 'beacon') say(`Beacon ${e.n} of ${e.of} burns. Hurry to the next!`, 3.5); if (e.t === 'beaconOut') say('A beacon went out', 3);
+  if (e.t === 'opened') { say('The fort\'s shield shatters!', 4); keep(); } if (e.t === 'lord') { say(REGT[r.k][1] + ' rises from the ruins!', 4.5); audio.play('rival'); }
+  if (e.t === 'boon') boon = affix(e.k, e.v); if (e.t === 'freed') { say(n + (e.first ? ' is free! Your dragon gains ' + boon : ' is free again!'), 7); keep(); if (S.big.free() === 5 && e.first) setTimeout(() => say('Five lands are free. The capital\'s shield falls!', 6), 7000); }
+  if (e.t === 'attack') say(`Counterattack! The enemy marches on ${n}`, 5); if (e.t === 'battle') say(`The battle for ${n} begins. Slay the captain!`, 4);
+  if (e.t === 'held') { say(e.guard ? `The garrison held ${n}` : `${n} is saved! Gold for the hoard`, 4.5); keep(); } if (e.t === 'lost') { say(`${n} has fallen. Burn its fort to win it back`, 5); keep(); } if (e.t === 'homeHit') { say(`Your castle is damaged, ${Math.round(e.f * 100)}% left. Repair it at the nest`, 5); keep(); }
+  if (e.t === 'convoy') say('The wagons roll. Keep them alive!', 4); if (e.t === 'ambush') say('Ambush!', 2.5); if (e.t === 'convoyLost') say('The wagons are lost. New ones will wait where the road begins', 5);
+  if (e.t === 'woke') say('Something huge awakens!', 3);
 }
 let boon = '';
 function end() {
   const win = S.over === 'win', D = S.dragon, base = S.keep(), all = win && Object.keys(REALMS).every(k => k === S.node || base.done.includes(k)), last = win && S.node === 'volcano';
-  $('endtitle').textContent = win ? L('Segern är din', 'Victory is yours') : L('Riket har fallit', 'The realm has fallen');
-  $('endtext').textContent = (last ? L('Askkejsaren är borta och elden är din. Ingen minns hur kriget började, men alla kommer att minnas hur det slutade. ', 'The Ash Emperor is gone and the fire is yours. No one remembers how the war began, but all will remember how it ended. ') : win ? L(`${REALM[S.node][0]} tillhör dig nu. `, `${REALM[S.node][0]} is yours now. `) : (S.both ? L('Draken har fallit fem gånger och liven är slut. ', 'Your dragon fell five times and has no lives left. ') : L('Fienden förstörde er borg längst ner på kartan. ', 'The enemy destroyed your castle at the bottom of the map. ')) + L('Du får försöka igen med allt draken lärt sig. ', 'Try again with all your dragon has learned. ')) + (win && S.reward ? L(`Vändningarna gav ${S.reward} guld extra. `, `The twists earned you ${S.reward} extra gold. `) : '') + L(`Nivå ${D.level}, ${S.kills} besegrade, ${D.hoard} guld, ${Math.max(1, Math.round(S.time / 60))} minuter.`, `Level ${D.level}, ${S.kills} defeated, ${D.hoard} gold, ${Math.max(1, Math.round(S.time / 60))} minutes.`);
+  $('endtitle').textContent = win ? 'Victory is yours' : 'The realm has fallen';
+  $('endtext').textContent = (last ? 'The Ash Emperor is gone and the fire is yours. No one remembers how the war began, but all will remember how it ended. ' : win ? `${REALM[S.node][0]} is yours now. ` : (S.both ? 'Your dragon fell five times and has no lives left. ' : 'The enemy destroyed your castle at the bottom of the map. ') + 'Try again with all your dragon has learned. ') + (win && S.reward ? `The twists earned you ${S.reward} extra gold. ` : '') + `Level ${D.level}, ${S.kills} defeated, ${D.hoard} gold, ${Math.max(1, Math.round(S.time / 60))} minutes.`;
   const nx = { ...base, node: null, done: win && !base.done.includes(S.node) ? [...base.done, S.node] : base.done }; if (last) { nx.loop++; nx.done = []; } store(nx); profile = nx;
   if (last) nx.world = newWorld(); if (last) store(nx);
-  $('next').textContent = last ? L('Kläck en arvtagare', 'Hatch an heir') : L('Till kartan', 'To the map'); $('next').onclick = () => last ? hatch() : campaign(); $('stay').hidden = !last; $('stay').onclick = () => campaign(); setTimeout(() => go('end'), 1600); mode = 'ending';
+  $('next').textContent = last ? 'Hatch an heir' : 'To the map'; $('next').onclick = () => last ? hatch() : campaign(); $('stay').hidden = !last; $('stay').onclick = () => campaign(); setTimeout(() => go('end'), 1600); mode = 'ending';
 }
 
 // ---- kampanjkartan ----
@@ -317,16 +317,16 @@ function campaign() { view.show(null); if (!profile.world) { profile.world = new
 function drawCampaign() {
   const done = profile.done; $('roads').innerHTML = EDGE.map(([a, b]) => `<line x1="${SPOT[a][0]}" y1="${SPOT[a][1]}" x2="${SPOT[b][0]}" y2="${SPOT[b][1]}" class="${done.includes(a) ? 'on' : ''}"/>`).join('');
   $('nodes').replaceChildren(...Object.keys(REALMS).map(k => { const b = el('button', 'node ' + (done.includes(k) ? 'done ' : '') + (k === sel ? 'sel ' : ''), ''), ok = open(k, done); b.id = 'node-' + k; b.style.left = SPOT[k][0] + '%'; b.style.top = SPOT[k][1] + '%'; b.style.setProperty('--c', BIOME[k].grass[0]); b.disabled = !ok; b.append(el('span', '', REALM[k][0])); b.onclick = () => { sel = k; drawCampaign(); }; return b; }));
-  const [n, boss, story] = REALM[sel]; $('rname').textContent = n + (profile.loop ? `, ${L('varv', 'loop')} ${profile.loop + 1}` : ''); $('rstory').textContent = story; $('rboss').textContent = L('Väntar vid borgen: ', 'Waiting at the castle: ') + boss + '. ' + twist(sel);
-  const mods = modsFor(profile.world, sel, profile.loop, done.filter(k => k !== sel).length), extra = bonusOf(mods); $('rmods').textContent = mods.map(m => MODT[m][0] + ': ' + MODT[m][1]).join(' ') + (extra ? L(` Belöning: ${extra * 60} guld och ${extra * 10} % mer erfarenhet.`, ` Reward: ${extra * 60} gold and ${extra * 10}% more experience.`) : '');
+  const [n, boss, story] = REALM[sel]; $('rname').textContent = n + (profile.loop ? `, ${'loop'} ${profile.loop + 1}` : ''); $('rstory').textContent = story; $('rboss').textContent = 'Waiting at the castle: ' + boss + '. ' + twist(sel);
+  const mods = modsFor(profile.world, sel, profile.loop, done.filter(k => k !== sel).length), extra = bonusOf(mods); $('rmods').textContent = mods.map(m => MODT[m][0] + ': ' + MODT[m][1]).join(' ') + (extra ? ` Reward: ${extra * 60} gold and ${extra * 10}% more experience.` : '');
   const seg = (id, opts, cur, cb) => $(id).replaceChildren(...opts.map(([v, t]) => { const b = el('button', v === cur ? 'on' : '', t); b.id = id + '-' + v; b.setAttribute('aria-pressed', v === cur); b.onclick = () => { cb(v); drawCampaign(); }; return b; }));
-  seg('stance', [['blue', 'Nordvall'], ['shadow', L('Skuggriket', 'Shadow Realm')], ['both', L('Mot båda', 'Against both')]], stance, v => stance = v); seg('diff', [['easy', L('Lätt', 'Easy')], ['normal', 'Normal'], ['hard', L('Svår', 'Hard')]], diff, v => diff = v);
-  $('stext').textContent = { blue: L('Du slåss för Nordvall i blått.', 'You fight for Nordvall in blue.'), shadow: L('Du slåss för Skuggriket i violett.', 'You fight for the Shadow Realm in purple.'), both: L('Alla är fiender. Bränn båda borgarna, med fem liv.', 'Everyone is an enemy. Burn both castles, with five lives.') }[stance];
+  seg('stance', [['blue', 'Nordvall'], ['shadow', 'Shadow Realm'], ['both', 'Against both']], stance, v => stance = v); seg('diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], diff, v => diff = v);
+  $('stext').textContent = { blue: 'You fight for Nordvall in blue.', shadow: 'You fight for the Shadow Realm in purple.', both: 'Everyone is an enemy. Burn both castles, with five lives.' }[stance];
 }
 $('fly').onclick = () => { audio.start(); if (mode !== 'map') return; go('load'); setTimeout(() => { begin({ ...profile, node: sel, stance, diff }); go('play'); keep(); say(REALM[sel][0]); if (S.pending) cards(); }, 60); };
 $('backtitle').onclick = () => { $('cont').hidden = false; go('title'); words(); };
 $('tomap').onclick = () => { profile = { ...S.keep(), node: null }; store(profile); campaign(); };
-$('open').onclick = () => { const D = S.dragon; if (D.atNest) return shop(); if (D.site > 0 && !S.buildNest(D.site)) say(L(`Du behöver ${NESTS[D.site].cost} guld`, `You need ${NESTS[D.site].cost} gold`), 2); events(); }; $('leave').onclick = () => go('play');
+$('open').onclick = () => { const D = S.dragon; if (D.atNest) return shop(); if (D.site > 0 && !S.buildNest(D.site)) say(`You need ${NESTS[D.site].cost} gold`, 2); events(); }; $('leave').onclick = () => go('play');
 
 // ---- kläckning och ättlingasal ----
 const newWorld = () => 1 + (Math.random() * 1e6 | 0);
@@ -340,27 +340,27 @@ let brood3 = [], pickN = 0, mum = -1, dad = -1, at = 0;
 const parents = () => { const c = load(); return grown(c) ? [...hall, card(c)] : hall; };
 const bred = () => { const l = parents(); let n = 0; try { n = +localStorage.getItem(KEY + '-hatched') || 0; } catch { } brood3 = eggs(rng(n * 9176 + (mum + 2) * 131 + (dad + 2) * 17 + l.length * 7 + salt), l[mum], l[mum] && l[dad]); };
 let salt = 0; try { salt = +localStorage.getItem(KEY + '-salt') || newWorld(); localStorage.setItem(KEY + '-salt', salt); } catch { }
-const gener = n => L(`Generation ${n}`, `Generation ${n}`);
-const traitRows = (list, own) => $('straits').replaceChildren(...list.map(k => { const d = el('div'); d.append(el('b', '', TRAITT[k][0]), el('span', '', TRAITT[k][1] + (own && k !== own ? L(', ärvt', ', inherited') : ''))); return d; }));
+const gener = n => `Generation ${n}`;
+const traitRows = (list, own) => $('straits').replaceChildren(...list.map(k => { const d = el('div'); d.append(el('b', '', TRAITT[k][0]), el('span', '', TRAITT[k][1] + (own && k !== own ? ', inherited' : ''))); return d; }));
 function hatch(m) {
   const l = parents(); if (m !== undefined) mum = m; else { mum = l.length - 1; for (let i = l.length - 1; i >= 0; i--) if (l[i].champion) { mum = i; break; } } dad = -1; pickN = 0; bred(); go('hatch'); drawHatch();
 }
 function drawHatch() {
-  const l = parents(), e = brood3[pickN], c = load(), who = i => i < 0 ? L('vild drake', 'wild dragon') : l[i].name; view.show({ dna: e.dna, level: 6 });
-  $('sname').textContent = e.name; $('sinfo').textContent = [gener(e.gen), looks(e.dna)].join('. '); const h = hidden(e.dna); $('shide').textContent = h ? L('Bär dolda anlag för ', 'Carries hidden genes for ') + h + '.' : ''; traitRows(e.traits, e.own);
-  $('spick').replaceChildren(...brood3.map((b, i) => { const q = el('button', i === pickN ? 'on' : '', L('Ägg ', 'Egg ') + (i + 1)); q.id = 'egg-' + i; q.setAttribute('aria-pressed', i === pickN); q.onclick = () => { pickN = i; drawHatch(); }; return q; }));
+  const l = parents(), e = brood3[pickN], c = load(), who = i => i < 0 ? 'wild dragon' : l[i].name; view.show({ dna: e.dna, level: 6 });
+  $('sname').textContent = e.name; $('sinfo').textContent = [gener(e.gen), looks(e.dna)].join('. '); const h = hidden(e.dna); $('shide').textContent = h ? 'Carries hidden genes for ' + h + '.' : ''; traitRows(e.traits, e.own);
+  $('spick').replaceChildren(...brood3.map((b, i) => { const q = el('button', i === pickN ? 'on' : '', 'Egg ' + (i + 1)); q.id = 'egg-' + i; q.setAttribute('aria-pressed', i === pickN); q.onclick = () => { pickN = i; drawHatch(); }; return q; }));
   const turn = (i, other) => { do i = i + 1 >= l.length ? -1 : i + 1; while (i >= 0 && i === other); return i; };
-  $('skin').hidden = !l.length; if (l.length) { $('mum').textContent = L('Mor: ', 'Mother: ') + who(mum); $('dad').textContent = L('Far: ', 'Father: ') + who(mum < 0 ? -1 : dad); $('dad').disabled = mum < 0 || l.length < 2; $('mum').onclick = () => { mum = turn(mum, -9); if (dad === mum) dad = -1; pickN = 0; bred(); drawHatch(); }; $('dad').onclick = () => { dad = turn(dad, mum); pickN = 0; bred(); drawHatch(); }; }
-  $('snote').textContent = grown(c) ? L(`${c.name} går i pension i ättlingasalen när ägget kläcks.`, `${c.name} retires to the hall when the egg hatches.`) : '';
-  $('sgo').textContent = L('Kläck ', 'Hatch ') + e.name; $('sgo').onclick = () => { if (grown(c)) retire(c); try { localStorage.setItem(KEY + '-hatched', (+localStorage.getItem(KEY + '-hatched') || 0) + 1); } catch { } profile = { ...fresh(), dna: e.dna, name: e.name, traits: e.traits, gen: e.gen, from: e.from, world: newWorld() }; store(profile); begin(profile); campaign(); };
+  $('skin').hidden = !l.length; if (l.length) { $('mum').textContent = 'Mother: ' + who(mum); $('dad').textContent = 'Father: ' + who(mum < 0 ? -1 : dad); $('dad').disabled = mum < 0 || l.length < 2; $('mum').onclick = () => { mum = turn(mum, -9); if (dad === mum) dad = -1; pickN = 0; bred(); drawHatch(); }; $('dad').onclick = () => { dad = turn(dad, mum); pickN = 0; bred(); drawHatch(); }; }
+  $('snote').textContent = grown(c) ? `${c.name} retires to the hall when the egg hatches.` : '';
+  $('sgo').textContent = 'Hatch ' + e.name; $('sgo').onclick = () => { if (grown(c)) retire(c); try { localStorage.setItem(KEY + '-hatched', (+localStorage.getItem(KEY + '-hatched') || 0) + 1); } catch { } profile = { ...fresh(), dna: e.dna, name: e.name, traits: e.traits, gen: e.gen, from: e.from, world: newWorld() }; store(profile); begin(profile); campaign(); };
 }
 function showHall(i = parents().length - 1) {
   const l = parents(); at = (i + l.length) % l.length; const p = l[at]; go('hall'); view.show(p);
-  $('sname').textContent = p.name; $('sinfo').textContent = [gener(p.gen) + (p.champion ? L(', mästare', ', champion') : ''), L(`Nivå ${p.level}, ${p.kills} besegrade, ${p.realms} riken`, `Level ${p.level}, ${p.kills} defeated, ${p.realms} realms`), looks(p.dna)].join('. ');
-  $('shide').textContent = p.from?.length ? L('Barn till ', 'Child of ') + p.from.join(L(' och ', ' and ')) + '.' : ''; traitRows(p.traits); $('skin').hidden = true;
-  $('spick').replaceChildren(...[[-1, '‹', L('Förra', 'Previous')], [0, `${at + 1} / ${l.length}`], [1, '›', L('Nästa', 'Next')]].map(([d, t, a]) => { const q = el('button', d ? '' : 'on', t); if (a) q.setAttribute('aria-label', a); q.id = 'hall' + d; q.onclick = () => showHall(at + d); return q; }));
-  $('snote').textContent = p.champion ? L('Mästare lämnar en egenskap i arv till sina ungar.', 'Champions pass a trait on to their young.') : L('Klara Askberget med en drake så ärver ungarna en av dess egenskaper.', 'Conquer Ashmount with a dragon and its young inherit one of its traits.');
-  $('sgo').textContent = L('Kläck ägg efter ', 'Hatch an egg from ') + p.name; $('sgo').onclick = () => hatch(at);
+  $('sname').textContent = p.name; $('sinfo').textContent = [gener(p.gen) + (p.champion ? ', champion' : ''), `Level ${p.level}, ${p.kills} defeated, ${p.realms} realms`, looks(p.dna)].join('. ');
+  $('shide').textContent = p.from?.length ? 'Child of ' + p.from.join(' and ') + '.' : ''; traitRows(p.traits); $('skin').hidden = true;
+  $('spick').replaceChildren(...[[-1, '‹', 'Previous'], [0, `${at + 1} / ${l.length}`], [1, '›', 'Next']].map(([d, t, a]) => { const q = el('button', d ? '' : 'on', t); if (a) q.setAttribute('aria-label', a); q.id = 'hall' + d; q.onclick = () => showHall(at + d); return q; }));
+  $('snote').textContent = p.champion ? 'Champions pass a trait on to their young.' : 'Conquer Ashmount with a dragon and its young inherit one of its traits.';
+  $('sgo').textContent = 'Hatch an egg from ' + p.name; $('sgo').onclick = () => hatch(at);
 }
 $('sback').onclick = () => { view.show(null); go('title'); words(); }; $('hall').onclick = () => { wake(); showHall(); };
 // Dra för att vrida draken i startmenyn, vid kläckningen och i ättlingasalen
@@ -384,10 +384,10 @@ const setGfx = () => view.quality(gfx === 'auto' ? 'medium' : gfx, gfx === 'auto
 $('gfx').onclick = () => { gfx = { auto: 'low', low: 'medium', medium: 'high', high: 'auto' }[gfx]; try { localStorage.setItem(KEY + '-gfx', gfx); } catch { } setGfx(); words(); };
 $('fpsb').onclick = () => { fpsOn = !fpsOn; try { localStorage.setItem(KEY + '-fps', fpsOn ? '1' : '0'); } catch { } words(); };
 function words() {
-  $('gfx').textContent = L('Grafik: ', 'Graphics: ') + { auto: L('automatisk', 'automatic'), low: L('låg', 'low'), medium: L('medel', 'medium'), high: L('hög', 'high') }[gfx]; $('fpsb').textContent = fpsOn ? L('Bilder/s: visas', 'FPS: shown') : L('Bilder/s: dolt', 'FPS: hidden'); $('fps').hidden = !fpsOn;
+  $('gfx').textContent = 'Graphics: ' + { auto: 'automatic', low: 'low', medium: 'medium', high: 'high' }[gfx]; $('fpsb').textContent = fpsOn ? 'FPS: shown' : 'FPS: hidden'; $('fps').hidden = !fpsOn;
   audio.mute(mutedNow); audio.music(tunes);
-  $('mute').textContent = mutedNow ? L('Ljud: av', 'Sound: off') : L('Ljud: på', 'Sound: on'); $('tunes').textContent = tunes ? L('Musik: på', 'Music: on') : L('Musik: av', 'Music: off');
-  const has = !!load(); $('cont').hidden = !has; $('new').classList.toggle('second', has); $('hall').hidden = !parents().length; $('hall').textContent = L('Ättlingasalen', 'Hall of dragons'); $('new').replaceChildren(icon('egg'), L('Kläck en ny drake', 'Hatch a new dragon')); { const v = load() || {}, t = el('span'); t.append(el('b', '', L('Fortsätt', 'Continue')), el('small', '', [v.name, L('nivå ', 'level ') + (v.level || 1), CARD[v.path2 || v.path]?.[0]].filter(Boolean).join(', '))); $('cont').replaceChildren(icon('hearth'), t); } $('pause').setAttribute('aria-label', L('Pausa', 'Pause'));
+  $('mute').textContent = mutedNow ? 'Sound: off' : 'Sound: on'; $('tunes').textContent = tunes ? 'Music: on' : 'Music: off';
+  const has = !!load(); $('cont').hidden = !has; $('new').classList.toggle('second', has); $('hall').hidden = !parents().length; $('hall').textContent = 'Hall of dragons'; $('new').replaceChildren(icon('egg'), 'Hatch a new dragon'); { const v = load() || {}, t = el('span'); t.append(el('b', '', 'Continue'), el('small', '', [v.name, 'level ' + (v.level || 1), CARD[v.path2 || v.path]?.[0]].filter(Boolean).join(', '))); $('cont').replaceChildren(icon('hearth'), t); } $('pause').setAttribute('aria-label', 'Pause');
 }
 const FS = document.documentElement; $('full').hidden = !FS.requestFullscreen; $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : FS.requestFullscreen()).catch(() => { $('full').hidden = true; }); };
 document.addEventListener('visibilitychange', () => { audio.sleep(document.hidden); if (document.hidden && mode === 'play') { keep(); sheet(); go('pause'); } });
@@ -399,7 +399,7 @@ if (self === top && 'serviceWorker' in navigator && (location.protocol === 'http
 let prev = performance.now(), fn = 0, ft = 0;
 requestAnimationFrame(function loop(now) {
   requestAnimationFrame(loop); const raw = Math.max(0, now - prev) / 1000, real = Math.min(.1, raw), dt = Math.min(.05, real); prev = now; if (mode === 'load') return;
-  fn++; if ((ft += raw) > .5) { if (fpsOn) $('fps').textContent = `${Math.round(fn / ft)} ${L('b/s', 'fps')} · ${{ low: L('låg', 'low'), medium: L('medel', 'medium'), high: L('hög', 'high') }[view.level()]}`; fn = ft = 0; }
+  fn++; if ((ft += raw) > .5) { if (fpsOn) $('fps').textContent = `${Math.round(fn / ft)} ${'fps'} · ${{ low: 'low', medium: 'medium', high: 'high' }[view.level()]}`; fn = ft = 0; }
   if (mode === 'play') { readInput(); S.step(dt); events(); if (S.pending && mode === 'play') cards(); if ((saveT += dt) > 10) { saveT = 0; keep(); } }
   const D = S.dragon, still = ['level', 'pause', 'end', 'nest', 'map', 'chart'].includes(mode);
   const flap = view.frame(still && mode !== 'nest' && mode !== 'level' ? 0 : dt, S, mode === 'nest' || mode === 'level' ? mode : ['title', 'hatch', 'hall'].includes(mode), mode === 'play' ? real : 0); if (flap && mode === 'play') audio.play('flap');
