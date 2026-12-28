@@ -90,6 +90,13 @@ export function realm(S, A, save) {
   A.places(regs, spot);
   // lägren: varje flock hör hemma någonstans man kan se, och är borta för gott när lägret brinner
   { const cr = rng(S.seed * 31 + 5); let q = 0; for (const r of regs) { r.camps = []; const n = r.def.n2 || 3, a0 = cr() * 6.28; for (let k = 0; k < n; k++) { let p; for (let j = 0; j < 10 && !p; j++) { const a = a0 + (k + j * .23) / n * 6.28; p = spot(r.x + Math.cos(a) * 86, r.z + Math.sin(a) * 96, 12, cr); } if (!p) continue; const b = A.addB(r.def.side, 1, p.x, p.z, r.i), f = w?.cm?.[q++]; if (f !== undefined) { b.hp = f * b.maxHp; if (b.hp <= 0) b.dead = 60; } r.camps.push(b); r.packs.push({ x: p.x, z: p.z, site: b, camp: 1, mix: r.def.side === 'roost' ? ['harpy'] : r.def.packs[(k + 1) % r.def.packs.length], land: true }); } } }
+  // stora skattväktare bor för sig själva, så att de inte ser ut att höra till fortet eller uppdraget
+  for (const p of S.pois) if (p.guard && p.guard !== 'camp') {
+    const i = S.terrain.regionAt(p.x, p.z), foes = S.buildings.filter(b => b.side === 1 && b.kind !== 'house'), gap = (x, z) => Math.min(...foes.map(b => Math.hypot(b.x - x, b.z - z))); if (gap(p.x, p.z) >= 80) continue;
+    let best = null, top = -1e9;
+    for (let x = p.x - 204; x <= p.x + 204; x += 12) for (let z = p.z - 204; z <= p.z + 204; z += 12) { const h = H(x, z); if (h < 1.2 || h > 6 || Math.abs(x) > BIGX * .84 || Math.abs(z) > BIGZ * .86 || S.terrain.regionAt(x, z) !== i || S.terrain.laneDist(x, z) < 16 || plan.nests.some(n => Math.hypot(n.x - x, n.z - z) < 50) || S.pois.some(q => q !== p && Math.hypot(q.x - x, q.z - z) < 30) || S.buildings.some(b => Math.hypot(b.x - x, b.z - z) < 20)) continue; const g = Math.min(80, gap(x, z)) * 10 - Math.hypot(x - p.x, z - p.z); if (g > top) { top = g; best = { x, z, y: h }; } }
+    if (best) Object.assign(p, best);
+  }
   for (const p of S.pois) if (p.guard && !p.taken) regs[S.terrain.regionAt(p.x, p.z)].packs.push({ x: p.x + 5, z: p.z + 5, poi: p, land: true, mix: null });
 
   const scale = r => { r.lvl = level(r); for (const b of S.buildings) if (b.lane === r.i && b.side === 1 && b.kind !== 'house') { const f = b.hp / b.maxHp; b.maxHp = b.hp0 * A.grow(r.lvl) * A.hard; b.hp = f * b.maxHp; } };
