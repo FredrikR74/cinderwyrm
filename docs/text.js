@@ -1,7 +1,6 @@
-// Alla texter på svenska och engelska.
-let lang = 'sv'; try { lang = localStorage.getItem('cinderwyrm-lang') || (/^(sv|nb|nn|da)/i.test(navigator.language) ? 'sv' : 'en'); } catch { }
+// Alla texter.
+const lang = 'en'; // spelet visas bara på engelska
 export const getLang = () => lang;
-export const setLang = l => { lang = l; document.documentElement.lang = l; try { localStorage.setItem('cinderwyrm-lang', l); } catch { } };
 import { full } from './genes.js';
 export const L = (sv, en) => lang === 'sv' ? sv : en;
 const pick = o => new Proxy(o, { get: (t, k) => t[k] && t[k][lang === 'sv' ? 0 : 1] });
@@ -41,7 +40,7 @@ export const REALM = pick({
   isles: [['Skärvhavet', 'Sjöormen', 'Skeppen som skulle föra hem soldaterna kom aldrig fram. Något stort vänder sig i djupet.'], ['Shardsea', 'The Sea Serpent', 'The ships meant to carry the soldiers home never arrived. Something vast is turning in the deep.']],
   volcano: [['Askberget', 'Askkejsaren', 'Alla krig började här, med den första draken. Askkejsaren vaktar elden du föddes ur, och den lämnar inte ifrån sig den.'], ['Ashmount', 'The Ash Emperor', 'Every war began here, with the first dragon. The Ash Emperor guards the fire you were born from, and will not give it up.']],
 });
-export const twist = k => ({ green: '', snow: L('Kylan gör alla trupper långsammare.', 'The cold slows all troops.'), desert: L('Drakjägarna är på jakt oftare här.', 'Dragon hunters are on the prowl more often here.'), isles: L('Smala vägar med vatten överallt.', 'Narrow roads with water everywhere.'), volcano: L('Vulkanen regnar lava. Håll dig borta från de röda ringarna.', 'The volcano rains lava. Stay clear of the red rings.') })[k];
+export const twist = k => ({ green: L('Ett stort rike med sju landskap att befria innan huvudborgen faller. Räkna med flera spelstunder.', 'A vast realm: free its lands before the capital can fall. Expect several sittings.'), snow: L('Kylan gör alla trupper långsammare.', 'The cold slows all troops.'), desert: L('Drakjägarna är på jakt oftare här.', 'Dragon hunters are on the prowl more often here.'), isles: L('Smala vägar med vatten överallt.', 'Narrow roads with water everywhere.'), volcano: L('Vulkanen regnar lava. Håll dig borta från de röda ringarna.', 'The volcano rains lava. Stay clear of the red rings.') })[k];
 
 export const MODT = pick({
   night: [['Evig natt', 'Bågskyttar och torn ser dig på kortare håll.'], ['Endless night', 'Archers and towers spot you at shorter range.']],
@@ -91,3 +90,32 @@ const LOOKT = {
 };
 export const looks = q => { const d = full(q), i = lang === 'sv' ? 0 : 1, l = Object.keys(LOOKT).map(k => LOOKT[k][d[k][0]]?.[i]).filter(Boolean), t = l.length > 1 ? l.slice(0, -1).join(', ') + L(' och ', ' and ') + l.at(-1) : l[0]; return t[0].toUpperCase() + t.slice(1) + '.'; };
 export const hidden = (q, n = 2) => { const d = full(q), i = lang === 'sv' ? 0 : 1; return Object.keys(LOOKT).filter(k => d[k][0] !== d[k][1]).map(k => LOOKT[k][d[k][1]]?.[i]).filter(Boolean).slice(0, n).join(L(' och ', ' and ')); };
+
+// ---- det stora riket ----
+export const REGT = pick({
+  home: [['Hemmarken', 'Grönmark tillhör dig här'], ['The Homelands', 'Safe ground']],
+  plains: [['Gyllenslätten', 'Järnriddaren Bror', 'Bränn arméns förråd'], ['The Golden Plains', 'Bror the Iron Knight', 'Burn the army\'s supplies']],
+  forest: [['Mörkskogen', 'Spindelmodern', 'Bränn spindelbona'], ['The Darkwood', 'The Spider Mother', 'Burn the spider dens']],
+  coast: [['Vrakkusten', 'Stormskriket', 'Sänk flottan i viken'], ['The Wreck Coast', 'Stormshriek', 'Sink the fleet in the bay']],
+  marsh: [['Sorgträsket', 'Dimdrottningen', 'Fäll väktarna och krossa obeliskerna'], ['The Mourning Marsh', 'The Mist Queen', 'Slay the keepers and shatter the obelisks']],
+  mine: [['Gruvbergen', 'Bergmalaren', 'För vagnarna genom passet'], ['The Mine Hills', 'The Grinder', 'Bring the wagons through the pass']],
+  frost: [['Frostkammen', 'Rimgrimma', 'Tänd alla vårdkasar innan de slocknar'], ['The Frost Ridge', 'Rimegrim', 'Light every beacon before they die out']],
+  heath: [['Askheden', 'Askfursten', 'Vinn duellen mot draken Rödskäran'], ['The Ash Heath', 'The Ash Prince', 'Win the duel with the dragon Redscythe']],
+  capital: [['Huvudborgen', '', 'Riv tornen, bränn borgen och fäll härskaren'], ['The Capital', '', 'Raze the towers, burn the castle, slay the ruler']],
+});
+export const REGLORD = (k, i) => REGT[k][i];
+export const DUELN = () => L('Rödskäran', 'Redscythe');
+export const MUTT = pick({ swift: ['snabb', 'swift'], giant: ['jättelik', 'giant'], molten: ['glödande', 'molten'], leech: ['blodsugande', 'leeching'], armored: ['bepansrad', 'armoured'], split: ['delar sig', 'splitting'], storm: ['stormkallare', 'stormcaller'], frost: ['iskall', 'freezing'], volley: ['flerskytt', 'multishot'] });
+export const UNITT = pick({ soldier: ['Krigare', 'Warrior'], archer: ['Bågskytt', 'Archer'], ballista: ['Ballista', 'Ballista'], mage: ['Magiker', 'Mage'], spider: ['Jättespindel', 'Giant spider'], harpy: ['Harpya', 'Harpy'], golem: ['Stengolem', 'Stone golem'], wraith: ['Gast', 'Wraith'], troll: ['Bergatroll', 'Mountain troll'], wyvern: ['Vild vyvern', 'Wild wyvern'], hunter: ['Drakjägare', 'Dragon hunter'] });
+const FOE = [['Benknäckaren', 'Bonebreaker'], ['Gråtanden', 'Greytooth'], ['Skuggklon', 'Shadowclaw'], ['Askätaren', 'Asheater'], ['Den tomögde', 'Hollow-Eye'], ['Blodsången', 'Bloodsong'], ['Tornrivaren', 'Towerbane'], ['Kråkkungen', 'The Crow King'], ['Järnkäften', 'Ironmaw'], ['Nattvrålet', 'Nighthowl'], ['Likviskaren', 'Corpsewhisper'], ['Sotgastern', 'Sootfiend'], ['Klyvaren', 'The Cleaver'], ['Röda änkan', 'The Red Widow'], ['Domslutet', 'Doomfall'], ['Rostbroder', 'Rustbrother']];
+export const foeName = u => FOE[(u.nm || 0) % FOE.length][lang === 'sv' ? 0 : 1];
+
+// ---- föremålen ----
+export const RARITY = pick([['Vanlig', 'Common'], ['Magisk', 'Magic'], ['Sällsynt', 'Rare'], ['Legendarisk', 'Legendary']]);
+export const SLOTT = pick({ crown: ['Krona', 'Crown'], heart: ['Hjärta', 'Heart'], amulet: ['Amulett', 'Amulet'], wing: ['Vingar', 'Wings'], claw: ['Klor', 'Claws'], tail: ['Svans', 'Tail'] });
+const KIND = { crown: [['Hornring', 'Horn ring'], ['Hornkrona', 'Horn crown'], ['Härskarkrona', 'Sovereign crown']], heart: [['Glödsten', 'Ember stone'], ['Eldhjärta', 'Fire heart'], ['Solhjärta', 'Sun heart']], amulet: [['Benamulett', 'Bone amulet'], ['Runamulett', 'Rune amulet'], ['Stjärnamulett', 'Star amulet']], wing: [['Läderspännen', 'Leather straps'], ['Vingstål', 'Wing steel'], ['Stormvingar', 'Storm wings']], claw: [['Järnklor', 'Iron claws'], ['Stålklor', 'Steel claws'], ['Drakbanans klor', 'Dragonbane claws']], tail: [['Svansring', 'Tail ring'], ['Svanspansar', 'Tail armour'], ['Titansvans', 'Titan tail']] };
+const OF = { fire: ['glöd', 'embers'], hp: ['liv', 'life'], armor: ['järn', 'iron'], speed: ['vind', 'wind'], reach: ['horisonten', 'the horizon'], crit: ['vrede', 'wrath'], dive: ['falken', 'the falcon'], breath: ['långa lågor', 'long flames'], leech: ['blod', 'blood'], cool: ['iver', 'haste'], gold: ['girighet', 'greed'], xp: ['visdom', 'wisdom'], luck: ['lycka', 'fortune'] };
+const LEG = [['Askviskaren', 'Ashwhisper'], ['Natthjärtat', 'Nightheart'], ['Kungadråparen', 'Kingslayer'], ['Den sista gryningen', 'The Last Dawn'], ['Sorgebrand', 'Griefblaze'], ['Världsätaren', 'Worldeater'], ['Drottningens löfte', 'The Queen\'s Oath'], ['Tusen askor', 'Thousand Ashes'], ['Evig hunger', 'Endless Hunger'], ['Himlarnas fall', 'Skyfall']];
+export const itemName = it => { const i = lang === 'sv' ? 0 : 1; return it.r === 3 ? LEG[it.n % LEG.length][i] : KIND[it.s][it.l < 9 ? 0 : it.l < 20 ? 1 : 2][i] + (it.r ? (i ? ' of ' : ' av ') + OF[it.a[0][0]][i] : ''); };
+const dec = v => lang === 'sv' ? String(v).replace('.', ',') : String(v);
+export const affix = (k, v) => { v = dec(v); return ({ fire: L(`+${v} % eld`, `+${v}% fire`), hp: L(`+${v} hälsa`, `+${v} health`), armor: L(`${v} % mindre skada`, `${v}% less damage`), speed: L(`+${v} % fart`, `+${v}% speed`), reach: L(`+${v} % räckvidd`, `+${v}% reach`), crit: L(`+${v} % kritisk skada`, `+${v}% critical damage`), dive: L(`+${v} % dykskada`, `+${v}% dive damage`), breath: L(`+${v} % eldtid`, `+${v}% breath`), leech: L(`${v} % av skadan läker`, `${v}% of damage heals`), cool: L(`${v} % kortare väntan`, `${v}% shorter cooldowns`), gold: L(`+${v} % guld`, `+${v}% gold`), xp: L(`+${v} % erfarenhet`, `+${v}% experience`), luck: L(`+${v} % bättre byten`, `+${v}% better loot`) })[k]; };

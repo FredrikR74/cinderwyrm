@@ -5,7 +5,7 @@ for (let w = 1; w <= 14; w++) for (const node in REALMS) { const S = createSim({
   assert(S.lair && S.lair.y > .5, 'lägret i vattnet ' + node + w); assert(S.buildings.every(b => Number.isFinite(b.y))); assert(NESTS.every(n => S.buildings.every(b => Math.hypot(b.x - n.x, b.z - n.z) > 11)), 'hus i nästet'); for (const v of S.villages) assert(v.houses.every(h => h.y > .5));
   const again = createSim(JSON.parse(JSON.stringify(S.save()))); assert.equal(again.buildings.length, S.buildings.length); assert.deepEqual(again.pois.map(p => p.x), S.pois.map(p => p.x)); for (let i = 0; i < 20; i++) S.step(1 / 30); }
 console.log('världar', sig.size, 'av 70 olika. Minst byar', minV, 'minst platser', minP, seen); assert(Object.keys(seen).length === Object.keys(MODS).length && sig.size > 65);
-{ const a = createSim({ v: 3, node: 'green', done: [], level: 3 }); assert(!a.mods.length && a.villages[0].x === -56, 'gamla sparningar oförändrade'); }
+{ const a = createSim({ v: 3, node: 'snow', done: ['green'], level: 3 }); assert(!a.mods.length && a.villages[0].x === -56, 'gamla sparningar oförändrade'); }
 const base = { v: 3, node: 'green', done: [], level: 8, path: 'ember' }, mk = m => createSim({ ...base, ...m }), D0 = mk({}).dragon;
 for (const [r, f] of Object.entries({ titan: d => d.maxHp > D0.maxHp, glass: d => d.power > D0.power * 1.39 && d.maxHp < D0.maxHp, feather: d => d.vmax > D0.vmax && d.diveMax < D0.diveMax, clock: d => d.powMax < D0.powMax })) assert(f(mk({ relics: [r], worn: [r] }).dragon), r);
 { const S = mk({ relics: ['moon'], worn: ['moon'] }), D = S.dragon; D.hp = 1; S.shots.push({ kind: 'arrow', side: 1, x: D.x, y: D.y, z: D.z, vx: 0, vy: 0, vz: 0, dmg: 99, tgt: D, air: 1, life: 1 }); S.step(1 / 60); assert(!D.dead && D.hp > 40 && S.moon, 'moon'); }
