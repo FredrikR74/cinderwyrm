@@ -336,7 +336,7 @@ export function createSim(save) {
     }
   };
   const hurtDragon = (n, src) => {
-    if (src?.mut?.includes('leech')) src.hp = Math.min(src.maxHp, src.hp + src.maxHp * (src.rank > 1 ? .008 : .08)); if (src?.mut?.includes('frost')) D.slow = Math.max(D.slow, 1.4);
+    if (src?.mut?.includes('leech') && !(src.leechT > S.time)) src.leechT = S.time + (src.rank > 1 ? 4 : 0), src.hp = Math.min(src.maxHp, src.hp + src.maxHp * (src.rank > 1 ? .008 : .08)); if (src?.mut?.includes('frost')) D.slow = Math.max(D.slow, 1.4);
     if (D.dead || S.over) return;
     if (S.buff?.k === 'ward') n *= .4; n *= (has('greed') ? 1.15 : 1) * bite * D.guard * (D.dive > 0 ? .5 : 1); D.hp -= n; D.calm = 0; emit('ouch', { n }); if (has('thorn')) { const u = S.units.filter(u => foe(u) && u.hp > 0 && Math.hypot(u.x - D.x, u.z - D.z) < 28).sort((a, b) => Math.hypot(a.x - D.x, a.z - D.z) - Math.hypot(b.x - D.x, b.z - D.z))[0]; if (u) { hurt(u, n * 2.5, true); emit('strike', { x: u.x, y: u.y, z: u.z, soft: 1 }); } }
     if (D.hp <= 0 && has('moon') && !S.moon) { S.moon = true; D.hp = D.maxHp * .5; S.buff = { k: 'ward', t: 6 }; D.hook = null; D.net = 0; emit('reborn', {}); return; }
@@ -569,7 +569,7 @@ export function createSim(save) {
 
   // ---- trupperna ----
   // ---- drakjägare: jaktlag som spårar draken, och ibland tjuvar som tar en säck guld och flyr ----
-  const early = node === 'desert', minLvl = early ? 3 : 4; let huntT = early ? 60 : 110, raidT = early ? 170 : 280, chiefN = R() * 6 | 0;
+  const early = node === 'desert', minLvl = early ? 3 : 4; let called = false, huntT = early ? 60 : 110, raidT = early ? 170 : 280, chiefN = R() * 6 | 0;
   const hunterStep = (u, dt, T, dx, dz, dd, go, speed) => {
     const nd = Math.hypot(u.x - NEST.x, u.z - NEST.z); if (u.swing > 0) u.swing -= dt;
     if (u.role === 'raid') {
@@ -591,14 +591,14 @@ export function createSim(save) {
   };
   const huntStep = dt => {
     if (D.level < (big ? 6 : minLvl) || lair.hp <= 0 || S.rival || S.big?.regs[S.big.here].state === 2) return; const active = S.units.some(u => u.type === 'hunter');
-    if (!active && !D.dead && !D.landed && !(big && S.big.free() < 2) && (huntT -= mod('goldrush') ? dt * 2 : dt) < 0) {
+    if (!active && !D.dead && !D.landed && !(big && !called && S.big.free() < 2) && (huntT -= mod('goldrush') ? dt * 2 : dt) < 0) {
       huntT = (early ? 110 : big ? 300 : 190) + R() * 50; const a = Math.atan2(lair.x - D.x, lair.z - D.z), d = Math.min(70, Math.hypot(lair.x - D.x, lair.z - D.z)), x = clamp(D.x + Math.sin(a) * d, -HALF_X + 5, HALF_X - 5), z = clamp(D.z + Math.cos(a) * d, -HALF_Z + 5, HALF_Z - 5);
       const n = 1 + Math.min(3, D.level / 5 | 0); for (let i = 0; i < n; i++) enemy('hunter', 1, 1, x + i * 3 - n, z + 3, { role: 'hunt', t: 70, ox: i % 2 ? 1 : -1 });
       const c = enemy('hunter', 1, 1, x, z, { role: 'hunt', t: 70, chief: chiefN++ % 6 }); c.hp = c.maxHp *= 6; emit('hunters', { chief: c.chief });
     }
     if (!active && D.hoard >= 150 && (raidT -= mod('goldrush') ? dt * 2 : dt) < 0) { raidT = (early ? 200 : 330) + R() * 90; const n = 2 + (D.level > 9); for (let i = 0; i < n; i++) enemy('hunter', 1, 1, NEST.x - 70 + i * 3, NEST.z - 60, { role: 'raid', of: n }); emit('raid', {}); }
   };
-  S.callHunt = () => { huntT = 0; }; S.callRaid = () => { raidT = 0; };
+  S.callHunt = () => { huntT = 0; called = true; }; S.callRaid = () => { raidT = 0; };
 
   // den som går till fots rundar bergen i stället för att klättra över dem
   const skirt = u => { for (const p of terrain.peaks) { const m = p.r * .72, dx = u.x - p.x, dz = u.z - p.z; if (Math.abs(dx) > m || Math.abs(dz) > m) continue; const l = Math.hypot(dx, dz) || .1, k = m - l; if (k <= 0) continue; const s = Math.sin(u.yaw) * dz - Math.cos(u.yaw) * dx > 0 ? 1 : -1, q = Math.min(k, .3); u.x += (dx + dz * s) / l * q; u.z += (dz - dx * s) / l * q; } };

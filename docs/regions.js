@@ -66,7 +66,7 @@ export function realm(S, A, save) {
   const { D, R, H, emit, enemy, foe, both } = A, plan = S.terrain.plan, ally = both ? 2 : 0, w = save?.w, FW = 25, FH = 32;
   const regs = plan.regs.map((r, i) => ({ i, k: r.k, x: r.x, z: r.z, base: r.lvl + A.loop * 12, lvl: r.lvl, def: REG[i], state: w?.st?.[i] ?? (i ? 0 : 3), guard: w?.g?.[i] || 0, packs: [], sites: [], prog: 0, lord: null, lost: w?.lo?.[i] || 0 }));
   // state: 0 uppgiften återstår, 1 fästningen är öppen, 2 herren är framme, 3 fritt
-  const W = S.big = { regs, target: w?.tg ?? 1, attack: null, attT: w?.at ?? 190, attN: w?.an || 0, fog: new Uint8Array(FW * FH), fogN: 0, FW, FH, here: 0, plan, skirT: 12, siege: 0 };
+  const W = S.big = { regs, target: w?.tg ?? 1, attack: null, attT: w?.at ?? 190, fog: new Uint8Array(FW * FH), fogN: 0, FW, FH, here: 0, plan, skirT: 12, siege: 0 };
   if (w?.f) for (let i = 0; i < FW * FH; i++) W.fog[i] = +w.f[i] || 0;
   const free = () => regs.filter(r => r.i && r.i < CAP && r.state === 3).length; W.free = free; W.open = () => free() >= NEED;
   const near = (o, d) => Math.hypot(o.x - D.x, o.z - D.z) < d, level = r => Math.max(r.base, r.state === 3 ? D.level - 2 : D.level - 1);
@@ -97,7 +97,7 @@ export function realm(S, A, save) {
   const spawn = (r, p) => {
     p.on = 1; let us;
     if (p.poi) { if (p.poi.taken) return; const g = p.poi.guard; if (g === 'camp') us = party(r, p.x, p.z, r.def.packs[0], 6); else us = [enemy(g, 3, r.i, p.x, p.z, { lvl: r.lvl + 1, hold: 1, boss: 1, alt: 9, home: { x: p.x, z: p.z }, sleep: p.poi.sleep ? 1 : 0 })]; if (us[0]) { A.mutate(us[0], g === 'camp' ? 1 : 2, r.lvl); if (p.poi.sleep) us[0].hp = us[0].maxHp *= 1.8; } }
-    else { us = party(r, p.x, p.z, p.mix, 5 + (R() * 3 | 0) + (r.lvl > 9 ? 2 : 0), p.land ? {} : { afloat: 1 }); if (!p.land) us = us.filter(u => u.type === 'harpy' || (u.gone = 1, u.hp = 0)); const v = R(); if (us.length) { if (v < .16 || p.site && v < .4) A.mutate(us[0], 2, r.lvl); else if (v < .5) for (const u of us.slice(0, 1 + (R() * 2 | 0))) A.mutate(u, 1, r.lvl); } }
+    else { us = party(r, p.x, p.z, p.mix, 5 + (R() * 3 | 0) + (r.lvl > 9 ? 2 : 0), p.land ? {} : { afloat: 1 }); if (!p.land) us = us.filter(u => u.type === 'harpy' || (u.gone = 1, u.hp = 0)); const v = R(); if (us.length) { if (r.i && p.site && v < .35) A.mutate(us[0], 2, r.lvl); else if (v < .5) for (const u of us.slice(0, 1 + (R() * 2 | 0))) A.mutate(u, 1, r.lvl); } }
     p.us = us;
   };
   const packStep = () => { for (const r of regs) { if (Math.abs(r.x - D.x) > 420 || Math.abs(r.z - D.z) > 470) { for (const p of r.packs) if (p.on) { for (const u of p.us || []) u.gone = 1; p.on = 0; } continue; }
@@ -115,7 +115,7 @@ export function realm(S, A, save) {
     if (r.sites.includes(b)) { if (r.def.task === 'beacons') { b.lit = 90; emit('beacon', { n: r.sites.filter(q => q.hp <= 0).length, of: r.sites.length }); } else emit('site', { reg: r.i, n: left(r) }); A.prize(.08); if (r.state === 0 && !left(r)) opened(r); else if (r.state === 0 && r.def.task === 'burn') { r.fort.hp *= .9; } }
     if (b.kind === 'fort') { if (r.lost) return liberate(r); r.state = 2; lord(r); }
   };
-  const lord = r => { const t = r.def.lord, big = { soldier: 3.4, spider: 3.6, wraith: 3.2, golem: 2.3, troll: 1.25, wyvern: 1.3 }[t], u = enemy(t, 3, r.i, r.x, r.z + 14, { lvl: r.lvl + 2, hold: 1, boss: 1, lord: r.i, home: { x: r.x, z: r.z + 14 }, alt: 10 }); A.mutate(u, 3, r.lvl); u.size = big; u.hp = u.maxHp = (1000 + r.i * 130) * A.grow(r.lvl + 1) * A.hard; if (w?.lh?.[r.i]) { u.hp *= w.lh[r.i]; w.lh[r.i] = 0; } u.k *= 1.25; r.lord = u; emit('lord', { reg: r.i, x: u.x, y: H(u.x, u.z), z: u.z }); };
+  const lord = r => { const t = r.def.lord, big = { soldier: 3.4, spider: 3.6, wraith: 3.2, golem: 2.3, troll: 1.25, wyvern: 1.3 }[t], u = enemy(t, 3, r.i, r.x, r.z + 14, { lvl: r.lvl + 2, hold: 1, boss: 1, lord: r.i, home: { x: r.x, z: r.z + 14 }, alt: 10 }); A.mutate(u, 3, Math.min(17, r.lvl)); u.size = big; u.hp = u.maxHp = (900 + r.i * 90) * A.grow(r.lvl + 1) * A.hard; if (w?.lh?.[r.i]) { u.hp *= w.lh[r.i]; w.lh[r.i] = 0; } u.k *= 1.25; r.lord = u; emit('lord', { reg: r.i, x: u.x, y: H(u.x, u.z), z: u.z }); };
   const liberate = r => {
     const first = !r.lost; r.state = 3; r.lost = 0; r.lord = null; for (const b of S.buildings) if (b.lane === r.i && (b.kind === 'fort' || b.kind === 'tower')) { b.side = ally; b.hp = b.maxHp = b.hp0 * A.grow(r.lvl) * 1.5; }
     for (const v of S.villages) if (v.reg === r.i) { v.side = 2; for (const h of v.houses) { h.side = 2; if (h.hp <= 0) h.dead = 82; } } S.nests[r.i] = 1; for (const u of S.units) if (u.lane === r.i && u.side === 1 && near(u, 200)) u.fear = 9; for (const p of r.packs) if (p.mix?.[0] === 'soldier') p.t = 1e9;
@@ -148,15 +148,16 @@ export function realm(S, A, save) {
     if (r.guard > 0) { r.guard--; emit('held', { reg: r.i, guard: 1 }); return; }
     if (!r.i) { const c = S.castle[0]; c.hp -= c.maxHp * .34; emit('stomp', { x: c.x, y: c.y, z: c.z }); if (c.hp <= 0) { c.hp = 0; c.dead = 0; emit('collapse', c); S.over = 'lose'; emit('over', {}); } else emit('homeHit', { f: c.hp / c.maxHp }); return; }
     r.state = 1; r.lost = 1; S.nests[r.i] = 0; for (const b of S.buildings) if (b.lane === r.i && (b.kind === 'fort' || b.kind === 'tower')) { b.side = 1; b.hp = b.maxHp = b.hp0 * A.grow(r.lvl) * A.hard * .7; } for (const v of S.villages) if (v.reg === r.i) { v.side = 1; for (const h of v.houses) h.side = 1; } emit('lost', { reg: r.i }); };
+  // hemborgen hotas bara när fienden har tagit tillbaka ett landskap intill den
+  const breach = W.breach = () => !both && plan.roads.some(e => (e.a === 0 || e.b === 0) && regs[e.a || e.b].lost && regs[e.a || e.b].state !== 3);
   const attackStep = dt => {
     const a = W.attack;
-    if (!a) { if (free() < 1 || S.rival || regs[W.here].state === 2 || W.escort || D.level < 4 || (W.attT -= dt) > 0) return; const all = regs.filter(r => r.state === 3 && (r.i || (!both)) && plan.roads.some(e => (e.a === r.i && regs[e.b].state !== 3) || (e.b === r.i && regs[e.a].state !== 3))); if (!all.length) { W.attT = 60; return; }
-      W.attN = (W.attN || 0) + 1; const r = !both && W.attN % 2 ? regs[0] : all[R() * all.length | 0], e = plan.roads.filter(e => (e.a === r.i && regs[e.b].state !== 3) || (e.b === r.i && regs[e.a].state !== 3)), q = e[R() * e.length | 0]; W.attack = { reg: r.i, from: q.a === r.i ? q.b : q.a, road: q, t: 120, on: 0, away: 0 }; emit('attack', { reg: r.i }); return; }
+    if (!a) { if (free() < 1 || S.rival || regs[W.here].state === 2 || W.escort || D.level < 4 || (W.attT -= dt) > 0) return; const all = regs.filter(r => r.state === 3 && (r.i || breach()) && plan.roads.some(e => (e.a === r.i && regs[e.b].state !== 3) || (e.b === r.i && regs[e.a].state !== 3))); if (!all.length) { W.attT = 60; return; }
+      const r = all[R() * all.length | 0], e = plan.roads.filter(e => (e.a === r.i && regs[e.b].state !== 3) || (e.b === r.i && regs[e.a].state !== 3)), q = e[R() * e.length | 0]; W.attack = { reg: r.i, from: q.a === r.i ? q.b : q.a, road: q, t: 120, on: 0, away: 0 }; emit('attack', { reg: r.i }); return; }
     const r = regs[a.reg], pts = a.road.a === r.i ? [...a.road.pts].reverse() : a.road.pts, here = near(r, 150);
     if (!a.on) { a.t -= dt; const k = clamp(Math.floor((1 - a.t / 120) * 17), 0, 17); a.x = pts[k].x; a.z = pts[k].z; if (a.t <= 0 && !here) return lose(a);
       if (here && a.t < 100 || a.t <= 0) { a.on = 1; r.lvl = level(r); const from = pts.length - 9, p = pts[from], go = pts.slice(from); for (let s = 0; s < 3; s++) { const q = pts[Math.max(0, from - s * 2)]; for (const u of party(r, q.x, q.z, ['soldier', 'soldier', 'archer', 'soldier', s ? 'mage' : 'ballista', 'archer'], 5 + Math.min(3, r.lvl / 7 | 0), { hold: 0, army: 1, route: go, leg: 0 }, 1)) if (R() < .12) A.mutate(u, 1, r.lvl); } const c = enemy('soldier', 1, r.i, p.x, p.z, { lvl: r.lvl + 1, army: 1, captain: 1, route: go, leg: 0 }); A.mutate(c, 2, r.lvl); a.cap = c; for (let i = 0; i < 6 + r.guard * 3; i++) { const u = enemy(i % 3 ? 'soldier' : 'archer', ally, r.i, r.x + (R() - .5) * 16, r.z + (R() - .5) * 16, { lvl: r.lvl, hold: 1, home: { x: r.x, z: r.z }, fade: 160 }); if (u && both) u.side = 2; } emit('battle', { reg: r.i }); } return; }
     a.x = a.cap.x; a.z = a.cap.z; a.away = here || near(a.cap, 120) ? 0 : a.away + dt; if (a.away > 40) lose(a); else if (!S.units.some(u => u.army && u.hp > 0)) held(true);
-    if (!r.i) { const c = S.castle[0], n = S.units.filter(u => u.army && u.hp > 0 && Math.hypot(u.x - c.x, u.z - c.z) < 24).length; a.siege = n; if (n) { c.hp -= c.maxHp * .0018 * Math.min(8, n) * dt; if (c.hp <= 0) { c.hp = 0; c.dead = 0; emit('collapse', c); S.over = 'lose'; emit('over', {}); } } }
     if (a.cap.hp > 0 && Math.hypot(a.cap.x - r.x, a.cap.z - r.z) < 17 && r.i) { const f = S.buildings.find(b => b.kind === 'fort' && b.lane === r.i); f.hp -= f.maxHp * .02 * dt; if (f.hp < f.maxHp * .05) lose(a); }
   };
   // småstrider på vägarna mellan fri och ockuperad mark, bara där draken ser dem
@@ -173,7 +174,7 @@ export function realm(S, A, save) {
     const r = regs[h]; if (r.i && (r.state < 3)) taskStep(r, dt); if (h !== 5 && regs[5].state === 0 && (W.escort || near(PASS[0], 60))) taskStep(regs[5], dt); if (h === 7 || !regs[7].drake) ; else if (regs[7].state === 0) taskStep(regs[7], dt); shipStep(dt); attackStep(dt); skirmish(dt); patrol(dt);
     for (const u of S.units) if (u.fade && (u.fade -= dt) <= 0 && !near(u, 60)) u.gone = 1;
     // små garnisoner lagar försvaret
-    for (const b of S.buildings) if (b.side === ally && b.hp > 0 && b.hp < b.maxHp && !W.attack && !(b.kind === 'castle' && b.hp > b.maxHp * .6)) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * .01 * dt);
+    for (const b of S.buildings) if (b.side === ally && b.hp > 0 && b.hp < b.maxHp && b.kind !== 'castle' && !W.attack) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * .01 * dt);
   };
   W.known = (x, z) => W.fog[clamp((z + BIGZ) / 40 | 0, 0, FH - 1) * FW + clamp((x + BIGX) / 40 | 0, 0, FW - 1)] > 0;
   W.garrison = () => { for (const r of regs) if (r.state === 3) r.guard++; };
@@ -194,7 +195,7 @@ export function realm(S, A, save) {
     const lead = W.escort && t === 'escort' ? Math.max(0, ...W.escort.us.filter(u => u.hp > 0).map(u => u.leg)) / PASS.length : 0, n = r.sites.length - left(r);
     const one = r.state > 0 ? { k: 'task', f: 1, n: r.sites.length, of: r.sites.length } : t === 'escort' ? { k: 'task', f: lead } : t === 'duel' ? { k: 'task', f: r.drake?.hp > 0 && !r.drake.gone ? f(r.drake) : 0 } : { k: 'task', f: n / r.sites.length, n, of: r.sites.length };
     if (r.lost && r.state < 3) return [{ k: 'fort', f: f(r.fort), done: false }]; return [{ ...one, done: r.state > 0 }, { k: 'fort', f: r.state > 1 ? 1 : f(r.fort), done: r.state > 1 }, { k: 'lord', f: r.state === 3 ? 1 : r.lord ? f(r.lord) : 0, done: r.state === 3 }]; };
-  W.save = () => ({ st: regs.map(r => r.state), lo: regs.map(r => r.lost), g: regs.map(r => r.guard), lh: regs.map(r => r.state === 2 && r.lord?.hp > 0 ? +Math.max(.01, r.lord.hp / r.lord.maxHp).toFixed(2) : 0), tg: W.target, cm: regs.flatMap(r => r.camps.map(b => +(b.hp / b.maxHp).toFixed(3))), at: Math.round(W.attT), an: W.attN, f: Array.from(W.fog).join(''), b: S.buildings.map(b => Math.round(clamp(b.hp / b.maxHp, 0, 1) * 1000) + b.side * 10000) });
+  W.save = () => ({ st: regs.map(r => r.state), lo: regs.map(r => r.lost), g: regs.map(r => r.guard), lh: regs.map(r => r.state === 2 && r.lord?.hp > 0 ? +Math.max(.01, r.lord.hp / r.lord.maxHp).toFixed(2) : 0), tg: W.target, cm: regs.flatMap(r => r.camps.map(b => +(b.hp / b.maxHp).toFixed(3))), at: Math.round(W.attT), f: Array.from(W.fog).join(''), b: S.buildings.map(b => Math.round(clamp(b.hp / b.maxHp, 0, 1) * 1000) + b.side * 10000) });
   for (const r of regs) { r.lvl = level(r); if (r.i && r.state !== 3) scale(r); }
   return W;
 }
