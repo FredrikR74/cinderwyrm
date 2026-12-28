@@ -103,7 +103,7 @@ export function realm(S, A, save) {
   const party = (r, x, z, mix, n, more, side) => { const out = []; for (let i = 0; i < n; i++) { const t = mix[i % mix.length], wildOne = t === 'spider' || t === 'harpy' || t === 'golem' || t === 'wraith'; let X = x + (R() - .5) * 13, Z = z + (R() - .5) * 13; if (t !== 'harpy') for (let q = 0; q < 8 && H(X, Z) < .5; q++) { X += (r.x - X) * .1; Z += (r.z - Z) * .1; } out.push(enemy(t, side ?? (wildOne ? 3 : 1), r.i, X, Z, { lvl: r.lvl, hold: 1, home: { x: X, z: Z }, ...more })); } return out.filter(Boolean); };
   const spawn = (r, p) => {
     p.on = 1; let us;
-    if (p.poi) { if (p.poi.taken) return; const g = p.poi.guard; if (g === 'camp') us = party(r, p.x, p.z, r.def.packs[0], 6); else us = [enemy(g, 3, r.i, p.x, p.z, { lvl: r.lvl + 1, hold: 1, boss: 1, alt: 9, home: { x: p.x, z: p.z }, sleep: p.poi.sleep ? 1 : 0 })]; if (us[0]) { A.mutate(us[0], g === 'camp' ? 1 : 2, r.lvl); if (p.poi.sleep) us[0].hp = us[0].maxHp *= 1.8; if (g !== 'camp') { us[0].treasure = 1; if (g === 'wyvern') us[0].size = Math.min(us[0].size, 1.05); } } }
+    if (p.poi) { if (p.poi.taken) return; const g = p.poi.guard; if (g === 'camp') us = party(r, p.x, p.z, r.def.packs[0], 6); else us = [enemy(g, 3, r.i, p.x, p.z, { lvl: r.lvl + 1, hold: 1, boss: 1, alt: 9, home: { x: p.x, z: p.z }, sleep: p.poi.sleep ? 1 : 0 })]; if (us[0]) { A.mutate(us[0], g === 'camp' ? 1 : 2, g === 'camp' ? r.lvl : Math.min(7, r.lvl)); if (g !== 'camp') { us[0].treasure = 1; us[0].hp = us[0].maxHp = (p.poi.sleep ? 560 : 430) * A.grow(r.lvl) * A.hard; us[0].k *= .75; if (g === 'wyvern') us[0].size = Math.min(us[0].size, 1.05); } } }
     else { us = party(r, p.x, p.z, p.mix, 5 + (R() * 3 | 0) + (r.lvl > 9 ? 2 : 0), p.land ? {} : { afloat: 1 }); if (!p.land) us = us.filter(u => u.type === 'harpy' || (u.gone = 1, u.hp = 0)); const v = R(); if (us.length) { if (r.i && p.site && v < .35) A.mutate(us[0], 2, r.lvl); else if (v < .5) for (const u of us.slice(0, 1 + (R() * 2 | 0))) A.mutate(u, 1, r.lvl); } }
     p.us = us;
   };
@@ -129,6 +129,7 @@ export function realm(S, A, save) {
     if (first) { const [k, v] = r.def.boon; S.boons[r.k] = Math.max(1, (S.boons[r.k] || 0) + (A.loop && S.boons[r.k] <= A.loop ? 1 : S.boons[r.k] ? 0 : 1)); A.restat(); A.prize(.55); D.hoard += 60 + r.lvl * 14; emit('boon', { k, v }); }
     W.attT = Math.max(W.attT, 150); emit('freed', { reg: r.i, x: r.x, z: r.z, first }); if (W.target === r.i) W.target = next().i;
   };
+  W.summon = i => lord(regs[i]);
   W.killed = u => { if (u.lord !== undefined) { const r = regs[u.lord]; for (let i = 0; i < 3; i++) A.drop(u.x + (i - 1) * 3, u.z, i ? Math.max(2, rollRarity(R, 3, D.gearSum.luck)) : 2, r.lvl + 2); A.dropGold(u.x, u.z, 16); liberate(r); } if (u.duel) { A.drop(u.x, u.z, 2, regs[7].lvl + 1); opened(regs[7]); } if (u.captain && W.attack) held(true); };
   // nästa landskap på tur: det lättaste som gränsar till fri mark
   const borders = r => plan.roads.some(e => (e.a === r.i && regs[e.b].state === 3) || (e.b === r.i && regs[e.a].state === 3));

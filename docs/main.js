@@ -46,7 +46,7 @@ function readInput() {
 
 // ---- mål och tips ----
 let learned = {}; try { learned = JSON.parse(localStorage.getItem(KEY + '-tips')) || {}; } catch { }
-const learn = k => { if (!learned[k]) { learned[k] = 1; try { localStorage.setItem(KEY + '-tips', JSON.stringify(learned)); } catch { } } };
+let reds = 0; const learn = k => { if (!learned[k]) { learned[k] = 1; try { localStorage.setItem(KEY + '-tips', JSON.stringify(learned)); } catch { } } };
 let note = '', noteT = 0; const say = (s, t = 3.5) => { note = s; noteT = t; };
 const names = () => S.flip ? ['the Shadow Realm', 'Nordvall'] : ['Nordvall', 'the Shadow Realm'];
 const SIDEQ = { caravan: 'Keep the caravan alive', gold: 'Stop the gold wagon', egg: 'Steal the dragon egg', bounty: 'Bounty' };
@@ -215,7 +215,8 @@ function hud(dt) {
   if ((trackT -= dt) < 0 || !aim) { trackT = .25; aim = track(); } const [g, ha0] = hint(), at = ha0 || (raid()?.right && S.big.attack.t < 45 ? S.big.regs[S.big.attack.reg] : S.big?.attack?.on ? S.big.attack : aim.at), msg = noteT > 0 ? note : g; noteT -= dt; S.mark = aim.at; hide('goal', !msg); text('goal', msg);
   hide('gearb', !D.bag.length && !Object.keys(D.gear).length); { const n = D.bag.filter(S.better).length; hide('gearn', !n); text('gearn', n); } toasts(dt);
   const w0 = wild(), f = S.rival || w0 || (S.focus?.hp > 0 && S.focus.kind !== 'house' && Math.hypot(S.focus.x - D.x, S.focus.z - D.z) < 40 ? S.focus : null); hide('foe', !f);
-  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ' · Lv ' + f.lvl : '') : f.kind === 'lair' ? 'Hunters\' Camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle is shielded')); width('foehp', f.hp / f.maxHp); { const l = [f.treasure ? 'Optional: guards a treasure chest' : f.lord !== undefined || f.duel || f === S.rival ? 'Quest target' : '', (f.mut || []).map(m => MUTT[m]).join(', ')].filter(Boolean); hide('foemut', !l.length); if (l.length) text('foemut', l.join(' · ')); set('foeopt', !!f.treasure, (e, v) => $('foe').classList.toggle('opt', v)); } set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
+  { const w = f?.wind > 0 ? f.red ? 'red' : 'gold' : f?.daze > 0 ? 'daze' : '', can = w === 'gold' && D.diveCd <= 0 && Math.hypot(f.x - D.x, f.z - D.z) < D.vmax * 1.7; set('foetell', w, (e, v) => $('foe').dataset.w = v); set('divetell', can, (e, v) => $('dive').classList.toggle('now', v)); }
+  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ' · Lv ' + f.lvl : '') : f.kind === 'lair' ? 'Hunters\' Camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle is shielded')); width('foehp', f.hp / f.maxHp); { const l = f.wind > 0 ? [f.red ? 'Get clear!' : 'Dive now!'] : f.daze > 0 ? ['Staggered: double damage'] : [f.treasure ? 'Optional: guards a treasure chest' : f.lord !== undefined || f.duel || f === S.rival ? 'Quest target' : '', (f.mut || []).map(m => MUTT[m]).join(', ')].filter(Boolean); hide('foemut', !l.length); if (l.length) text('foemut', l.join(' · ')); set('foeopt', !!f.treasure, (e, v) => $('foe').classList.toggle('opt', v)); } set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
   let show = false; if (at) { const p = view.project(at.x, S.terrain.height(at.x, at.z) + 2, at.z), w = innerWidth, h = innerHeight; if (p.back || p.x < 0 || p.x > w || p.y < 0 || p.y > h) { let dx = at.x - D.x, dy = at.z - D.z; const k = Math.min((w / 2 - 34) / Math.max(1e-3, Math.abs(dx)), (h / 2 - 96) / Math.max(1e-3, Math.abs(dy))); show = true; $('arrow').style.transform = `translate(${w / 2 + dx * k}px,${h / 2 + dy * k}px) rotate(${Math.atan2(dx, -dy)}rad)`; } } hide('arrow', !show); hunt();
   if ((mapT -= dt) < 0) { mapT = .1; drawMap(); }
 }
@@ -304,7 +305,9 @@ function cards() {
 const keep = () => { if (!S.over) store(S.save()); };
 function events() {
   for (const e of S.ev) {
-    view.event(e); audio.play(e.t);
+    view.event(e); audio.play(e.t, e, S.dragon);
+    if (e.t === 'windup' && !learned[e.red ? 'red' : 'gold']) say(e.red ? 'Red ring: you can\'t stop this one. Get clear!' : 'Gold ring: dive into it now to stagger it!', 3);
+    if (e.t === 'stagger') { learn('gold'); say('Staggered! It takes double damage.', 2); } if (e.t === 'windup' && e.red) reds++ > 1 && learn('red');
     if (e.t === 'fire') learn('fire'); if (e.t === 'bite') learn('dive'); if (e.t === 'grab') learn('grab'); if (e.t === 'power') learn('power');
     if (S.big || e.t === 'item' || e.t === 'melt') bigEvents(e);
     if (e.t === 'rival') say(bossName() + ' is here!', 5); if (e.t === 'rivalDead' && !S.big) { say(bossName() + ' is dead. The castle is defenseless!', 5); keep(); }
@@ -457,7 +460,7 @@ requestAnimationFrame(function loop(now) {
   if (mode === 'play') { readInput(); S.step(dt); events(); if (S.pending && mode === 'play') cards(); if ((saveT += dt) > 10) { saveT = 0; keep(); } }
   const D = S.dragon, still = ['level', 'pause', 'end', 'nest', 'map', 'chart', 'brief'].includes(mode);
   const flap = view.frame(still && mode !== 'nest' && mode !== 'level' ? 0 : dt, S, mode === 'nest' || mode === 'level' ? mode : ['title', 'hatch', 'hall'].includes(mode), mode === 'play' ? real : 0); if (flap && mode === 'play') audio.play('flap');
-  audio.loops(mode === 'play' && (D.firing || S.rival?.firing), mode === 'play' ? D.speed : 0, D.element);
+  audio.loops(mode === 'play' && (D.firing || S.rival?.firing), mode === 'play' ? D.speed : 0, D.element, D.firing && D.dps > 3 ? D.dps / Math.max(1, D.power) : 0);
   audio.score(mode === 'play' ? S.rival ? 1 : clamp((D.calm < 4 ? .5 : 0) + (D.firing ? .4 : 0) + .15, 0, .9) : .05);
   if (!['title', 'map', 'hatch', 'hall'].includes(mode)) hud(dt);
 });

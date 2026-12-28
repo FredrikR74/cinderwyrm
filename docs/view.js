@@ -39,7 +39,7 @@ export function createView(canvas) {
   const resize = () => { W = innerWidth; HH = innerHeight; renderer.setPixelRatio(pr); renderer.setSize(W, HH, false); camera.aspect = W / HH; camera.updateProjectionMatrix(); };
   const quality = (l, a) => { level = l; auto = !!a; q = QUALITY[l]; pr = Math.min(devicePixelRatio || 1, q.pr); resize(); applyQ(); };
 
-  let scene, world, S, B, R = Math.random, dragon, rival, boss, brood = [], wyv = [], trolls = [], bs, wards = [], dropM, beamM, units, shots, goldM, rocksM, bombM, rings, eggM, held, nests, hoard, pois, shield, net, rope, sun, lamp, deb, tm = 0, shake = 0, flash = 0, look = V(0, 0, 0), first = true;
+  let scene, world, S, B, R = Math.random, dragon, rival, boss, brood = [], wyv = [], trolls = [], bs, wards = [], dropM, beamM, units, shots, goldM, rocksM, bombM, tells, rings, eggM, held, nests, hoard, pois, shield, net, rope, sun, lamp, deb, tm = 0, shake = 0, flash = 0, look = V(0, 0, 0), first = true;
   const PN = 1500, part = Array.from({ length: PN }, () => ({ life: 0 })), debris = Array.from({ length: 130 }, () => ({ life: 0 })); let pi = 0, di = 0, pts, glow, gH = () => 0;
   const puff = (ramp, x, y, z, vx, vy, vz, life, size, g = 0) => { pi = (pi + 1) % q.parts; const p = part[pi]; p.ramp = RAMP[ramp]; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.life = p.max = life; p.size = size * p.ramp.s; p.g = g; p.r = R() * 6; p.w = (R() - .5) * 3; };
   const burst = (ramp, x, y, z, n, v, life, size, g = 0) => { for (let i = 0; i < n; i++) { const a = R() * 6.28, u = R(), k = v * (.4 + R() * .6); puff(ramp, x, y, z, Math.cos(a) * k * (1 - u * .6), u * k, Math.sin(a) * k * (1 - u * .6), life * (.6 + R() * .6), size * (.6 + R() * .7), g); } };
@@ -86,6 +86,7 @@ export function createView(canvas) {
     const rk = vc({ color: C(B.rock).lerp(C('#ffffff'), .06) }); rocksM = inst(G.rockGeo(), rk, 110, 1); { const g = rocksM.geometry; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); } rocksM.receiveShadow = true;
     bombM = inst(ball(1, 1), new THREE.MeshBasicMaterial({ color: '#fff' }), 60); bombM.setColorAt(0, C('#fff'));
     rings = inst(new THREE.RingGeometry(.86, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3a1c', transparent: true, opacity: .8, depthTest: false }), 60); rings.renderOrder = 4;
+    tells = inst(new THREE.RingGeometry(.89, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 1, depthTest: false, toneMapped: false }), 16); tells.renderOrder = 5; tells.setColorAt(0, C('#fff'));
     eggM = mesh(ball(1, 3), new THREE.MeshStandardMaterial({ color: '#ffe9b8', emissive: '#c97a1c', emissiveIntensity: .5, roughness: .35 })); eggM.scale.set(.9, 1.25, .9); held = mesh(rocksM.geometry, rk);
    
     // rivaler och minibossar
@@ -106,7 +107,7 @@ export function createView(canvas) {
   }
 
   const claw = d => { const k = dragon.scale, s = Math.sin(d.yaw), c = Math.cos(d.yaw); return { x: d.x - s * 3.4 * k + c * 1.3 * k, y: d.y - 2.2 * k, z: d.z - c * 3.4 * k - s * 1.3 * k }; };
-  let scT = 0;
+  let scT = 0, duelK = 0, duelX = 0, duelZ = 0;
   function breath(v, d, ramp, range, wide, gl, dt) {
     gl.visible = d.firing; if (!d.firing) return;
     const a = d.yaw + (d.aim || 0), m = v.mouth, sx = Math.sin(a), sz = Math.cos(a), g = Math.max(0, gH(d.x + sx * range * .7, d.z + sz * range * .7)) + .5, reach = Math.max(6, range - 4 * v.scale), life = .55, vh = reach / life * 1.1, vy = (g - m.y) / life * 1.05;
@@ -147,6 +148,8 @@ export function createView(canvas) {
     else if (e.t === 'netted' || e.t === 'hooked') { const d = S.dragon; burst('dust', d.x, d.y, d.z, 14, 9, .5, .7); shake = Math.max(shake, .6); }
     else if (e.t === 'chest') burst('gold', e.x, e.y + 1, e.z, 50, 17, 1.2, .8, -14);
     else if (e.t === 'shrine') { ringOf('ice', e.x, e.y + 2, e.z, 40, 20, .8, 1.3); burst('magic', e.x, e.y + 3, e.z, 30, 14, 1, 1); }
+    else if (e.t === 'stagger') { ringOf('gold', e.x, e.y + 2, e.z, 34, 22, .6, 1.1); burst('bolt', e.x, e.y + 3, e.z, 26, 18, .6, .9); shake = Math.max(shake, 1); }
+    else if (e.t === 'dodge') burst('gold', e.x, e.y, e.z, 8, 9, .35, .5);
     else if (e.t === 'zap') burst(e.kind === 'orb' ? 'magic' : 'stone', e.x, e.y, e.z, 9, 8, .4, .5);
     else if (e.t === 'ouch') { flash = Math.max(flash, Math.min(1, e.n * .09)); if (e.n > 6) shake = Math.max(shake, .5); }
     else if (e.t === 'arc') for (let i = 0; i <= 8; i++) { const k = i / 8; puff('bolt', e.a.x + (e.b.x - e.a.x) * k + (R() - .5), e.a.y + Math.sin(k * 3.14) * 2 + (R() - .5), e.a.z + (e.b.z - e.a.z) * k + (R() - .5), 0, 0, 0, .22, .45); }
@@ -188,8 +191,15 @@ export function createView(canvas) {
     dropM.count = beamM.count = 0; for (const g of S.drops) { const r = g.it.r, y = Math.max(0, H(g.x, g.z)), i = dropM.count; if (i >= 60 || !near(g.x, g.z, 110)) continue; const cl = tint.set(RARE[r]), k = Math.min(1, g.life / 4); dropM.setMatrixAt(i, M.compose(P.set(g.x, y + 1.7 + Math.sin(tm * 3 + g.x) * .25, g.z), Q.setFromEuler(E.set(0, tm * 2.4, 0)), Z.setScalar((.9 + r * .25) * k))); dropM.setColorAt(i, cl); beamM.setMatrixAt(i, M.compose(P.set(g.x, y, g.z), Q.identity(), Z.set((.6 + r * .5) * k, (.25 + r * .32) * k, (.6 + r * .5) * k))); beamM.setColorAt(i, cl); dropM.count = beamM.count = i + 1; if (r > 1 && R() < dt * 12) puff('gold', g.x + (R() - .5) * 2, y + 1, g.z + (R() - .5) * 2, 0, 6, 0, .9, .4); } for (const m of [dropM, beamM]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
     goldM.count = 0; for (const g of S.gold) if (goldM.count < 160) goldM.setMatrixAt(goldM.count++, M.compose(P.set(g.x, H(g.x, g.z) + .4 + Math.sin(tm * 4 + g.x) * .25, g.z), Q.setFromEuler(E.set(0, tm * 2, 0)), Z.setScalar(1.2))); goldM.instanceMatrix.needsUpdate = true;
     rocksM.count = 0; for (const r of S.rocks) if (r.gone <= 0 && near(r.x, r.z, 88)) rocksM.setMatrixAt(rocksM.count++, M.compose(P.set(r.x, r.y + .4, r.z), Q.setFromEuler(E.set(r.x, r.z, 0)), Z.set(1.15, .95, 1.25))); rocksM.instanceMatrix.needsUpdate = true;
+    // bossen laddar: guldring krymper mot den (dyk nu), röd ring växer (flyg undan). Tappad balans: gnistor
+    tells.count = 0; for (const o of S.rival ? [S.rival, ...S.units] : S.units) if ((o.wind > 0 || o.daze > 0) && o.hp > 0 && tells.count < 13 && near(o.x, o.z, 110)) {
+      const k = o === S.rival ? 7 : 5 * Math.max(.8, Math.min(1.6, o.size || 1)), y = o.y + (o.type === 'wyvern' || o === S.rival && o.y > 6 ? -1 : .8);
+      if (o.daze > 0) { if (R() < dt * 40) { const a = tm * 5 + R() * 6.28; puff('bolt', o.x + Math.sin(a) * k * .5, y + 5, o.z + Math.cos(a) * k * .5, Math.cos(a) * 5, 0, -Math.sin(a) * 5, .5, .55); } continue; }
+      const f = 1 - o.wind / o.wind0; for (const m of [1.035, 1, .75]) { tells.setMatrixAt(tells.count, M.compose(P.set(o.x, y, o.z), Q.identity(), Z.setScalar(k * m * (o.red ? 1 + f * .9 : 2.4 - f * 1.4)))); tells.setColorAt(tells.count++, tint.set(m > 1 ? '#2a1204' : o.red ? '#ff1a0c' : '#ffb300')); }
+      if (R() < dt * 50) { const a = R() * 6.28; puff(o.red ? 'fire' : 'gold', o.x + Math.sin(a) * k, y + R() * 3, o.z + Math.cos(a) * k, -Math.sin(a) * 9, 3, -Math.cos(a) * 9, .45, o.red ? .9 : .6); }
+    } tells.instanceMatrix.needsUpdate = tells.instanceColor.needsUpdate = true;
     held.visible = D.held?.type === 'rock'; if (held.visible) { const c = claw(D); held.position.set(c.x, c.y + 1, c.z); held.rotation.y = D.yaw; }
-    bombM.count = rings.count = 0; const bc = C('#fff'); for (const b of S.bombs) { if (bombM.count >= 60 || b.cx === undefined) continue; const hot = b.kind === 'ball' || b.kind === 'lava'; bombM.setMatrixAt(bombM.count, M.compose(P.set(b.cx, b.y, b.cz), Q.setFromEuler(E.set(b.t * 6, b.t * 4, 0)), Z.setScalar(b.kind === 'sky' ? 0 : b.kind === 'body' ? .8 : b.r * .26))); bombM.setColorAt(bombM.count++, bc.set(hot ? '#ffd24a' : b.kind === 'net' ? '#efe4c8' : '#8d857c')); if (hot && R() < dt * 90) puff('fire', b.cx, b.y, b.cz, 0, 1, 0, .5, b.r * .3); if (hot && R() < dt * 20) puff('smoke', b.cx, b.y, b.cz, 0, 2, 0, 1.1, b.r * .25); if (b.hits !== 'foes') rings.setMatrixAt(rings.count++, M.compose(P.set(b.x, Math.max(0, H(b.x, b.z)) + .6, b.z), Q.identity(), Z.setScalar(b.r * (1.7 - .7 * b.t / b.T)))); } bombM.instanceMatrix.needsUpdate = bombM.instanceColor.needsUpdate = rings.instanceMatrix.needsUpdate = true;
+    bombM.count = rings.count = 0; const bc = C('#fff'); for (const b of S.bombs) { if (bombM.count >= 60 || b.cx === undefined) continue; const hot = b.kind === 'ball' || b.kind === 'lava'; bombM.setMatrixAt(bombM.count, M.compose(P.set(b.cx, b.y, b.cz), Q.setFromEuler(E.set(b.t * 6, b.t * 4, 0)), Z.setScalar(b.kind === 'sky' || b.kind === 'mark' ? 0 : b.kind === 'body' ? .8 : b.r * .26))); bombM.setColorAt(bombM.count++, bc.set(hot ? '#ffd24a' : b.kind === 'net' ? '#efe4c8' : '#8d857c')); if (hot && R() < dt * 90) puff('fire', b.cx, b.y, b.cz, 0, 1, 0, .5, b.r * .3); if (hot && R() < dt * 20) puff('smoke', b.cx, b.y, b.cz, 0, 2, 0, 1.1, b.r * .25); if (b.hits !== 'foes') rings.setMatrixAt(rings.count++, M.compose(P.set(b.x, Math.max(0, H(b.x, b.z)) + .6, b.z), Q.identity(), Z.setScalar(b.r * (1.7 - .7 * b.t / b.T)))); } bombM.instanceMatrix.needsUpdate = bombM.instanceColor.needsUpdate = rings.instanceMatrix.needsUpdate = true;
     const qu = S.quest; eggM.visible = qu?.kind === 'egg'; if (eggM.visible) { if (D.egg) { const c = claw(D); eggM.position.set(c.x, c.y + 1, c.z); } else { eggM.position.set(qu.at.x, qu.at.y + 1.6 + Math.sin(tm * 3) * .3, qu.at.z); if (R() < dt * 14) puff('gold', qu.at.x + (R() - .5) * 2, qu.at.y + 1, qu.at.z + (R() - .5) * 2, 0, 9, 0, 1.1, .5); } eggM.rotation.y = tm; }
     if (qu && qu.kind !== 'egg' && R() < dt * 9) puff('gold', qu.at.x, qu.at.y + 3, qu.at.z, 0, 7, 0, .9, .5);
     // väder
@@ -222,7 +232,10 @@ export function createView(canvas) {
       const cx = D.x + Math.sin(a) * r, cz = D.z + Math.cos(a) * r; camera.position.set(cx, Math.max(D.y + (up ? r * .16 : den ? r * .3 : 3.2 + tilt * r), H(cx, cz) + 2), cz); camera.lookAt(D.x, D.y + (wide ? .8 : 2.2), D.z); if (up) camera.setViewOffset(W, HH, 0, HH * (wide ? .13 : .2), W, HH); else if (wide) camera.setViewOffset(W, HH, -W * (side ? .27 : .23), 0, W, HH); else if (side) camera.setViewOffset(W, HH, 0, HH * (den ? .27 : .2), W, HH); else camera.setViewOffset(W, HH, 0, HH * .05, W, HH); first = true; }
     else {
       camera.clearViewOffset(); const tall = clamp(HH / W, .5, 2), dist = (30 + D.scale * 17) * (.86 + tall * .28) - (D.dive > 0 ? 3 : 0), f = Math.sin(D.yaw) * D.speed * .3, fz = Math.cos(D.yaw) * D.speed * .3, gy = D.base ?? Math.max(0, H(D.x, D.z));
-      const k = first ? 1 : Math.min(1, dt * 3.2); first = false; look.x += (D.x + f - look.x) * k; look.z += (D.z + fz - look.z) * k; look.y += (gy + 4 + Math.max(0, D.y - gy - 11 - D.scale * 2.2) - look.y) * k; shake = Math.max(0, shake - dt * 2.4); const s = shake * shake * .6;
+      const k = first ? 1 : Math.min(1, dt * 3.2); first = false; { // i bosstrid lutar kameran mot bossen, så att den syns nedanför sin livmätare
+        let o = S.rival && !S.rival.under ? S.rival : null, best = 42; if (o && Math.hypot(o.x - D.x, o.z - D.z) > best) o = null; if (!o) for (const u of S.units) if (u.boss && !u.sleep && u.hp > 0 && S.foe(u)) { const l = Math.hypot(u.x - D.x, u.z - D.z); if (l < best) { best = l; o = u; } }
+        const w = o && !D.dead ? 1 : 0; duelK += (w - duelK) * Math.min(1, dt * 2); if (o) { duelX = Math.max(-11, Math.min(11, (o.x - D.x) * .4)); duelZ = Math.max(-15, Math.min(7, (o.z - D.z) * .5 - 6)); } }
+      look.x += (D.x + f * (1 - duelK) + duelX * duelK - look.x) * k; look.z += (D.z + fz * (1 - duelK) + duelZ * duelK - look.z) * k; look.y += (gy + 4 + Math.max(0, D.y - gy - 11 - D.scale * 2.2) - look.y) * k; shake = Math.max(0, shake - dt * 2.4); const s = shake * shake * .6;
       // skymmer ett berg draken eller marken runt den höjs kameran
       let up = 0; const cy = look.y + dist * .82; for (const ox of [-9, 0, 9]) for (let i = 1; i < 9; i++) { const t = i / 9, py = look.y + (cy - look.y) * t; up = Math.max(up, (gH(look.x + ox * (1 - t), look.z + dist * .6 * t) + 3 - py) / t); } lift += (Math.min(up, 45) - lift) * (k === 1 ? 1 : Math.min(1, dt * 3.5));
       camera.position.set(look.x + Math.sin(tm * 47) * s, cy + lift + Math.sin(tm * 53) * s, look.z + dist * .6); camera.lookAt(look.x, look.y, look.z - 1);

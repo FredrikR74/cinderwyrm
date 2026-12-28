@@ -1,4 +1,5 @@
 // Spellogiken. Vet ingenting om grafik: allt som ska synas eller höras läggs i sim.ev.
+import { makeBoss } from './boss.js';
 import { CLASSIC } from './genes.js';
 import { BIGX, BIGZ, REG, makePlan, bigTerrain, realm } from './regions.js';
 import { SLOTS, PER, BAG, rollItem, rollRarity, score, scrap, sum, mutate, grow, bite as biteOf, wit } from './items.js';
@@ -307,6 +308,7 @@ export function createSim(save) {
   const hurt = (o, dmg, byDragon) => {
     if (o.hp <= 0) return;
     if (o.mut?.includes('armored') && !(D.dive > 0 && byDragon)) dmg *= .55;
+    if (byDragon && o.daze > 0) dmg *= 2;
     if (byDragon) { if (D.gearSum.leech && !D.dead) D.hp = Math.min(D.maxHp, D.hp + Math.min(dmg, o.hp) * D.gearSum.leech / 100 * (big ? Math.min(1, 6 / grow(o.lvl || D.level) + .12) : .6)); if (has('bane') && (o.building || o === S.rival || o.boss || o.rank > 1 || o.chief >= 0)) dmg *= 1.35; if (born('hunter') && o.type === 'hunter') dmg *= 1.6; dealt += Math.min(dmg, o.hp); if (has('fang') && !D.dead) D.hp = Math.min(D.maxHp, D.hp + Math.min(dmg, o.hp) * .025 * (big ? Math.min(1, 5 / grow(o.lvl || D.level)) : 1)); }
     if (o === S.rival) { if (o.under) return; o.hp -= dmg; if (o.hp <= 0) { S.rival = null; dropGold(o.x, o.z, 15); if (S.twin) { S.twin = false; gainXp(250); relic(); emit('twin', {}); spawnRival(.75); return; } S.rivalDead = true; relic(); gainXp(400); emit('rivalDead', o); for (let i = 0; i < 3; i++) { const it = rollItem(R, big ? S.big.regs[8].lvl + 3 : D.level + 1, Math.max(2, rollRarity(R, 3, D.gearSum.luck))); if (big) take(it); else S.drops.push({ x: o.x + i * 3 - 3, z: o.z, it, life: 150 }); } if (big) { gainXp(S.xpNeed()); S.over = 'win'; S.reward = bonus * 60 + 600; D.hoard += S.reward; emit('over', {}); } } return; }
     if (o.building) {
@@ -346,6 +348,7 @@ export function createSim(save) {
   // slungade saker: eldklot, stenar, lava. Landar efter T sekunder och skadar i en cirkel.
   const lob = (kind, a, x, z, T, r, dmg, hits, own) => S.bombs.push({ own, kind, x0: a.x, y0: a.y, z0: a.z, x, z, y: 0, t: 0, T, r, dmg, hits });
   const boom = b => {
+    if (b.kind === 'mark') return;
     if (b.kind === 'sky') emit('strike', { x: b.x, y: Math.max(0, H(b.x, b.z)), z: b.z }); else emit('boom', { x: b.x, y: Math.max(0, H(b.x, b.z)), z: b.z, r: b.r, kind: b.kind });
     if (b.hits !== 'foes' && !D.dead && Math.hypot(D.x - b.x, D.z - b.z) < b.r + D.scale * .5) { hurtDragon(b.dmg, b.own); if (b.kind === 'net' && !D.dead && !has('cutter')) { D.net = 3.2; emit('netted', {}); } }
     if (b.hits === 'dragon') return;
@@ -354,9 +357,10 @@ export function createSim(save) {
   };
   const spawnRival = (weak = 1) => {
     const kind = RE.boss, hp = weak * (S.twin ? .8 : 1) * (big ? 4000 * grow(S.big.regs[8].lvl) : 1500 + D.level * 90) * hard * { shadow: 1, giant: 1.35, king: .85, serpent: 1, ash: 1.3 }[kind];
-    S.rival = { kind, x: S.castle[1].x, z: S.castle[1].z + 14, y: kind === 'giant' || kind === 'king' ? 2 : 24, yaw: 0, speed: 8, turn: 0, scale: Math.max(1.5, D.scale * (kind === 'ash' ? 1.35 : 1.12)), hp, maxHp: hp, mode: 'hunt', t: 0, aim: 0, firing: false, dive: 0, rival: true, level: 12, shotCd: 3, callCd: 6, under: kind === 'serpent' };
+    S.rival = { kind, x: S.castle[1].x, z: S.castle[1].z + 14, y: kind === 'giant' || kind === 'king' ? 2 : 24, yaw: 0, speed: 8, turn: 0, scale: Math.max(1.5, D.scale * (kind === 'ash' ? 1.35 : 1.12)), hp, maxHp: hp, mode: 'hunt', t: 0, aim: 0, firing: false, dive: 0, rival: true, k: big ? biteOf(S.big.regs[8].lvl) * .6 : mean, level: 12, shotCd: 3, callCd: 6, under: kind === 'serpent' };
     emit('rival', { kind });
   };
+  S.callRival = spawnRival;
   if (!S.rivalDead && (big ? S.castle[1].hp <= 0 : S.towersLeft() === 0)) spawnRival();
 
   const shoot = (kind, side, x, y, z, tgt, dmg, own) => {
@@ -393,7 +397,7 @@ export function createSim(save) {
 
   // närmaste fiende framför draken som ett dyk kan nå. Rakt fram går före nära.
   const prey = () => { let best = 1e9, hit = null; const reach = D.vmax * 1.7, see = (o, w) => { const l = Math.hypot(o.x - D.x, o.z - D.z); if (l > reach || l < 4) return; const a = Math.abs(angDiff(Math.atan2(o.x - D.x, o.z - D.z), D.yaw)); if (a > .75) return; const v = l * (1 + a * 1.6) * w; if (v < best) { best = v; hit = o; } };
-    for (const u of S.units) if (foe(u) && u.hp > 0 && u.type !== 'deer') see(u, u.chief >= 0 || u.loot || u.type === 'ballista' ? .6 : 1); if (S.rival && !S.rival.under) see(S.rival, .5); if (!hit) for (const b of S.buildings) if (foe(b) && b.hp > 0) see(b, 1); return hit; };
+    for (const u of S.units) if (foe(u) && u.hp > 0 && u.type !== 'deer') see(u, u.wind > 0 && !u.red ? .25 : u.boss || u.chief >= 0 || u.loot || u.type === 'ballista' ? .6 : 1); if (S.rival && !S.rival.under) see(S.rival, .5); if (!hit) for (const b of S.buildings) if (foe(b) && b.hp > 0) see(b, 1); return hit; };
 
   // dyk, kast och krafter följer med när elden växer
   const hitK = () => Math.max(1, D.power / (38 + 4.5 * D.level) * .75);
@@ -449,10 +453,10 @@ export function createSim(save) {
     if (D.dive > 0) for (const b of S.buildings) if (foe(b) && b.hp > 0 && b.hitDive !== D.diveId && D.y < b.y + SOLID[b.kind][0] + 5 + D.scale * 2 && Math.hypot(b.x - D.x, b.z - D.z) < b.r + 1 + D.scale) { b.hitDive = D.diveId; hurt(b, (45 + D.level * 6) * hitK() * D.critK, true); emit('bite', { x: b.x, y: b.y + SOLID[b.kind][0], z: b.z }); }
     if (D.dive > 0 && D.y - g < 6.5 + D.scale * 2) {
       for (const u of S.units) if (foe(u) && u.hitDive !== D.diveId && Math.hypot(u.x - D.x, u.z - D.z) < 2.6 + D.scale * 1.5) {
-        u.hitDive = D.diveId; hurt(u, (42 + D.level * 5) * hitK() * D.diveK, true); emit('bite', { x: u.x, y: u.y, z: u.z });
+        u.hitDive = D.diveId; if (u.boss) boss.counter(u); hurt(u, (42 + D.level * 5) * hitK() * D.diveK, true); emit('bite', { x: u.x, y: u.y, z: u.z });
         if (u.hp <= 0) D.hp = Math.min(D.maxHp, D.hp + (5 + 3 * up('jaws')) * (D.path2 === 'tyrant' ? 1.7 : 1));
       }
-      const q = S.rival; if (q && !q.under && q.hitDive !== D.diveId && Math.hypot(q.x - D.x, q.z - D.z) < 4 + D.scale * 1.5) { q.hitDive = D.diveId; hurt(q, (60 + D.level * 8) * hitK() * D.diveK, true); emit('bite', q); }
+      const q = S.rival; if (q && !q.under && q.hitDive !== D.diveId && Math.hypot(q.x - D.x, q.z - D.z) < 4 + D.scale * 1.5) { q.hitDive = D.diveId; boss.counter(q); hurt(q, (60 + D.level * 8) * hitK() * D.diveK, true); emit('bite', q); }
     }
     if (I.grab) grab(); I.grab = false; if (I.power && D.path && D.powCd <= 0) power(); I.power = false;
     if (I.roar && up('roar') && D.roarCd <= 0) {
@@ -524,17 +528,16 @@ export function createSim(save) {
     const dx = D.x - r.x, dz = D.z - r.z, l = Math.hypot(dx, dz), to = Math.atan2(dx, dz); let goal = to, v = 15;
     const face = (a, w) => { r.yaw += clamp(angDiff(a, r.yaw) * 3, -w, w) * dt; }, walk = v => { r.speed = v; r.x += Math.sin(r.yaw) * v * dt; r.z += Math.cos(r.yaw) * v * dt; r.y = Math.max(-.5, H(r.x, r.z)); };
     if (r.kind === 'giant') {
+      const busy = boss.tick(r, dt, 'giant', 48); if (busy) { if (busy === 'wind') { face(r.dir, 3); r.swing = .5; } else r.swing = 0; r.speed = 0; return; }
       // vandrar mot borgen, krossar det som står i vägen och kastar block mot draken
       const b = S.buildings.find(b => b.side === 0 && b.hp > 0 && b.kind !== 'house' && Math.hypot(b.x - r.x, b.z - r.z) < b.r + 6), z = r.z + 6;
       if (b) { face(Math.atan2(b.x - r.x, b.z - r.z), 2); r.speed = 0; if (r.callCd < 0) { r.callCd = 2.4; r.swing = .6; hurt(b, 90 * dHp); emit('stomp', { x: r.x, y: r.y, z: r.z }); } } else { face(Math.atan2(terrain.laneX(1, z) - r.x, 6), 1.2); if (r.z < CASTLE_Z - 14) walk(3.2); }
-      if (!D.dead && l < 48 && r.shotCd < 0) { r.shotCd = r.hp < r.maxHp * .5 ? 1.7 : 2.6; r.swing = .6; const T = 1.35; lob('rock', { x: r.x, y: r.y + 10, z: r.z }, D.x + Math.sin(D.yaw) * D.speed * .8 * T, D.z + Math.cos(D.yaw) * D.speed * .8 * T, T, 4.5, 24, 'dragon'); }
-      if (!D.dead && D.y - r.y < 6 && l < 7 && r.t > 1.6) { r.t = 0; r.swing = .6; hurtDragon(18); emit('stomp', { x: r.x, y: r.y, z: r.z }); }
-      r.swing -= dt; return;
+            r.swing -= dt; return;
     }
     if (r.kind === 'king') {
       if (D.dead) { face(Math.atan2(-r.x, -120 - r.z), 2); if (Math.hypot(r.x, r.z + 120) > 6) walk(9); return; }
+      if (boss.tick(r, dt, 'king', 40)) { face(r.dir, 4); r.speed = 0; return; }
       face(l > 20 ? to : to + 1.45, 3); walk(l > 20 ? 13 : 9); if (H(r.x, r.z) < .3) { r.x -= r.x * dt * .6; r.z -= (r.z + 120) * dt * .1; }
-      if (l < 30 && r.shotCd < 0) { r.shotCd = r.hp < r.maxHp * .5 ? 1.6 : 2.4; for (let i = 0; i < 3; i++) shoot('bolt', 1, r.x, r.y + 5, r.z, D, 11); }
       if (r.callCd < 0) { r.callCd = 15; for (let i = 0; i < 3; i++) enemy('hunter', 1, 1, r.x + i * 2 - 2, r.z - 4, { role: 'hunt', t: 30 }); emit('hunters', { chief: -1 }); }
       return;
     }
@@ -542,15 +545,18 @@ export function createSim(save) {
       // dyker och kommer upp i vattnet närmast draken
       if (r.under) { r.firing = false; r.y = -9; if (r.t > 2.6) { let b = null, m = 1e9; for (let i = 0; i < 90; i++) { const x = D.x + (R() - .5) * 110, z = D.z + (R() - .5) * 110, q = Math.hypot(x - D.x, z - D.z); if (Math.abs(x) < HALF_X && Math.abs(z) < HALF_Z && q > 9 && q < m && H(x, z) < -1.6) { m = q; b = { x, z }; } } if (b) { r.x = b.x; r.z = b.z; r.under = false; r.t = 0; r.shotCd = 1; emit('surface', { x: r.x, y: 0, z: r.z }); } else r.t = 0; } return; }
       r.y += (0 - r.y) * Math.min(1, dt * 4); face(to, 2.4); r.speed = 0;
-      if (!D.dead && l < 44 && r.shotCd < 0 && !r.firing) { r.shotCd = r.hp < r.maxHp * .5 ? .9 : 1.4; shoot('orb', 1, r.x + Math.sin(r.yaw) * 5, 9, r.z + Math.cos(r.yaw) * 5, D, 12); }
+      if (boss.tick(r, dt, 'serpent', 44)) { r.firing = false; return; }
       r.firing = !D.dead && l < 18 && r.t % 4 > 2.2; if (r.firing && inCone(D, r, 19, .35, 1)) hurtDragon((18 + D.level) * dt);
       if (r.t > 10) { r.under = true; r.t = 0; emit('surface', { x: r.x, y: 0, z: r.z }); }
       return;
     }
-    if (r.kind === 'ash' && !D.dead && r.callCd < 0) { r.callCd = 5; for (let i = 0; i < 3; i++) lob('lava', r, D.x + (R() - .5) * 16, D.z + (R() - .5) * 16, 1.5 + i * .25, 4, 20, 'dragon'); }
-    if (D.dead) { goal = Math.atan2(-r.x, -150 - r.z); r.mode = 'hunt'; r.firing = false; r.t = 0; }
-    else if (r.mode === 'hunt') { v = l > 16 ? 19 : l > 10 ? 9 : 2; if (l < 15 && Math.abs(angDiff(to, r.yaw)) < .5) { r.mode = 'warn'; r.t = 0; emit('warn', {}); } else if (l > 16 && l < 42 && r.shotCd < 0) { r.shotCd = 2.6; shoot('orb', 1, r.x, r.y, r.z, D, 15); } }
-    else if (r.mode === 'warn') { v = 5; if (r.t > .7) { r.mode = 'burn'; r.t = 0; emit('rfire', {}); } }
+    const busy = r.mode === 'burn' || r.mode === 'away' ? '' : boss.tick(r, dt, r.kind, l > 15 ? 44 : 0);
+    if (busy === 'dash') { r.turn = 0; r.speed = 12; goal = r.yaw; v = 12; }
+    else if (busy === 'daze') { goal = r.yaw; v = 0; r.firing = false; }
+    else if (busy === 'wind') { goal = r.act === 'burn' ? to : r.dir; v = 4; }
+    else if (D.dead) { goal = Math.atan2(-r.x, -150 - r.z); r.mode = 'hunt'; r.firing = false; r.t = 0; }
+    else if (r.mode === 'hunt') { v = l > 16 ? 19 : l > 10 ? 9 : 2; if (l < 15 && Math.abs(angDiff(to, r.yaw)) < .5) { r.mode = 'warn'; r.t = 0; boss.start(r, 'burn', 1); emit('warn', {}); } }
+    else if (r.mode === 'warn') { r.mode = 'hunt'; }
     else if (r.mode === 'burn') { v = 8; r.firing = true; if (inCone(D, r, 19, .4, 1)) hurtDragon((20 + D.level) * dt * 1.15); if (r.t > 1.7) { r.firing = false; r.mode = 'away'; r.t = 0; r.side = R() < .5 ? 1 : -1; } }
     else { v = 20; goal = to + 2.3 * r.side; if (r.t > 2.8) { r.mode = 'hunt'; r.t = 0; } }
     const w = clamp(angDiff(goal, r.yaw) * 3, -1, 1) * (r.mode === 'burn' ? .75 : 1.9);
@@ -596,6 +602,7 @@ export function createSim(save) {
   const skirt = u => { for (const p of terrain.peaks) { const m = p.r * .72, dx = u.x - p.x, dz = u.z - p.z; if (Math.abs(dx) > m || Math.abs(dz) > m) continue; const l = Math.hypot(dx, dz) || .1, k = m - l; if (k <= 0) continue; const s = Math.sin(u.yaw) * dz - Math.cos(u.yaw) * dx > 0 ? 1 : -1, q = Math.min(k, .3); u.x += (dx + dz * s) / l * q; u.z += (dz - dx * s) / l * q; } };
   // sprider ett skott i sidled så att flera i rad blir en solfjäder
   const fan = k => { if (!k) return; const s = S.shots[S.shots.length - 1], a = k * .2, c = Math.cos(a), q = Math.sin(a), x = s.vx; s.vx = x * c + s.vz * q; s.vz = s.vz * c - x * q; };
+  const boss = makeBoss({ S, H, R, lob, hurtDragon, emit, enemy });
   const unitStep = (u, dt) => {
     const T = UN[u.type], mut = u.mut; u.cd -= mut?.includes('swift') ? dt * 1.5 : dt; u.look -= dt; u.move = 0;
     if (mut?.includes('storm') && foe(u) && !D.dead && !u.sleep && (u.stormT -= dt) < 0 && Math.hypot(D.x - u.x, D.z - u.z) < 32) { u.stormT = 5; lob('sky', { x: D.x, y: 40, z: D.z }, D.x + Math.sin(D.yaw) * D.speed * .9, D.z + Math.cos(D.yaw) * D.speed * .9, 1.5, 4.2, 10 * u.k, 'dragon'); }
@@ -614,10 +621,11 @@ export function createSim(save) {
     if (u.type === 'deer') { if (!D.dead && dd < 15 + D.scale * 3) go(u.x - dx, u.z - dz); else if (u.look <= 0) { u.look = 2 + R() * 4; u.goal = R() < .5 ? { x: u.home.x + (R() - .5) * 18, z: u.home.z + (R() - .5) * 18 } : null; } if (!u.move && u.goal && Math.hypot(u.goal.x - u.x, u.goal.z - u.z) > 1) { sp = 1.6; go(u.goal.x, u.goal.z); } u.y = H(u.x, u.z); if (u.y < .4) { u.x = u.home.x; u.z = u.home.z; } return; }
     if (u.boss) {
       const hd = Math.hypot(u.home.x - D.x, u.home.z - D.z), fly = u.type === 'wyvern', mad = u.lord !== undefined || u.duel, rage = u.hp < u.maxHp * .5; u.turn ??= 0; u.firing = false; u.swing = (u.swing || 0) - dt;
-      if (D.dead || hd > (mad ? 78 : 46)) { if (Math.hypot(u.home.x - u.x, u.home.z - u.z) > 3) go(u.home.x, u.home.z); else u.hp = Math.min(u.maxHp, u.hp + u.maxHp * .05 * dt); }
-      else if (fly) { const a = Math.atan2(dx, dz) + (dd < 13 ? 1.5 : 0), w = clamp(angDiff(a, u.yaw) * 3, -2, 2); u.turn += (w - u.turn) * dt * 5; u.yaw += u.turn * dt; u.x += Math.sin(u.yaw) * sp * dt; u.z += Math.cos(u.yaw) * sp * dt; u.move = sp; if (dd < (mad ? 36 : 26) && u.cd <= 0) { u.cd = T.cd * (rage && mad ? .7 : 1); const n = mad ? rage ? 5 : 3 : mut?.includes('volley') ? 3 : 1; for (let i = 0; i < n; i++) { shoot('orb', 3, u.x, u.y, u.z, D, T.dmg * u.k * (n > 1 ? .7 : 1), u); fan(i - (n - 1) / 2); } } }
-      else { u.yaw += angDiff(Math.atan2(dx, dz), u.yaw) * Math.min(1, dt * 4); if (mad && dd > 24 && hd < 60) go(D.x, D.z); if (u.cd <= 0 && dd < 40 && (u.type === 'spider' || u.type === 'wraith')) { u.cd = rage ? 2.2 : 3; u.swing = .3; u.n = (u.n || 0) + 1; if (u.type === 'spider') { if (u.n % 3) lob('net', { x: u.x, y: u.y + 5, z: u.z }, D.x + Math.sin(D.yaw) * D.speed * .7, D.z + Math.cos(D.yaw) * D.speed * .7, 1.1, 4.4, 9 * u.k, 'dragon', u); else for (let i = 0; i < 3; i++) enemy('spider', 3, u.lane, u.x + (R() - .5) * 9, u.z + (R() - .5) * 9, { lvl: u.lvl - 1, hold: 1, home: u.home }); } else for (let i = 0; i < (rage ? 7 : 5); i++) { shoot('orb', 3, u.x, u.y + 5, u.z, D, 9 * u.k, u); fan(i - (rage ? 3 : 2)); } }
-        else if (u.cd <= 0 && dd < 38) { u.cd = (mad ? 2 : T.cd) * (rage && mad ? .7 : 1); u.swing = .6; if (mad && rage) for (let i = 0; i < 2; i++) lob('rock', { x: u.x, y: u.y + 6, z: u.z }, D.x + (R() - .5) * 18, D.z + (R() - .5) * 18, 1.5, 4, 13 * u.k, 'dragon', u); lob('rock', { x: u.x, y: u.y + 6, z: u.z }, D.x + Math.sin(D.yaw) * D.speed * .9, D.z + Math.cos(D.yaw) * D.speed * .9, 1.2, 4, 15 * u.k, 'dragon', u); } }
+      const reach = mad ? 42 : 30, busy = boss.tick(u, dt, u.type, hd > (mad ? 78 : 46) ? 0 : reach, mad ? null : fly ? ['fan', 'dash'] : ['rain', 'slam']);
+      if (busy) { if (busy === 'wind') { u.yaw += angDiff(u.dir, u.yaw) * Math.min(1, dt * 6); u.swing = .3; } u.away = 0; }
+      else if (D.dead || hd > (mad ? 78 : 46)) { u.away = (u.away || 0) + dt; if (Math.hypot(u.home.x - u.x, u.home.z - u.z) > 3) go(u.home.x, u.home.z); else if (u.away > 8) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * .03 * dt); }
+      else if (fly) { const a = Math.atan2(dx, dz) + (dd < 13 ? 1.5 : 0), w = clamp(angDiff(a, u.yaw) * 3, -2, 2); u.turn += (w - u.turn) * dt * 5; u.yaw += u.turn * dt; u.x += Math.sin(u.yaw) * sp * dt; u.z += Math.cos(u.yaw) * sp * dt; u.move = sp; }
+      else { u.yaw += angDiff(Math.atan2(dx, dz), u.yaw) * Math.min(1, dt * 4); if (mad && dd > 18 && hd < 60) go(D.x, D.z); }
       u.speed = u.move; u.y += ((fly ? Math.max(0, H(u.x, u.z)) + 10 : H(u.x, u.z)) - u.y) * Math.min(1, dt * 3); if (fly) u.y = Math.max(u.y, cover(u.x, u.z, .8)); return;
     }
     // den som har en rutt följer vägen punkt för punkt
@@ -749,9 +757,9 @@ export function createSim(save) {
     }
     for (const s of S.shots) {
       s.life -= dt;
-      if (s.kind === 'orb' && s.life > .8) { const t = s.tgt, ty = t === D ? D.y : (t.y || 0) + 1, dx = t.x - s.x, dy = ty - s.y, dz = t.z - s.z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, dt * 2.3); s.vx += (dx / l * s.v - s.vx) * k; s.vy += (dy / l * s.v - s.vy) * k; s.vz += (dz / l * s.v - s.vz) * k; }
+      if (s.kind === 'orb' && !s.dumb && s.life > .8) { const t = s.tgt, ty = t === D ? D.y : (t.y || 0) + 1, dx = t.x - s.x, dy = ty - s.y, dz = t.z - s.z, l = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, dt * 2.3); s.vx += (dx / l * s.v - s.vx) * k; s.vy += (dy / l * s.v - s.vy) * k; s.vz += (dz / l * s.v - s.vz) * k; }
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-      if (s.air) { if (!D.dead && Math.hypot(s.x - D.x, s.y - D.y, s.z - D.z) < .9 + D.scale * .9) { hurtDragon(s.dmg, s.own); if (s.kind === 'bolt') D.slow = .7; if (s.kind === 'web') D.slow = Math.max(D.slow, 1); if (s.from?.hp > 0 && !D.dead && !D.hook && D.dive <= 0 && !has('cutter')) { D.hook = { u: s.from, t: 7 }; D.diveCd = Math.min(D.diveCd, .5); emit('hooked', {}); } emit('zap', s); s.life = -1; } }
+      if (s.air) { if (!D.dead && Math.hypot(s.x - D.x, s.y - D.y, s.z - D.z) < .9 + D.scale * .9) { if (D.dive > 0) { s.life = -1; D.powCd -= .4; emit('dodge', { x: s.x, y: s.y, z: s.z }); continue; } hurtDragon(s.dmg, s.own); if (s.kind === 'bolt') D.slow = .7; if (s.kind === 'web') D.slow = Math.max(D.slow, 1); if (s.from?.hp > 0 && !D.dead && !D.hook && D.dive <= 0 && !has('cutter')) { D.hook = { u: s.from, t: 7 }; D.diveCd = Math.min(D.diveCd, .5); emit('hooked', {}); } emit('zap', s); s.life = -1; } }
       else if (s.life <= 0 || Math.hypot(s.x - s.tgt.x, s.z - s.tgt.z) < 1 + (s.tgt.r || 0)) { hurt(s.tgt, s.dmg); if (s.kind === 'orb') emit('zap', s); s.life = -1; }
       if (s.y < H(s.x, s.z) - .5) s.life = -1;
     }
