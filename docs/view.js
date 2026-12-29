@@ -155,6 +155,7 @@ export function createView(canvas) {
     else if (e.t === 'stagger') { ringOf('gold', e.x, e.y + 2, e.z, 34, 22, .6, 1.1); burst('bolt', e.x, e.y + 3, e.z, 26, 18, .6, .9); shake = Math.max(shake, 1); }
     else if (e.t === 'hatch') burst('gold', e.x, h(e.x, e.z) + 2, e.z, 40, 14, 1.1, .7, -12);
     else if (e.t === 'kinout') burst('smoke', e.x, e.y, e.z, 14, 7, .7, 1);
+    else if (e.t === 'kinlvl') burst('bolt', e.x, e.y, e.z, 9, 6, .4, .7);
     else if (e.t === 'kingrow') { burst('bolt', e.x, e.y, e.z, 26, 12, .6, 1.1); burst('ember', e.x, e.y, e.z, 20, 9, .5, 1.2); }
     else if (e.t === 'kinblock') { burst('bolt', e.x, e.y, e.z, 34, 14, .6, .7); shake = Math.max(shake, .5); }
     else if (e.t === 'kinhit') burst('dust', e.x, e.y + 1, e.z, 18, 12, .8, .7);

@@ -167,6 +167,13 @@ h1,h2{font:600 clamp(64px,13vmin,120px)/.86 "Grenze Gotisch",serif;margin:0}h2{f
 #pad{width:108px;height:108px;margin:-54px;left:calc(var(--l) + 72px);top:calc(100% - var(--b) - 80px);opacity:.4}#pad::before{inset:25px}
 #fire{width:84px;height:84px;font-size:16px;border-width:3px}#dive,#grab,#power,#roar,#open{width:56px;height:56px;font-size:13px;border-width:3px}#dive{right:110px;bottom:calc(var(--b) + 14px)}#grab{right:94px;bottom:calc(var(--b) + 80px)}#power{right:28px;bottom:calc(var(--b) + 116px)}#roar{right:28px;bottom:calc(var(--b) + 180px)}#open{right:94px;bottom:calc(var(--b) + 146px)}
 #shop{grid-template-columns:minmax(0,1fr);gap:6px}#shop .ware{min-height:58px;padding:5px 10px}#find .df~.df~.df~.df,#find .pw{display:none!important}#find{padding:7px 9px 8px;width:min(212px,60vw);background:#171013d9}#find header b{font-size:15.5px}#find small{font-size:12.5px}#find{top:calc(var(--t) + 200px)}#loot{top:calc(var(--t) + 190px)}}
+/* hjälpdrakarna: nivå i mitten, hälsa i ringen */
+#kinhud{position:absolute;pointer-events:none;display:flex;gap:5px;left:calc(var(--l) + 12px);top:calc(var(--t) + 107px);--s:28px}
+.kp{width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#1c1518 61%,#0000 63%),conic-gradient(#6fd36a calc(var(--p)*360deg),#0c1417 0);box-shadow:0 0 0 1.5px #0c1417,0 2px 4px #0006;color:#fff3dc;font-weight:700;font-size:calc(var(--s)*.46);line-height:1}
+.kp.low{background:radial-gradient(circle,#5c150f 61%,#0000 63%),conic-gradient(#ff4a30 calc(var(--p)*360deg),#0c1417 0)}.kp.out{color:#c3cbcf;background:radial-gradient(circle,#3a4246 61%,#0000 63%),conic-gradient(#8a97a0 calc(var(--p)*360deg),#0c1417 0)}
+@media(min-width:601px){.kin #track{top:calc(var(--t) + 142px)}}
+@media(max-width:600px){.kin #bars{width:27vw}#kinhud{--s:min(28px,7vw);gap:4px;left:calc(var(--l) + 49px + 27vw);top:calc(var(--t) + 18px)}}
+@media(max-width:350px){.kin #bars{width:25vw}#kinhud{--s:20px;gap:3px;left:calc(var(--l) + 47px + 25vw)}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
@@ -175,6 +182,7 @@ h1,h2{font:600 clamp(64px,13vmin,120px)/.86 "Grenze Gotisch",serif;margin:0}h2{f
 <div id="hud">
   <div id="left"></div><div id="pad"><div id="knob"></div></div>
   <div id="me"><div id="lvl">1</div><div id="bars"><div class="bar" id="hpbox"><i id="hp"></i><span id="hpn"></span></div><div class="bar" id="xpbox"><i id="xp"></i></div></div></div>
+  <div id="kinhud"></div>
   <div id="purse"><span id="dps"></span><span id="now" hidden></span><span id="buff" hidden></span><span id="lives" hidden></span><span><span>Hoard</span> <span id="hoard">0</span></span><span id="goldbox" hidden><span>Carrying</span> <span id="gold">0</span></span></div>
   <div id="top"><button id="track"></button><div id="goal" role="status"></div><div id="foe" hidden><span id="foename"></span><span id="foemut" hidden></span><div class="bar"><i id="foehp"></i></div></div></div>
   <div id="side"><div id="sbtn"><button id="pause" aria-label="Pause"></button><button id="gearb" aria-label="Gear" hidden><svg viewBox="0 0 24 24"><path d="M8 6V4q0-3 4-3t4 3v2h2q3 0 3 3l1 11q0 3-3 3H5q-3 0-3-3L3 9q0-3 3-3zm2 0h4V4q0-1-2-1t-2 1zm2 5-4 4 4 4 4-4z" fill-rule="evenodd"/></svg><b id="gearn" hidden></b></button></div><canvas id="map"></canvas></div>
