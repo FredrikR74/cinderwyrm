@@ -196,7 +196,7 @@ export function createView(canvas) {
     }
     for (const k in units) for (const m of units[k]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = m.anim.needsUpdate = true; }
     // stora monster får en egen modell när de dyker upp, och modellen återanvänds
-    for (const u of S.units) if ((u.type === 'troll' || u.type === 'wyvern') && u.body !== S && near(u.x, u.z, 120)) { const T = u.type === 'troll', pool = T ? trolls : wyv, old = pool.find(e => (e.u.gone || e.u.hp <= 0) && (T || e.duel === !!u.duel)); u.body = S; if (old) old.u = u; else { pool.push(T ? newTroll(u) : newWyv(u)); shades(q.sh > 0); } }
+    for (const u of S.units) if ((u.type === 'troll' || u.type === 'wyvern') && u.drawn !== S && near(u.x, u.z, 120)) { const T = u.type === 'troll', pool = T ? trolls : wyv, old = pool.find(e => (e.u.gone || e.u.hp <= 0) && (T || e.duel === !!u.duel)); u.drawn = S; if (old) old.u = u; else { pool.push(T ? newTroll(u) : newWyv(u)); shades(q.sh > 0); } }
     for (const { u, o } of trolls) { o.visible = u.hp > 0 && !u.gone && near(u.x, u.z, 110); if (!o.visible) continue; o.position.set(u.x, u.y, u.z); o.rotation.y = u.yaw; o.scale.setScalar(.58 * (u.size || 1)); limbs(o, u.move ? Math.sin(tm * 4) * .5 : 0, u.swing); }
     for (const w of wyv) { const v = w.u.hp > 0 && !w.u.gone && near(w.u.x, w.u.z, 110); w.d.visible = v; if (v) w.d.update({ ...w.u, scale: .85 * (w.u.size || 1), aim: 0, dive: 0, level: 5, speed: w.u.move || 0 }, dt, H, tm, !q.sh); }
     for (const k in shots) shots[k].count = 0; for (const s of S.shots) { const m = shots[s.kind]; if (m.count >= m.instanceMatrix.count) continue; m.setMatrixAt(m.count++, M.compose(P.set(s.x, s.y, s.z), Q.setFromUnitVectors(V(0, 0, 1), V(s.vx, s.vy, s.vz).normalize()), Z.setScalar(1))); if (s.kind === 'orb' && R() < dt * 45) puff('magic', s.x, s.y, s.z, 0, 0, 0, .5, .75); } for (const k in shots) shots[k].instanceMatrix.needsUpdate = true;
@@ -262,5 +262,5 @@ export function createView(canvas) {
   const limbs = (o, w, swing) => { const s = swing > 0 ? -Math.sin(swing / .6 * 3.14) * 2.4 : 0; o.legs[0].rotation.x = w; o.legs[1].rotation.x = -w; o.arms[0].rotation.x = -w * .7 + s; o.arms[1].rotation.x = w * .7 + s; };
   const project = (x, y, z) => { const v = V(x, y, z).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * HH, back: v.z > 1 }; };
   resize();
-  return { build, get guest() { return guest; }, frame, show, turn, eye: () => camera.position, event, resize, project, quality, level: () => level, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr, avg: Math.round(avg), level, spin }) };
+  return { build, get beasts() { return { wyv, trolls, rival, dragon, brood }; }, get guest() { return guest; }, frame, show, turn, eye: () => camera.position, event, resize, project, quality, level: () => level, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr, avg: Math.round(avg), level, spin }) };
 }

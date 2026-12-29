@@ -1,0 +1,12 @@
+// Varje sorts drake och troll ska gå att se: rätt storlek, på rätt plats och synlig
+import { createRequire } from 'module'; import assert from 'assert'; const { chromium } = createRequire('/')('playwright'); const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true }), errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.addInitScript(() => { localStorage.setItem('cinderwyrm-1', JSON.stringify({ v: 3, node: 'green', world: 7, done: [], level: 12, path: 'ember', path2: 'magma', ups: {}, hoard: 0, nest: { egg: 2 }, stance: 'blue' })); localStorage.setItem('cinderwyrm-1-gfx', 'low'); localStorage.setItem('cinderwyrm-1-tips', '{"fly":1,"fire":1,"dive":1,"shop":1,"grab":1}'); });
+await p.goto('http://localhost:8123/#test'); await p.waitForFunction(() => window.test); await p.evaluate(() => { test.S.pending = 0; test.S.kinA.wants = () => -1; }); await p.tap('#cont'); await p.waitForTimeout(500); const out = [];
+const n = await p.evaluate(() => test.S.pois.filter(q => q.guard === 'wyvern').length);
+for (let i = 0; i <= n; i++) {
+  await p.evaluate(i => { clearInterval(window.hold); const S = test.S, D = S.dragon; test.go('play'); const at = S.pois.filter(q => q.guard === 'wyvern')[i] || S.big.regs[4]; window.hold = setInterval(() => { S.pending = 0; D.hp = D.maxHp; const u = S.units.find(u => u.type === 'wyvern' && u.hp > 0 && Math.hypot(u.x - at.x, u.z - at.z) < 120); window.u = u; D.x = (u || at).x + 9; D.z = (u || at).z + (u ? 7 : 40); }, 60); }, i);
+  await p.waitForFunction(() => window.u, null, { timeout: 15000 }); const t0 = Date.now(); await p.waitForFunction(() => test.view.beasts.wyv.some(w => w.u === window.u), null, { timeout: 8000 }).catch(() => {}); if (Date.now() - t0 > 1500) console.log('ritad efter ms', Date.now() - t0); await p.waitForTimeout(1200);
+  out.push(await p.evaluate(() => { const w = test.view.beasts.wyv.find(w => w.u === u); return { sort: u.duel ? 'duell' : 'vakt', ritad: !!w, synlig: !!w?.d.root.visible, skala: +w?.d.scale.toFixed(2), avst: +Math.hypot(w?.d.root.position.x - u.x, w?.d.root.position.z - u.z).toFixed(1) }; })); if (i === 0 || i === n) await p.screenshot({ path: `shots/V-${i}.png` });
+}
+const rest = await p.evaluate(() => { const v = test.view.beasts; return [v.dragon.scale, ...v.brood.map(d => (d.scale))]; }); console.log(out, rest, errs); await b.close();
+assert(out.length > 1 && out.every(o => o.ritad && o.synlig && o.skala > .3 && o.avst < 5) && rest.every(s => s > .1) && !errs.length);
