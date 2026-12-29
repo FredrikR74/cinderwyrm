@@ -51,15 +51,21 @@ export const hidden = (q, n = 2) => { const d = full(q); return Object.keys(LOOK
 // name, lord, what to do, how the task is counted, what the side camps are
 export const REGT = {
   home: ['Homelands', '', '', '', 'Burn the raider camps'],
-  plains: ['Golden Plains', 'Ser Brannoc', 'Burn the supply depots', 'Their army can\'t hold the fort without food.', 'Burn the war camps'],
-  forest: ['Darkwood', 'The Broodmother', 'Burn the spider dens', 'As long as the dens stand, the brood keeps coming.', 'Clear the harpy roosts'],
-  coast: ['Wreck Coast', 'Stormshriek', 'Sink the war fleet', 'The ships in the bay keep the fort supplied.', 'Burn the raider camps'],
-  marsh: ['Mourning Marsh', 'The Mist Queen', 'Shatter the obelisks', 'Kill the guards first. They shield the stone.', 'Burn the witch camps'],
+  plains: ['Golden Plains', 'Ser Brannoc', 'Destroy the supply depots', 'They\'re packed with powder. Throw a boulder at one!', 'Burn the war camps'],
+  forest: ['Darkwood', 'The Broodmother', 'Collapse the spider dens', 'Fire barely scratches them. Dive to cave them in.', 'Clear the harpy roosts'],
+  coast: ['Wreck Coast', 'Stormshriek', 'Sink the war fleet', 'Their cannons are on the sides. Attack from behind!', 'Burn the raider camps'],
+  marsh: ['Mourning Marsh', 'The Mist Queen', 'Kill the dragon Redscythe', 'She rules the fog, and no one reaches the fort while she lives.', 'Burn the witch camps'],
   mine: ['Ironhills', 'The Grinder', 'Escort the siege wagons', 'Walk them through the pass and they\'ll break the gate.', 'Burn the war camps'],
-  frost: ['Frostridge', 'Old Rimejaw', 'Light every beacon', 'Each one burns for 90 seconds. Be quick!', 'Clear the harpy roosts'],
-  heath: ['Ashen Heath', 'The Ash Prince', 'Kill the dragon Redscythe', 'She circles the fort and answers to no one.', 'Burn the cult camps'],
+  frost: ['Frostridge', 'Old Rimejaw', 'Light every beacon', 'Each one burns for a minute. Be quick!', 'Clear the harpy roosts'],
+  heath: ['Ashen Heath', 'The Ash Prince', 'Shatter the obelisks', 'Fire can\'t touch them. Fly close and lure their own lightning into them.', 'Burn the cult camps'],
   capital: ['Capital', '', '', '', 'Burn the war camps'],
 };
+// Det man får för gott när ett landskap blir fritt
+export const GIFT = {
+  plains: ['Powder Boulders', 'Boulders you throw explode in a wide blast.'], forest: ['Silkwing', 'Your dive slows every enemy around you.'], coast: ['Seahawk', 'Your dive is ready much sooner.'], marsh: ['Mistform', 'When you\'re nearly dead, you turn to mist and can\'t be hurt for 3 seconds.'],
+  mine: ['Earthshaker', 'Diving into an enemy sends out a shockwave.'], frost: ['Cold Snap', 'Staggering a boss freezes nearby enemies and keeps it down longer.'], heath: ['Wildfire', 'Enemies you kill can burst into flames.'],
+};
+export const GRIP = { depot: 'Throw a boulder at it', den: 'Dive into it', ship: 'Attack from behind', obelisk: 'Lure its lightning into it' };
 export const DUELN = () => 'Redscythe';
 export const SITET = { depot: 'Supply Depot', den: 'Spider Den', obelisk: 'Obelisk', ship: 'Warship', beacon: 'Frozen Beacon', camp: 'Enemy Camp', roost: 'Harpy Roost' };
 export const MUTT = { swift: 'Swift', giant: 'Giant', molten: 'Molten', leech: 'Vampiric', armored: 'Armored', split: 'Splits when killed', storm: 'Stormcaller', frost: 'Freezing', volley: 'Triple shot' };

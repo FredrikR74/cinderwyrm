@@ -1,7 +1,7 @@
 import { BIG, RELICS, modsFor, bonusOf, rng, createSim, migrate, open, UPGRADES, REALMS, PATHS, UNITS, MAX_LEVEL, HALF_X, HALF_Z, NESTS, clamp } from './sim.js';
 import { eggs, nameOf } from './genes.js';
 import { SLOTS, BAG } from './items.js';
-import { REGT, DUELN, MUTT, UNITT, foeName, RARITY, SLOTT, itemName, affix, MODT, RELT, TRAITT, looks, hidden, CHIEF, CARD, SHOPT, REALM, twist, SITET, STATT } from './text.js';
+import { REGT, GIFT, GRIP, DUELN, MUTT, UNITT, foeName, RARITY, SLOTT, itemName, affix, MODT, RELT, TRAITT, looks, hidden, CHIEF, CARD, SHOPT, REALM, twist, SITET, STATT } from './text.js';
 import { createView, BIOME, QUALITY } from './view.js';
 import * as audio from './audio.js';
 
@@ -46,7 +46,7 @@ function readInput() {
 
 // ---- mål och tips ----
 let learned = {}; try { learned = JSON.parse(localStorage.getItem(KEY + '-tips')) || {}; } catch { }
-let reds = 0; const learn = k => { if (!learned[k]) { learned[k] = 1; try { localStorage.setItem(KEY + '-tips', JSON.stringify(learned)); } catch { } } };
+let reds = 0; const sites = {}; const learn = k => { if (!learned[k]) { learned[k] = 1; try { localStorage.setItem(KEY + '-tips', JSON.stringify(learned)); } catch { } } };
 let note = '', noteT = 0; const say = (s, t = 3.5) => { note = s; noteT = t; };
 const names = () => S.flip ? ['the Shadow Realm', 'Nordvall'] : ['Nordvall', 'the Shadow Realm'];
 const SIDEQ = { caravan: 'Keep the caravan alive', gold: 'Stop the gold wagon', egg: 'Steal the dragon egg', bounty: 'Bounty' };
@@ -57,11 +57,14 @@ function hint() {
   if (!learned.fly) return ['Drag with your left thumb to fly. Drag just a little to turn on the spot.'];
   if (!learned.fire) return ['Hold Fire to burn what\'s in front of you.', near()];
   if (!learned.dive) return ['Tap Dive to crash into enemies and heal.', near()];
+  if (S.big) { const s = S.big.regs[S.big.here].sites.find(b => b.hp > 0 && GRIP[b.kind] && Math.hypot(b.x - D.x, b.z - D.z) < 48); if (s && !learned['g-' + s.kind]) return [{ depot: 'Grab a boulder and throw it at the depot. Boom!', den: 'Dive into the den to cave it in.', ship: 'Get behind the ship. Its cannons are on the sides.', obelisk: 'Fly close to the obelisk, then slip away as the red circle appears.' }[s.kind], s]; }
   if (D.egg) return ['Bring the egg to your nest!', NEST];
   if (D.hp < D.maxHp * .3) return ['Badly hurt! Rest in your nest to heal.', NEST];
   const al = S.alarms.find(a => a.lvl > 1); if (al && !S.big) return [alarmText(al), al];
-  if (D.gold >= 60) return [`You\'re carrying ${D.gold} gold. Drop it off at your nest.`];
+  if (D.gold >= (S.big ? 300 : 60)) return [`You\'re carrying ${D.gold} gold. Drop it off at your nest.`];
   if (!learned.shop && D.hoard >= 120) return ['You can afford a wyrmling. Open your nest.', NEST];
+  if (!learned.power && D.path && D.powCd <= 0) return ['Tap your new power button. It recharges on its own.'];
+  if (!learned.roar && D.ups.roar && D.roarCd <= 0) return ['Tap Roar to scare enemies off. It also breaks a boss\'s gold ring.'];
   if (!learned.grab && D.level >= 2) return ['Tap Grab to pick up an enemy or a boulder. Tap again to throw.'];
   return [''];
 }
@@ -90,7 +93,7 @@ function track() {
   if (S.big && !S.big.open()) { const p = el('div', 'pips'); p.append(el('span', '', 'Lands freed')); for (let k = 0; k < 5; k++) p.append(el('u', k < free ? 'on' : '')); l.push(p); }
   $('track').replaceChildren(...l); $('track').setAttribute('aria-label', `Quest: ${q.title}. ${s.t}. Open the quest log`); return q;
 }
-const uName = u => u.lord !== undefined ? REGT[S.big.regs[u.lord].k][1] : u.duel ? DUELN() : u.treasure ? UNITT[u.type] : u.chief >= 0 ? CHIEF(u.chief) : u.rank > 1 ? foeName(u) : UNITT[u.type];
+const uName = u => u.lord !== undefined ? REGT[S.big.regs[u.lord].k][1] : u.duel ? DUELN() : u.teach ? 'Drill Captain' : u.treasure ? UNITT[u.type] : u.chief >= 0 ? CHIEF(u.chief) : u.rank > 1 ? foeName(u) : UNITT[u.type];
 const wild = () => S.units.filter(u => (u.type === 'troll' || u.type === 'wyvern' || u.chief >= 0 || u.rank) && u.hp > 0 && !u.gone && S.foe(u) && Math.hypot(u.x - S.dragon.x, u.z - S.dragon.z) < (u.lord !== undefined || u.duel ? 60 : u.rank === 1 ? 22 : 36)).sort((a, b) => rankOf(b) - rankOf(a))[0];
 const rankOf = u => u.lord !== undefined || u.duel ? 9 : u.chief >= 0 ? 5 : u.rank || 3;
 const alarmText = a => a.kind === 'region' ? regName(a.reg) + ' is under attack!' : a.kind === 'castle' ? 'Your castle is under attack!' : 'Your ' + ['left', 'middle', 'right'][a.l ?? a.lane] + (a.kind === 'fort' ? ' fort is about to fall!' : ' tower is about to fall!');
@@ -195,8 +198,8 @@ function regInfo() {
   const W = S.big, t = W.regs[W.target], r = t.state === 3 && !W.look ? targetReg() : W.look ? W.regs[W.look] : t, d = el('div', 'reg' + (S.big.attack && S.quest ? ' busy' : '')), [k, v] = r.def.boon || [], a = raid(), x = sideQuest();
   const goal = W.open() ? 'Storm ' + regName(8) : 'Free five lands, then storm ' + regName(8); d.append(el('b', 'main', goal), qbar({ t: 'Lands freed', n: Math.min(5, W.free()), of: 5, f: W.free() / 5, done: W.open() })); if (a) d.append(qbar(a, 'bad')); if (x) d.append(qbar(x, 'side'));
   d.append(el('b', '', regName(r.i) + (r.state === 3 ? ' is free' : ', level ' + Math.max(r.lvl, r.base))));
-  if (r.state === 3) d.append(el('span', '', r.guard ? `Garrison of ${r.guard} standing guard.` : 'No garrison. Send reinforcements from your nest.'));
-  else { d.append(...W.steps(r).map(s => qbar({ ...s, t: stepText(r, s) }))); if (k) d.append(el('em', '', 'Reward: ' + affix(k, v) + ' and a nest')); }
+  if (r.state === 3 && r.i) { const w = el('em', '', GIFT[r.k][0]); w.append(el('span', 'gd', ': ' + GIFT[r.k][1])); d.append(w); } if (r.state === 3) d.append(el('span', '', r.guard ? `Garrison of ${r.guard} standing guard.` : 'No garrison. Send reinforcements from your nest.'));
+  else { d.append(...W.steps(r).map(s => qbar({ ...s, t: stepText(r, s) }))); if (k) { const w = el('em', '', `Reward: ${GIFT[r.k][0]}, ${affix(k, v)}`); w.append(el('span', 'gd', '. ' + GIFT[r.k][1])); d.append(w); } }
   if (r.camps?.length && r.i < 8) { const n = r.camps.filter(b => b.hp <= 0).length; d.append(qbar({ t: 'Optional: ' + REGT[r.k][4].toLowerCase(), n, of: r.camps.length, f: n / r.camps.length, done: n === r.camps.length }, 'side opt')); }
   const l = el('div', 'lands'); for (const q of W.regs) if (q.i && q.i < 8) { const b = el('button', (q.i === r.i ? 'on ' : '') + (q.state === 3 ? 'free' : '')); b.id = 'land-' + q.i; b.append(el('span', '', regName(q.i).replace(/^The /, '')), el('small', '', q.state === 3 ? 'Free' : 'Lv ' + Math.max(q.lvl, q.base))); b.onclick = () => pickLand(q.i); l.append(b); } d.append(l); return d;
 }
@@ -216,7 +219,7 @@ function hud(dt) {
   hide('gearb', !D.bag.length && !Object.keys(D.gear).length); { const n = D.bag.filter(S.better).length; hide('gearn', !n); text('gearn', n); } toasts(dt);
   const w0 = wild(), f = S.rival || w0 || (S.focus?.hp > 0 && S.focus.kind !== 'house' && Math.hypot(S.focus.x - D.x, S.focus.z - D.z) < 40 ? S.focus : null); hide('foe', !f);
   { const w = f?.wind > 0 ? f.red ? 'red' : 'gold' : f?.daze > 0 ? 'daze' : '', can = w === 'gold' && D.diveCd <= 0 && Math.hypot(f.x - D.x, f.z - D.z) < D.vmax * 1.7; set('foetell', w, (e, v) => $('foe').dataset.w = v); set('divetell', can, (e, v) => $('dive').classList.toggle('now', v)); }
-  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ' · Lv ' + f.lvl : '') : f.kind === 'lair' ? 'Hunters\' Camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle is shielded')); width('foehp', f.hp / f.maxHp); { const l = f.wind > 0 ? [f.red ? 'Get clear!' : 'Dive now!'] : f.daze > 0 ? ['Staggered: double damage'] : [f.treasure ? 'Optional: guards a treasure chest' : f.lord !== undefined || f.duel || f === S.rival ? 'Quest target' : '', (f.mut || []).map(m => MUTT[m]).join(', ')].filter(Boolean); hide('foemut', !l.length); if (l.length) text('foemut', l.join(' · ')); set('foeopt', !!f.treasure, (e, v) => $('foe').classList.toggle('opt', v)); } set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
+  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ' · Lv ' + f.lvl : '') : f.kind === 'lair' ? 'Hunters\' Camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle is shielded')); width('foehp', f.hp / f.maxHp); { const l = f.wind > 0 ? [f.red ? 'Get clear!' : 'Dive now!'] : f.daze > 0 ? ['Staggered: double damage'] : [GRIP[f.kind] && !(f.crack > 0) ? GRIP[f.kind] : f.crack > 0 ? 'Cracked open: burn it!' : f.teach ? 'Too tough for fire. Dive into the gold ring!' : f.shell ? 'Rock-hard. Throw a boulder at him!' : '', f.treasure ? 'Optional: guards a treasure chest' : f.lord !== undefined || f.duel || f === S.rival ? 'Quest target' : '', (f.mut || []).map(m => MUTT[m]).join(', ')].filter(Boolean); hide('foemut', !l.length); if (l.length) text('foemut', l.join(' · ')); set('foeopt', !!f.treasure, (e, v) => $('foe').classList.toggle('opt', v)); } set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
   let show = false; if (at) { const p = view.project(at.x, S.terrain.height(at.x, at.z) + 2, at.z), w = innerWidth, h = innerHeight; if (p.back || p.x < 0 || p.x > w || p.y < 0 || p.y > h) { let dx = at.x - D.x, dy = at.z - D.z; const k = Math.min((w / 2 - 34) / Math.max(1e-3, Math.abs(dx)), (h / 2 - 96) / Math.max(1e-3, Math.abs(dy))); show = true; $('arrow').style.transform = `translate(${w / 2 + dx * k}px,${h / 2 + dy * k}px) rotate(${Math.atan2(dx, -dy)}rad)`; } } hide('arrow', !show); hunt();
   if ((mapT -= dt) < 0) { mapT = .1; drawMap(); }
 }
@@ -308,7 +311,7 @@ function events() {
     view.event(e); audio.play(e.t, e, S.dragon);
     if (e.t === 'windup' && !learned[e.red ? 'red' : 'gold']) say(e.red ? 'Red ring: you can\'t stop this one. Get clear!' : 'Gold ring: dive into it now to stagger it!', 3);
     if (e.t === 'stagger') { learn('gold'); say('Staggered! It takes double damage.', 2); } if (e.t === 'windup' && e.red) reds++ > 1 && learn('red');
-    if (e.t === 'fire') learn('fire'); if (e.t === 'bite') learn('dive'); if (e.t === 'grab') learn('grab'); if (e.t === 'power') learn('power');
+    if (e.t === 'fire') learn('fire'); if (e.t === 'bite') learn('dive'); if (e.t === 'grab') learn('grab'); if (e.t === 'power') learn('power'); if (e.t === 'roar') learn('roar');
     if (S.big || e.t === 'item' || e.t === 'melt') bigEvents(e);
     if (e.t === 'rival') say(bossName() + ' is here!', 5); if (e.t === 'rivalDead' && !S.big) { say(bossName() + ' is dead. The castle is defenseless!', 5); keep(); }
     if (e.t === 'hunters') say(e.chief >= 0 ? CHIEF(e.chief) + ' is hunting you!' : 'The king calls his hunters!', 4);
@@ -319,13 +322,14 @@ function events() {
     if (e.t === 'raid') say('Thieves are after your hoard.', 3); if (e.t === 'loot') say(`A thief got away with ${e.n} gold. Catch it to earn it back, and then some!`, 4); if (e.t === 'gone') say('The thief escaped.', 2); if (e.t === 'back') { say(`${e.n} stolen gold is back in your hoard.`, 3); keep(); } if (e.t === 'saved') say('Got the thief! Grab your gold.', 3);
     if (e.t === 'lair') { say('The hunters\' camp is burning. They won\'t bother you for five minutes.', 5); keep(); } if (e.t === 'lairUp') say('The dragon hunters are back.', 3);
     if (e.t === 'hoard') { say(`${e.n} gold added to your hoard.`, 2.2); keep(); }
+    if (e.t === 'collapse' && GRIP[e.kind] && !(S.dragon.dead)) { sites[e.kind] = (sites[e.kind] || 0) + 1; if (sites[e.kind] > 1) learn('g-' + e.kind); }
     if (e.t === 'collapse' && e.kind === 'tower') { say(e.side || S.both ? 'Watchtower down!' : 'You lost a tower!'); keep(); }
     if (e.t === 'nograb') say('Nothing to grab here.', 1.4); if (e.t === 'erupt') say('Eruption! Stay out of the red circles.', 3);
     if (e.t === 'quest') say({ caravan: 'Side quest: a friendly caravan is on the road. Keep it alive!', gold: 'Side quest: stop the gold wagon before it reaches the castle!', egg: 'Side quest: a village is hiding a dragon egg. Go get it!', bounty: `Side quest: there's a bounty on ${foeName(S.quest?.at || {})}.` }[e.kind], 5);
     if (e.t === 'questEnd') { say(!e.ok ? 'Side quest failed.' : e.kind === 'egg' && S.nest.egg < 4 && S.brood.length ? 'The egg has hatched. You have a new wyrmling!' : 'Side quest complete!', 4); audio.play(e.ok ? 'level' : 'nograb'); keep(); }
     if (e.t === 'alarm' && !S.big) say(alarmText(e), 4);
     if (e.t === 'capture') { const ok = e.side === 2 || e.side === 0 && !S.both; say(ok ? 'Fort captured!' : 'The enemy captured a fort.'); if (ok) keep(); }
-    if (e.t === 'tribute') { say('The village surrenders and starts paying you gold.', 4); keep(); } if (e.t === 'income') say(`Your villages sent ${e.n} gold.`, 2.5);
+    if (e.t === 'tribute') { say('The village surrenders and starts paying you gold.', 4); keep(); } if (e.t === 'income' && !S.big) say(`Your villages sent ${e.n} gold.`, 2.5);
     if (e.t === 'found') say(e.kind === 'chest' ? 'You found a treasure chest!' : 'You found an old shrine.'); if (e.t === 'guarded') say('Something is guarding this chest. Kill it first.', 2.5); if (e.t === 'chest') { say('It\'s open. Grab the gold!'); keep(); }
     if (e.t === 'shrine') say(BUFF(e.k), 3.5); if (e.t === 'miniboss') say(UNITT[e.unit] + ' slain!'); if (e.t === 'nest') { say('New nest built. You can heal and store gold here.', 4); keep(); }
     if (e.t === 'over') end();
@@ -339,13 +343,13 @@ function bigEvents(e) {
   if (e.t === 'enter') say(r.state === 3 ? n : r.i === 8 && !S.big.open() ? `${n}. The castle is shielded until five lands are free.` : r === targetReg() && r.state === 0 ? `${n}. ${REGT[r.k][3]}` : `${n}, level ${e.lvl}`, r.state === 3 ? 2 : 5);
   if (e.t === 'site' && e.n) say(`${e.n} to go!`, 2.5); if (e.t === 'camp') { say(e.n ? `Camp destroyed. ${e.n} left in ${n}.` : `Every camp in ${n} is gone. Bonus loot!`, 3.5); keep(); } if (e.t === 'beacon') say(`Beacon lit, ${e.n} of ${e.of}. Get to the next one!`, 3.5); if (e.t === 'beaconOut') say('A beacon burned out!', 3);
   if (e.t === 'opened') { say('The fort is wide open. Burn it down!', 4); keep(); } if (e.t === 'lord') { say(REGT[r.k][1] + ' comes for you!', 4.5); audio.play('rival'); }
-  if (e.t === 'boon') boon = affix(e.k, e.v); if (e.t === 'freed') { say(e.first ? `${n} is free! You gain ${boon}, for good.` : n + ' is yours again!', 7); keep(); if (S.big.free() === 5 && e.first) setTimeout(() => say(`Five lands are free. The shield over ${regName(8)} is gone!`, 7), 7000); }
+  if (e.t === 'taught') say('That\'s how you beat the big ones: wait for gold, then dive.', 5); if (e.t === 'crack') say(e.k === 'golem' ? 'His armor is cracked. Burn him now!' : 'The obelisk is cracked. Burn it now!', 2.5); if (e.t === 'mist') say('Mistform! Nothing can touch you for 3 seconds.', 3);
+  if (e.t === 'freed') { say(e.first ? `${n} is free! New power: ${GIFT[r.k][0]}. ${GIFT[r.k][1]}` : n + ' is yours again!', 7); keep(); if (S.big.free() === 5 && e.first) setTimeout(() => say(`Five lands are free. The shield over ${regName(8)} is gone!`, 7), 7000); }
   if (e.t === 'attack') say(e.reg ? `Counterattack! An army is marching on ${n}.` : 'An army is marching on your castle!', 5); if (e.t === 'battle') say('They\'re here! Kill the captain and the rest will run.', 4);
   if (e.t === 'held') { say(e.guard ? `Your garrison held ${n}.` : (e.reg ? n : 'Your castle') + ' is safe!', 4.5); keep(); } if (e.t === 'lost') { say(`${n} has fallen. Burn its fort to take it back.` + (S.big.breach() ? ' Your castle is exposed!' : ''), 6); keep(); } if (e.t === 'homeHit') { say(`They broke through! Your castle is down to ${Math.round(e.f * 100)}%. Rebuild it from your nest.`, 6); keep(); }
   if (e.t === 'convoy') say('The wagons are rolling. Stay close!', 4); if (e.t === 'ambush') say('Ambush!', 2.5); if (e.t === 'convoyLost') say('You lost the wagons. More are on their way to the start of the road.', 5);
   if (e.t === 'woke') say('You woke a treasure guard. Fight it for the chest, or fly on.', 3);
 }
-let boon = '';
 function end() {
   const win = S.over === 'win', D = S.dragon, base = S.keep(), all = win && Object.keys(REALMS).every(k => k === S.node || base.done.includes(k)), last = win && S.node === 'volcano';
   $('endtitle').textContent = win ? 'Victory!' : 'Defeat';

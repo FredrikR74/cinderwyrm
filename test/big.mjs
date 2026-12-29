@@ -10,7 +10,7 @@ export function playBig(save, path = 'ember', max = 6000, stop) {
     else { g = W.goal(1); if (S.rival) t = S.rival; else { const f = g.at; t = f; if (g.k !== 'go' || dist(f) < 200) for (const u of S.units) if (S.foe(u) && u.type !== 'deer' && !u.sleep) { const l = dist(u); if (l < b) { b = l; t = u; } } if ((g.k === 'lord' || g.k === 'duel') && dist(f) < 70) t = f; if (g.k === 'beacons' && dist(f) < 200) t = f; } }
     const l = t ? dist(t) || 1 : 1, k = home ? (l < 5 ? 0 : 1) : l > 10 ? 1 : .3, dodge = S.bombs.some(b => b.hits !== 'foes' && Math.hypot(b.x - D.x, b.z - D.z) < b.r + 3) ? 1.2 : 0, a = Math.atan2(t.x - D.x, t.z - D.z) + dodge;
     S.input.x = Math.sin(a) * (dodge ? 1 : k); S.input.z = Math.cos(a) * (dodge ? 1 : k); const q = Math.random();
-    S.input.fire = !home && l < D.range + 5; S.input.dive = !home && l < 24 && q < .01; S.input.power = !home && l < 25; S.input.roar = q > .4 && q < .405;
+    S.input.fire = !home && l < D.range + 5; S.input.dive = !home && l < 24 && (t.wind > 0 && !t.red && t.wind < .8 || g?.k === 'dens' && t.kind === 'den' && l < 16 || q < .01); S.input.power = !home && l < 25; S.input.roar = q > .4 && q < .405;
     const s0 = performance.now(); S.step(1 / 40); steps++; worst = Math.max(worst, performance.now() - s0);
     if (D.site > 0 && D.hoard > 400) S.buildNest(D.site); if (D.atNest) for (const o of S.shop()) if (o.ok && D.hoard > o.cost + 50 && (o.id !== 'troops' || W.regs.some(r => r.state === 3 && !r.guard))) S.buy(o.id);
     for (let i = D.bag.length - 1; i >= 0; i--) if (D.bag[i] && S.better(D.bag[i])) S.equip(i); if (D.bag.length > 12) S.meltWorse();
