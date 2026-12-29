@@ -37,7 +37,7 @@ export function makeBoss({ S, H, R, lob, hurtDragon, emit, enemy }) {
     if (o.daze > 0) { o.daze -= dt; return 'daze'; }
     if (o.dash > 0) {
       o.dash -= dt; o.yaw = o.dir; o.x += Math.sin(o.dir) * 46 * dt; o.z += Math.cos(o.dir) * 46 * dt;
-      if (!o.hit && !D.dead && l < 3.2 + D.scale) { o.hit = 1; if (D.dive > 0) emit('dodge', { x: D.x, y: D.y, z: D.z }); else hurtDragon(24 * k(o), o); } if (o.dash <= 0 && --o.combo > 0) start(o, 'dash', .62); return 'dash';
+      if (!o.hit && !D.dead && l < 3.2 + D.body) { o.hit = 1; if (D.dive > 0) emit('dodge', { x: D.x, y: D.y, z: D.z }); else hurtDragon(24 * k(o), o); } if (o.dash <= 0 && --o.combo > 0) start(o, 'dash', .62); return 'dash';
     }
     if (o.wind > 0) { o.wind -= dt; if (o.wind <= 0) { const a = o.act; o.act = null; if (!D.dead) ACT[a](o); o.bcd = (only ? 2.6 : rage(o) ? 1.5 : 2.1) + (a === 'nova' ? .5 : 0); } return 'wind'; }
     if (o.bcd > 0 || D.dead || D.landed || l > reach) return '';

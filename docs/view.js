@@ -4,7 +4,8 @@ import { HALF_X, HALF_Z, NESTS, NEST, CASTLE_Z, VOLCANO, clamp, smooth, rng } fr
 import * as G from './models.js';
 import { V, C, merge, ball, box, cone, cyl, material } from './models.js';
 import { Dragon } from './dragon.js';
-import { lookOf, wild, breed } from './genes.js';
+import { lookOf, wild, kinLook } from './genes.js';
+import { stage } from './kin.js';
 import { BIOME, biomeOf, buildWorld } from './world.js';
 export { BIOME };
 const MUTC = { swift: '#fff29a', giant: '#ffcfa8', molten: '#ff9a5a', leech: '#ff8a9a', armored: '#c4d2e6', split: '#b8f0a0', storm: '#b0b8ff', frost: '#a8e8ff', volley: '#e6b8ff' }, MUTP = { molten: 'ember', storm: 'bolt', frost: 'snow', leech: 'shade' };
@@ -57,8 +58,9 @@ export function createView(canvas) {
   let lift = 0;
   let guest = null; // en drake som visas upp i kläckningen eller ättlingasalen
   const foeLook = (o, k) => lookOf({ dna: wild(rng(S.seed + k * 7 + 5)), over: o });
-  const babe = i => ({ dna: breed(S.dragon.dna, wild(rng(S.seed + i * 31)), rng(S.seed + i * 17 + 3)), path: S.dragon.path, path2: S.dragon.path2 });
-  function show(o) { guest = o; const s = dragon.scale; dragon.remove(); dragon = new Dragon(scene, lookOf(o || S.dragon)); dragon.scale = o ? 1.05 : s; shades(q.sh > 0); }
+  const kinSig = k => [k.role, stage(k), k.el, k.armor, S.dragon.path, S.dragon.path2].join();
+  const GS = o => o.kin ? [.72, .92, 1.05][stage(o.kin)] : 1.05;
+  function show(o) { guest = o; const s = dragon.scale; dragon.remove(); dragon = new Dragon(scene, o?.kin ? kinLook(o.kin, S.dragon, stage(o.kin)) : lookOf(o || S.dragon)); dragon.scale = o ? GS(o) : S.dragon.body; shades(q.sh > 0); }
   function build(sim) {
     if (scene) scene.traverse(o => { o.geometry?.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); });
     S = sim; first = true; R = rng(5); B = biomeOf(S); brood = []; scene = new THREE.Scene(); const sk = s => s > 1 ? 2 : S.flip ? 1 - s : s;
@@ -96,7 +98,7 @@ export function createView(canvas) {
       const fin = s => new THREE.CircleGeometry(2.2, 9, 0, 1.9); boss.head = new THREE.Mesh(merge([[ball(1, 3).scale(1.35, 1.05, 1.5), c, 0, .1, 0], [ball(1, 3).scale(.95, .55, 1.6), c, 0, .15, 1.7], [ball(1, 2).scale(.85, .3, 1.5), '#ffe0a8', 0, -.6, 1.4, .25], ...[1, -1].flatMap(s => [[ball(.33, 2), '#fff27a', s * .95, .55, .8], [ball(.17, 1), '#140a08', s * 1.12, .6, 1.02], [fin(), f, s * .9, .1, -.5, 0, s > 0 ? -.5 : 3.64, s * .1], [fin(), f, s * .9, .1, -.52, 0, s > 0 ? 2.64 : .5, 0], ...[0, 1, 2, 3].map(i => [cone(.1, .5, 5), '#fff', s * (.75 - i * .1), -.35, 1.2 + i * .5, 3.14])]), [G.horn([[0, 1, .2], [0, 2.2, -.3], [0, 2.6, -1.8]], .45, '#ffd86a', '#fff'), f]]), vc({ side: THREE.DoubleSide })); boss.head.castShadow = true; boss.add(boss.head); scene.add(boss); }
     if (boss) boss.visible = false;
     trolls = []; wyv = []; newTroll = u => ({ u, o: S.big && S.big.regs[S.big.here].k === 'frost' ? giant() : giant('#8fa35c', '#55682f', '#c9b98a', '#ffd24a', '#6b4a2c') }); newWyv = u => ({ u, duel: !!u.duel, d: new Dragon(scene, foeLook(u.duel ? DUEL : WYVERN, u.x | 0), 1) });
-    dragon = new Dragon(scene, lookOf(guest || S.dragon)); rival = S.node === 'green' || S.node === 'volcano' ? new Dragon(scene, foeLook(S.node === 'volcano' ? ASH : SHADOW, 3)) : null; if (rival) rival.visible = false; dragon.scale = S.dragon.scale;
+    dragon = new Dragon(scene, lookOf(guest || S.dragon)); rival = S.node === 'green' || S.node === 'volcano' ? new Dragon(scene, foeLook(S.node === 'volcano' ? ASH : SHADOW, 3)) : null; if (rival) rival.visible = false; dragon.scale = S.dragon.body;
     // bråte och partiklar
     deb = inst(box(1, 1, 1), new THREE.MeshLambertMaterial(), debris.length, 1); deb.setColorAt(0, C('#fff')); for (const p of part) p.life = 0; for (const p of debris) p.life = 0;
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const cx = cv.getContext('2d'); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = Math.sqrt(i / 26) * 32, x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r, k = 30 - r * .34, g = cx.createRadialGradient(x, y, 0, x, y, k); g.addColorStop(0, `rgba(255,255,255,${.34 - r * .005})`); g.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = g; cx.fillRect(0, 0, 128, 128); } const tex = new THREE.CanvasTexture(cv);
@@ -149,6 +151,12 @@ export function createView(canvas) {
     else if (e.t === 'chest') burst('gold', e.x, e.y + 1, e.z, 50, 17, 1.2, .8, -14);
     else if (e.t === 'shrine') { ringOf('ice', e.x, e.y + 2, e.z, 40, 20, .8, 1.3); burst('magic', e.x, e.y + 3, e.z, 30, 14, 1, 1); }
     else if (e.t === 'stagger') { ringOf('gold', e.x, e.y + 2, e.z, 34, 22, .6, 1.1); burst('bolt', e.x, e.y + 3, e.z, 26, 18, .6, .9); shake = Math.max(shake, 1); }
+    else if (e.t === 'hatch') burst('gold', e.x, h(e.x, e.z) + 2, e.z, 40, 14, 1.1, .7, -12);
+    else if (e.t === 'kinout') burst('smoke', e.x, e.y, e.z, 14, 7, .7, 1);
+    else if (e.t === 'kingrow') { burst('bolt', e.x, e.y, e.z, 26, 12, .6, 1.1); burst('ember', e.x, e.y, e.z, 20, 9, .5, 1.2); }
+    else if (e.t === 'kinblock') { burst('bolt', e.x, e.y, e.z, 34, 14, .6, .7); shake = Math.max(shake, .5); }
+    else if (e.t === 'kinhit') burst('dust', e.x, e.y + 1, e.z, 18, 12, .8, .7);
+    else if (e.t === 'kinheal') burst('snow', e.x, e.y, e.z, 26, 8, .7, 1.2);
     else if (e.t === 'crack') { burst('stone', e.x, e.y, e.z, 26, 15, .9, 1.1, -20); burst('bolt', e.x, e.y, e.z, 14, 12, .5, .8); shake = Math.max(shake, .8); }
     else if (e.t === 'mist' || e.t === 'blink') { burst('shade', e.x, e.y + 2, e.z, 30, 11, .8, 1.6); burst('snow', e.x, e.y + 2, e.z, 16, 8, .8, 1.2); }
     else if (e.t === 'dodge') burst('gold', e.x, e.y, e.z, 8, 9, .35, .5);
@@ -202,14 +210,17 @@ export function createView(canvas) {
     } tells.instanceMatrix.needsUpdate = tells.instanceColor.needsUpdate = true;
     held.visible = D.held?.type === 'rock'; if (held.visible) { const c = claw(D); held.position.set(c.x, c.y + 1, c.z); held.rotation.y = D.yaw; }
     bombM.count = rings.count = 0; const bc = C('#fff'); for (const b of S.bombs) { if (bombM.count >= 60 || b.cx === undefined) continue; const hot = b.kind === 'ball' || b.kind === 'lava'; bombM.setMatrixAt(bombM.count, M.compose(P.set(b.cx, b.y, b.cz), Q.setFromEuler(E.set(b.t * 6, b.t * 4, 0)), Z.setScalar(b.kind === 'sky' || b.kind === 'mark' ? 0 : b.kind === 'body' ? .8 : b.r * .26))); bombM.setColorAt(bombM.count++, bc.set(hot ? '#ffd24a' : b.kind === 'net' ? '#efe4c8' : '#8d857c')); if (hot && R() < dt * 90) puff('fire', b.cx, b.y, b.cz, 0, 1, 0, .5, b.r * .3); if (hot && R() < dt * 20) puff('smoke', b.cx, b.y, b.cz, 0, 2, 0, 1.1, b.r * .25); if (b.hits !== 'foes') rings.setMatrixAt(rings.count++, M.compose(P.set(b.x, Math.max(0, H(b.x, b.z)) + .6, b.z), Q.identity(), Z.setScalar(b.r * (1.7 - .7 * b.t / b.T)))); } bombM.instanceMatrix.needsUpdate = bombM.instanceColor.needsUpdate = rings.instanceMatrix.needsUpdate = true;
-    const qu = S.quest; eggM.visible = qu?.kind === 'egg'; if (eggM.visible) { if (D.egg) { const c = claw(D); eggM.position.set(c.x, c.y + 1, c.z); } else { eggM.position.set(qu.at.x, qu.at.y + 1.6 + Math.sin(tm * 3) * .3, qu.at.z); if (R() < dt * 14) puff('gold', qu.at.x + (R() - .5) * 2, qu.at.y + 1, qu.at.z + (R() - .5) * 2, 0, 9, 0, 1.1, .5); } eggM.rotation.y = tm; }
+    const qu = S.quest; const lay = S.egg || (qu?.kind === 'egg' ? qu.at : null); eggM.visible = !!lay && !D.dead; if (eggM.visible) { if (D.egg || S.egg?.held) { const c = claw(D); eggM.position.set(c.x, c.y + 1, c.z); } else { const ly = Math.max(0, H(lay.x, lay.z)); eggM.position.set(lay.x, ly + 1.6 + Math.sin(tm * 3) * .3, lay.z); if (R() < dt * 14) puff('gold', lay.x + (R() - .5) * 2, ly + 1, lay.z + (R() - .5) * 2, 0, 9, 0, 1.1, .5); } eggM.rotation.y = tm; }
     if (qu && qu.kind !== 'egg' && R() < dt * 9) puff('gold', qu.at.x, qu.at.y + 3, qu.at.z, 0, 7, 0, .9, .5);
     // väder
     if (B.fall && !title) { const [k, rate] = B.fall; let n = dt * rate; n = (n | 0) + (R() < n % 1 ? 1 : 0); for (let i = 0; i < n; i++) { const x = look.x + (R() - .5) * 80, z = look.z + (R() - .5) * 64; k === 'rain' ? puff('ice', x, look.y + 24, z, 5, -46, 3, .75, .42) : k === 'ember' ? puff(k, x, look.y + R() * 8, z, 2, 5 + R() * 4, 0, 2.2, .4) : k === 'sand' ? puff(k, x - 20, look.y + R() * 10, z, 26, 0, 4, 1.6, 1) : puff(k, x, look.y + 26, z, 3, -11, 2, 2.6, .42); } }
     // drakar
-    while (brood.length < S.brood.length) { const v = new Dragon(scene, lookOf(babe(brood.length)), 1); v.scale = .3; v.of = D.path; v.of2 = D.path2; brood.push(v); shades(q.sh > 0); }
-    S.brood.forEach((b, i) => { let v = brood[i]; if (v.of !== D.path || v.of2 !== D.path2) { v.remove(); v = brood[i] = new Dragon(scene, lookOf(babe(i)), 1); v.scale = b.scale; v.of = D.path; v.of2 = D.path2; } v.visible = title || near(b.x, b.z, 100); v.update(b, dt, H, tm + i, !q.sh); if (b.firing) for (let j = 0; j < 2; j++) if (R() < dt * 45) { const a = b.yaw, m = v.mouth; puff({ fire: 'fire', ice: 'ice', bolt: 'bolt' }[D.element], m.x, m.y, m.z, Math.sin(a + (R() - .5) * .4) * 18, -5, Math.cos(a + (R() - .5) * .4) * 18, .42, .6); } });
-    const y0 = D.yaw; if (title === true) { if (!grip) { spin += spinV * dt; spinV *= Math.exp(-dt * 1.8); } D.yaw += spin; } else spin = spinV = tilt = 0; dragon.update(guest ? Object.assign(Object.create(D), { scale: 1.05, level: guest.level || 7 }) : D, dt, H, tm, !q.sh); D.yaw = y0; flash = Math.max(0, flash - dt * 3); dragon.flash(flash); breath(dragon, D, RAMP[D.element], D.range, D.cone, glow[0], dt);
+    S.brood.forEach((b, i) => {
+      let v = brood[i]; const sig = kinSig(b.k); if (!v || v.sig !== sig) { v?.remove(); v = brood[i] = new Dragon(scene, kinLook(b.k, D, stage(b.k)), 1); v.scale = b.scale; v.sig = sig; shades(q.sh > 0); }
+      v.visible = !guest && (title || near(b.x, b.z, 100)); v.update(b, dt, H, tm + i, !q.sh); const el = b.k.el || D.element;
+      if (b.firing) for (let j = 0; j < 2; j++) if (R() < dt * 45) { const a = b.yaw, m = v.mouth; puff({ fire: 'fire', ice: 'ice', bolt: 'bolt' }[el], m.x, m.y, m.z, Math.sin(a + (R() - .5) * .4) * 18, -5, Math.cos(a + (R() - .5) * .4) * 18, .42, .35 + b.scale * .6); }
+    });
+    const y0 = D.yaw; if (title === true) { if (!grip) { spin += spinV * dt; spinV *= Math.exp(-dt * 1.8); } D.yaw += spin; } else spin = spinV = tilt = 0; dragon.update(guest ? Object.assign(Object.create(D), { body: GS(guest), level: guest.kin ? [2, 6, 12][stage(guest.kin)] : guest.level || 7, young: guest.kin ? [1, .35, 0][stage(guest.kin)] : 0 }) : D, dt, H, tm, !q.sh); D.yaw = y0; flash = Math.max(0, flash - dt * 3); dragon.flash(flash); breath(dragon, D, RAMP[D.element], D.range, D.cone, glow[0], dt);
     const gy0 = H(D.x, D.z);
     if (D.dive > 0 && D.y - gy0 < 5) puff(gy0 < -.3 ? 'water' : 'dust', D.x + (R() - .5) * 4, Math.max(-.2, gy0) + .4, D.z + (R() - .5) * 4, 0, gy0 < -.3 ? 7 : 3, 0, .6, 1, gy0 < -.3 ? -9 : 0);
     net.visible = D.net > 0; if (net.visible) { const k = dragon.scale * 4.2 * Math.min(1, D.net * 3); net.position.set(D.x, D.y, D.z); net.scale.set(k, k * .55, k); net.rotation.set(0, D.yaw + Math.sin(tm * 9) * .08, Math.sin(tm * 13) * .08); }
@@ -231,7 +242,7 @@ export function createView(canvas) {
     if (title === 'level') { const k = { fire: 'ember', ice: 'ice', bolt: 'bolt' }[D.element] || 'ember'; for (let i = 0; i < 2; i++) { const a = R() * 6.28, q = (3 + R() * 9) * D.scale; puff(k, D.x + Math.sin(a) * q, D.y - 7, D.z + Math.cos(a) * q, 0, 7 + R() * 6, 0, 1.4, .45); } }
     // kamera
     if (title !== 'nest' && title !== 'level') turn0 = null; if (title) { const up = title === 'level', den = title === 'nest' || up, side = guest || den, a = (den ? D.yaw + denTurn(dragon.scale) : 1.72) + Math.sin(tm * .13) * .2, wide = W > HH, r = (wide ? up ? 31 : den ? 25 : side ? 23 : 22 : den ? 33 : side ? 30 : 37) * (.42 + dragon.scale * .8); look.set(D.x, D.y - 8, D.z);
-      const cx = D.x + Math.sin(a) * r, cz = D.z + Math.cos(a) * r; camera.position.set(cx, Math.max(D.y + (up ? r * .16 : den ? r * .3 : 3.2 + tilt * r), H(cx, cz) + 2), cz); camera.lookAt(D.x, D.y + (wide ? .8 : 2.2), D.z); if (up) camera.setViewOffset(W, HH, 0, HH * (wide ? .13 : .2), W, HH); else if (wide) camera.setViewOffset(W, HH, -W * (side ? .27 : .23), 0, W, HH); else if (side) camera.setViewOffset(W, HH, 0, HH * (den ? .27 : .2), W, HH); else camera.setViewOffset(W, HH, 0, HH * .05, W, HH); first = true; }
+      const cx = D.x + Math.sin(a) * r, cz = D.z + Math.cos(a) * r; camera.position.set(cx, Math.max(D.y + (up ? r * .16 : den ? r * .3 : 3.2 + tilt * r), H(cx, cz) + 2), cz); camera.lookAt(D.x, D.y + (wide ? .8 : 2.2), D.z); if (up) camera.setViewOffset(W, HH, 0, HH * (wide ? .13 : .2), W, HH); else if (wide) camera.setViewOffset(W, HH, -W * (den && guest ? .31 : side ? .27 : .23), 0, W, HH); else if (side) camera.setViewOffset(W, HH, 0, HH * (den ? .27 : .2), W, HH); else camera.setViewOffset(W, HH, 0, HH * .05, W, HH); first = true; }
     else {
       camera.clearViewOffset(); const tall = clamp(HH / W, .5, 2), dist = (30 + D.scale * 17) * (.86 + tall * .28) - (D.dive > 0 ? 3 : 0), f = Math.sin(D.yaw) * D.speed * .3, fz = Math.cos(D.yaw) * D.speed * .3, gy = D.base ?? Math.max(0, H(D.x, D.z));
       const k = first ? 1 : Math.min(1, dt * 3.2); first = false; { // i bosstrid lutar kameran mot bossen, så att den syns nedanför sin livmätare
@@ -249,5 +260,5 @@ export function createView(canvas) {
   const limbs = (o, w, swing) => { const s = swing > 0 ? -Math.sin(swing / .6 * 3.14) * 2.4 : 0; o.legs[0].rotation.x = w; o.legs[1].rotation.x = -w; o.arms[0].rotation.x = -w * .7 + s; o.arms[1].rotation.x = w * .7 + s; };
   const project = (x, y, z) => { const v = V(x, y, z).project(camera); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * HH, back: v.z > 1 }; };
   resize();
-  return { build, frame, show, turn, eye: () => camera.position, event, resize, project, quality, level: () => level, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr, avg: Math.round(avg), level, spin }) };
+  return { build, get guest() { return guest; }, frame, show, turn, eye: () => camera.position, event, resize, project, quality, level: () => level, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pr, avg: Math.round(avg), level, spin }) };
 }

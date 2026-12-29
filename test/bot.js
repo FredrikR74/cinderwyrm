@@ -8,7 +8,7 @@ import assert from 'assert'; import { playBig } from './big.mjs';
 export function play(save, path, max = 1800) {
   const S = createSim(save), D = S.dragon, n = {}; let falls = 0, home = false, NEST = NESTS[0]; const marks = [], t0 = performance.now(); let steps = 0;
   while (!S.over && S.time < max) {
-    if (D.hp < D.maxHp * .35 || D.gold > 150 || D.egg) home = true; if (D.hp > D.maxHp * .95 && !D.gold && !D.egg) home = false;
+    if (D.hp < D.maxHp * .35 || D.gold > 150 || D.egg || S.egg?.held) home = true; if (D.hp > D.maxHp * .95 && !D.gold && !D.egg && !S.egg?.held) home = false;
     let t = null, b = 1e9;
     if (home) t = NEST = NESTS.filter((n, i) => S.nests[i]).sort((a, b) => Math.hypot(a.x - D.x, a.z - D.z) - Math.hypot(b.x - D.x, b.z - D.z))[0]; else {
       for (const u of S.units) if (S.foe(u) && u.type !== 'deer') { const l = Math.hypot(u.x - D.x, u.z - D.z); if (l < b) { b = l; t = u; } }

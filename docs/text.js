@@ -9,7 +9,7 @@ export const CARD = {
   gale: ['Galewing', '18% faster, and Dive recharges almost twice as fast.'], winter: ['Winterlord', 'A bigger ice wave. Chilled enemies take 50% more damage.'], glacier: ['Glacial Armor', '+25% health. Take 20% less damage.'],
 };
 export const SHOPT = {
-  egg: ['Hatch a Wyrmling', 'Fights at your side and guards your hoard.'], hearth: ['Stoke the Hearth', 'Heal faster in your nest.'], armor: ['Forge Armor', 'Take 10% less damage per piece.'],
+  egg: ['Hatch a Wyrmling', 'Fights at your side and grows up with you.'], hearth: ['Stoke the Hearth', 'Heal faster in your nest.'], armor: ['Forge Armor', 'Take 10% less damage per piece.'],
   rite: ['Blood Rite', '+15% fire damage until this realm is won.'], troops: ['Call Reinforcements', 'Send fresh troops down all three roads.'], repair: ['Rebuild', 'Raise fallen towers and patch up the castle.'],
 };
 export const CHIEF = i => ['Ragna Ironhook', 'Halvard One-Eye', 'Silent Vera', 'The Garm Brothers', 'Mother Ash', 'Ulf Dragonbone'][i];
@@ -82,3 +82,10 @@ const LEG = ['Ashwhisper', 'Nightheart', 'Kingslayer', 'Last Dawn', 'Griefblaze'
 export const itemName = it => it.r === 3 ? LEG[it.n % LEG.length] : KIND[it.s][it.l < 9 ? 0 : it.l < 20 ? 1 : 2] + (it.r ? ' of ' + OF[it.a[0][0]] : '');
 export const affix = (k, v) => ({ fire: `+${v}% fire damage`, hp: `+${v} health`, armor: `${v}% less damage taken`, speed: `+${v}% speed`, reach: `+${v}% range`, crit: `+${v}% to all damage`, dive: `+${v}% dive damage`, breath: `+${v}% breath`, leech: `Heal for ${v}% of damage dealt`, cool: `${v}% faster recharge`, gold: `+${v}% gold`, xp: `+${v}% experience`, luck: `+${v}% better loot` })[k];
 export const STATT = { fire: 'Fire damage', hp: 'Health', guard: 'Damage blocked', speed: 'Speed', reach: 'Range', dive: 'Dive damage', breath: 'Breath time', cool: 'Power recharge', leech: 'Life steal', gold: 'Bonus gold', xp: 'Bonus experience', luck: 'Better loot' };
+
+export const STAGET = ['Wyrmling', 'Young Drake', 'Adult Drake'];
+export const ROLET = {
+  guardian: ['Guardian', 'Built like a wall. Soaks up a quarter of every hit you take.', 'As an adult, blocks one big hit completely.'],
+  hunter: ['Hunter', 'Fast and vicious. Goes after archers and ballistas first.', 'As an adult, dives on its prey.'],
+  mystic: ['Mystic', 'Glows with old magic. Slowly heals you and slows enemies down.', 'As an adult, patches you up when you\'re badly hurt.'],
+};

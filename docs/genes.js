@@ -70,6 +70,16 @@ export function lookOf(d) {
   if (plain) { const u = UNDER[g.under[0]]; p.wing = mix(p.main, '#0b0709', .12); p.mark = mix(p.main, '#0b0709', .35); p.belly = u ? mix(u, p.main, .2) : mix(p.main, '#d8c8a8', .1); }
   return { ...p, back: mix(p.main, '#0b0709', plain ? .4 : .6), wingEdge: mix(p.wing, '#0e070c', .7), armor: d.armor || 0, ...d.over };
 }
+// En hjälpdrake: arvet från din drake, färgad av sitt element och formad av sin roll
+const EL = { fire: 'ember', ice: 'frost', bolt: 'storm' };
+export function kinLook(k, D, st) {
+  const p = lookOf({ dna: k.dna, path: k.el ? EL[k.el] : D.path, armor: k.armor }); p.kin = 1; if (k.el) { const c = PATH[EL[k.el]]; p.main = mix(p.main, c.main, .3); p.back = mix(p.back, c.main, .3); p.wing = mix(p.wing, c.wing, .35); }
+  if (!st || !k.role) return p; const b = st > 1 ? 1.25 : 1;
+  if (k.role === 'guardian') Object.assign(p, { bulk: 1.34 * b ** .5, leg: 1.2, neck: .95, span: .96, crest: 'plates', crestSize: 1.3 * b, hornSize: 1.25 * b, horns: st > 1 ? 'bull' : p.horns === 'stub' ? 'nose' : p.horns, frill: 'fan', jaw: 'heavy', wings: 'broad' });
+  if (k.role === 'hunter') Object.assign(p, { bulk: .82, tailLen: 1.5, neck: 1.4, span: 1.24, head: .95, crest: 'spikes', crestSize: 1.1 * b, hornSize: 1.05 * b, horns: st > 1 ? 'sweep' : p.horns, snout: 'long', wings: 'swift', tail: 'scythe' });
+  if (k.role === 'mystic') { const c = { fire: '#ffb04a', ice: '#7ff0ff', bolt: '#a99bff' }[k.el || { ember: 'fire', frost: 'ice', storm: 'bolt' }[D.path] || 'fire']; Object.assign(p, { glow: 1, veil: 'rays', mark: c, eye: c, belly: mix(p.belly, c, .55), bulk: .95, span: 1.1, crest: 'sail', crestSize: 1.2 * b, frill: 'whiskers', wings: 'round', horns: st > 1 ? 'antler' : p.horns, hornSize: b }); }
+  return p;
+}
 const SYL = [['Vor', 'Skar', 'Ash', 'Myr', 'Dra', 'Zeph', 'Kar', 'Isk', 'Thal', 'Bryn', 'Orm', 'Sael', 'Gri', 'Nyx', 'Ru', 'Fenn', 'Hal', 'Ty'], ['na', 'ga', 'ri', 'mo', 'the', 'va', 'lu', 'do', '', '', ''], ['x', 'th', 'ros', 'nir', 'dra', 'mir', 'gon', 'wyn', 'rax', 'lis', 'vane', 'dur']];
 export const nameOf = R => SYL.map(l => pick(l, R)).join('');
 

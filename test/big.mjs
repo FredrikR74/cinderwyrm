@@ -4,7 +4,7 @@ export function playBig(save, path = 'ember', max = 6000, stop) {
   let S = createSim(save), D = S.dragon, W = S.big, home = false; const n = {}, marks = [], rar = [0, 0, 0, 0]; let falls = 0, reload = 0, where = [], t0 = performance.now(), steps = 0, stuck = 0, lastFree = 0, worst = 0;
   const mark = t => marks.push(t + '@' + (S.time / 60).toFixed(1) + 'm/L' + D.level);
   while (!S.over && S.time < max) {
-    if (D.hp < D.maxHp * .35 || D.gold > 400 || D.egg) home = true; if (D.hp > D.maxHp * .95 && !D.gold && !D.egg) home = false;
+    if (D.hp < D.maxHp * .35 || D.gold > 400 || D.egg || S.egg?.held) home = true; if (D.hp > D.maxHp * .95 && !D.gold && !D.egg && !S.egg?.held) home = false;
     let t = null, g = null, b = 34; const dist = o => Math.hypot(o.x - D.x, o.z - D.z);
     if (home) t = NESTS.filter((q, i) => S.nests[i]).sort((a, b) => dist(a) - dist(b))[0];
     else { g = W.goal(1); if (S.rival) t = S.rival; else { const f = g.at; t = f; if (g.k !== 'go' || dist(f) < 200) for (const u of S.units) if (S.foe(u) && u.type !== 'deer' && !u.sleep) { const l = dist(u); if (l < b) { b = l; t = u; } } if ((g.k === 'lord' || g.k === 'duel') && dist(f) < 70) t = f; if (g.k === 'beacons' && dist(f) < 200) t = f; } }

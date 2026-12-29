@@ -118,7 +118,7 @@ export class Dragon {
     const surf = { roughness: metal ? .3 : p.finish === 'matte' ? .78 : pearl ? .34 : .5, metalness: metal ? .5 : .06 };
     const mat = this.mat = rim(new THREE.MeshStandardMaterial({ vertexColors: true, map: T.scale, normalMap: T.scaleN, normalScale: new THREE.Vector2(1.15, 1.15), ...surf }));
     const plain = this.plain = rim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: THREE.DoubleSide }));
-    this.wingTex = skinOf(p, lod); const wingMat = this.wingMat = rim(new THREE.MeshStandardMaterial({ map: this.wingTex, alphaTest: .5, normalMap: T.veinN, normalScale: new THREE.Vector2(.7, .7), side: THREE.DoubleSide, roughness: metal ? .45 : .62, emissive: '#fff', emissiveMap: this.wingTex, emissiveIntensity: .1 }), 1);
+    this.wingTex = skinOf(p, lod); const wingMat = this.wingMat = rim(new THREE.MeshStandardMaterial({ map: this.wingTex, alphaTest: .5, normalMap: T.veinN, normalScale: new THREE.Vector2(.7, .7), side: THREE.DoubleSide, roughness: metal ? .45 : .62, emissive: '#fff', emissiveMap: this.wingTex, emissiveIntensity: p.glow ? .75 : .1 }), 1);
     const put = (geo, m, to = this.body) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.castShadow = true; to.add(o); return o; };
     const back = C(p.back), main = C(p.main), belly = C(p.belly), mark = C(p.mark), c = C('#fff'), shade = up => { c.copy(main); if (up > .25) c.lerp(back, smooth(.3, .98, up) * .85); if (up < -.55) c.lerp(belly, smooth(-.55, -.7, up)); return c; };
     const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5; return v - Math.floor(v); };
@@ -164,7 +164,7 @@ export class Dragon {
     put(warp(merge([[loft([[.1, .1, .12, .04], [1, .13, .14, .04], [1.7, .17, .02, .02]], 8, () => C('#a83444')), '#a83444'], ...[1, -1].flatMap(s => [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const out = p.teeth === 'jagged' || p.teeth === 'under' && (i === 5 || i === 7), l = out ? p.teeth === 'under' ? .3 - (i === 5) * .06 : [.12, .2, .13, .24, .15, .18, .34, .2][i] : [.12, .17, .13, .18, .14, .16, .2, .15][i]; return [cone(.035 + l * .06, l, 5), '#efe2c4', s * (.37 - i * .022) * (out ? p.teeth === 'under' ? 1.24 : 1 : .62 - i * .02), .04 + l * .5, .4 + i * .21]; })), ...beard]), .05), plain, this.jaw);
     this.horns = put(hornsOf(p, lod), plain, H); this.tip = put(tailOf(p), plain);
     // smitt pansar: bringa, sedan hjälm och halskrage, sist ryggplåt och axelskydd
-    if (p.armor && !lod) {
+    if (p.armor && (!lod || p.kin)) {
       const T3 = p.armor, am = this.armM = rim(new THREE.MeshStandardMaterial({ userData: { steel: 1 }, map: steel(), color: '#ffffff', roughness: .38, metalness: .25, side: THREE.DoubleSide }));
       const on = (i, j) => { const z = this.z[i], u = Math.cos(j / R * 6.28318); return z < 2.45 && z > -.7 && u < .2 || T3 > 1 && z < 4.5 && z > 2.2 && u > -.2 || T3 > 2 && z <= 2.3 && z > -3 && u > .1; };
       // varje plåt är en egen remsa som ligger omlott med nästa
@@ -200,8 +200,8 @@ export class Dragon {
   bone(i, a, b, r, long = 1.06) { this.sticks.setMatrixAt(i, M.compose(P.addVectors(a, b).multiplyScalar(.5), Q.setFromUnitVectors(UP, Z.subVectors(b, a).normalize()), Z.set(r, a.distanceTo(b) * long, r))); }
   joint(i, a, x, y, z) { this.joints.setMatrixAt(i, M.compose(a, Q.identity(), Z.set(x, y, z))); }
   update(d, dt, ground, t, blob) {
-    const G = this.pal, k = Math.min(1, dt * 6), dead = d.dead > 0, dive = d.dive > 0 ? 1 : 0, land = d.landed || d.ground ? 1 : 0, walk = d.ground && !d.landed ? Math.min(1, d.speed / 3) : 0; this.wk += dt * (d.speed || 0) * 1.1 / this.scale;
-    this.scale += (d.scale - this.scale) * Math.min(1, dt * 2.5); const turn = d.turn || 0, sp = clamp((d.speed || 0) / 20, 0, 1.6);
+    const yg = d.young || 0, G0 = this.pal, G = this.gene ??= Object.create(G0); G.neck = G0.neck * (1 - .24 * yg); G.tailLen = G0.tailLen * (1 - .2 * yg); G.head = G0.head * (1 + .42 * yg); G.hornSize = G0.hornSize * (1 - .5 * yg); G.crestSize = G0.crestSize * (1 - .4 * yg); G.span = G0.span * (1 - .16 * yg); G.leg = G0.leg * (1 - .1 * yg); const k = Math.min(1, dt * 6), dead = d.dead > 0, dive = d.dive > 0 ? 1 : 0, land = d.landed || d.ground ? 1 : 0, walk = d.ground && !d.landed ? Math.min(1, d.speed / 3) : 0; this.wk += dt * (d.speed || 0) * 1.1 / this.scale;
+    this.scale += ((d.body ?? d.scale) - this.scale) * Math.min(1, dt * 2.5); const turn = d.turn || 0, sp = clamp((d.speed || 0) / 20, 0, 1.6);
     this.fold += ((dive ? .75 : land ? .62 : dead ? .5 : 0) - this.fold) * k;
     this.gnd += (land - this.gnd) * Math.min(1, dt * 5); const old = this.ph; this.ph += dt * (land ? 1.2 : dive ? 0 : 5.2 - sp * 1.6); this.flapped = Math.floor(old / 6.283) !== Math.floor(this.ph / 6.283) && !land;
     this.lag += (turn - this.lag) * Math.min(1, dt * 5); this.lag2 += (this.lag - this.lag2) * Math.min(1, dt * 3.5);

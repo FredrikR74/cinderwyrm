@@ -1,7 +1,8 @@
 import { BIG, RELICS, modsFor, bonusOf, rng, createSim, migrate, open, UPGRADES, REALMS, PATHS, UNITS, MAX_LEVEL, HALF_X, HALF_Z, NESTS, clamp } from './sim.js';
 import { eggs, nameOf } from './genes.js';
+import { stage, GROW, ROLES } from './kin.js';
 import { SLOTS, BAG } from './items.js';
-import { REGT, GIFT, GRIP, DUELN, MUTT, UNITT, foeName, RARITY, SLOTT, itemName, affix, MODT, RELT, TRAITT, looks, hidden, CHIEF, CARD, SHOPT, REALM, twist, SITET, STATT } from './text.js';
+import { REGT, GIFT, GRIP, DUELN, MUTT, UNITT, foeName, RARITY, SLOTT, itemName, affix, MODT, RELT, TRAITT, looks, hidden, CHIEF, STAGET, ROLET, CARD, SHOPT, REALM, twist, SITET, STATT } from './text.js';
 import { createView, BIOME, QUALITY } from './view.js';
 import * as audio from './audio.js';
 
@@ -16,7 +17,7 @@ const text = (id, v) => set(id, v, (e, v) => e.textContent = v), width = (id, v)
 const hide = (id, v) => { const k = id + '?'; if (shown[k] !== v) { shown[k] = v; $(id).hidden = v; } };
 
 function begin(save) { S = createSim(save); view.build(S); document.body.classList.toggle('big', !!S.big); finds = []; aim = null; document.body.classList.toggle('dark', S.node === 'volcano' || S.mods.includes('night') || S.mods.includes('storm')); drawLand(); if (location.hash === '#test') window.test = { S, view, go }; }
-function go(m) { mode = m; document.body.dataset.mode = m; if (m !== 'play') release(); }
+function go(m) { if (m === 'play') kinView(0); mode = m; document.body.dataset.mode = m; if (m !== 'play') release(); }
 
 // ---- styrning med tummarna ----
 const I = { x: 0, z: 0, fire: false }; let stick = null; const RAD = 58;
@@ -59,6 +60,7 @@ function hint() {
   if (!learned.dive) return ['Tap Dive to crash into enemies and heal.', near()];
   if (S.big) { const s = S.big.regs[S.big.here].sites.find(b => b.hp > 0 && GRIP[b.kind] && Math.hypot(b.x - D.x, b.z - D.z) < 48); if (s && !learned['g-' + s.kind]) return [{ depot: 'Grab a boulder and throw it at the depot. Boom!', den: 'Dive into the den to cave it in.', ship: 'Get behind the ship. Its cannons are on the sides.', obelisk: 'Fly close to the obelisk, then slip away as the red circle appears.' }[s.kind], s]; }
   if (D.egg) return ['Bring the egg to your nest!', NEST];
+  if (S.egg) return S.egg.held ? ['Bring the egg to your nest!', NESTS.filter((n, i) => S.nests[i]).sort((a, b) => Math.hypot(a.x - D.x, a.z - D.z) - Math.hypot(b.x - D.x, b.z - D.z))[0] || NEST] : ['Go back for the egg you dropped.', S.egg];
   if (D.hp < D.maxHp * .3) return ['Badly hurt! Rest in your nest to heal.', NEST];
   const al = S.alarms.find(a => a.lvl > 1); if (al && !S.big) return [alarmText(al), al];
   if (D.gold >= (S.big ? 300 : 60)) return [`You\'re carrying ${D.gold} gold. Drop it off at your nest.`];
@@ -219,7 +221,7 @@ function hud(dt) {
   hide('gearb', !D.bag.length && !Object.keys(D.gear).length); { const n = D.bag.filter(S.better).length; hide('gearn', !n); text('gearn', n); } toasts(dt);
   const w0 = wild(), f = S.rival || w0 || (S.focus?.hp > 0 && S.focus.kind !== 'house' && Math.hypot(S.focus.x - D.x, S.focus.z - D.z) < 40 ? S.focus : null); hide('foe', !f);
   { const w = f?.wind > 0 ? f.red ? 'red' : 'gold' : f?.daze > 0 ? 'daze' : '', can = w === 'gold' && D.diveCd <= 0 && Math.hypot(f.x - D.x, f.z - D.z) < D.vmax * 1.7; set('foetell', w, (e, v) => $('foe').dataset.w = v); set('divetell', can, (e, v) => $('dive').classList.toggle('now', v)); }
-  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ' · Lv ' + f.lvl : '') : f.kind === 'lair' ? 'Hunters\' Camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle is shielded')); width('foehp', f.hp / f.maxHp); { const l = f.wind > 0 ? [f.red ? 'Get clear!' : 'Dive now!'] : f.daze > 0 ? ['Staggered: double damage'] : [GRIP[f.kind] && !(f.crack > 0) ? GRIP[f.kind] : f.crack > 0 ? 'Cracked open: burn it!' : f.teach ? 'Too tough for fire. Dive into the gold ring!' : f.shell ? 'Rock-hard. Throw a boulder at him!' : '', f.treasure ? 'Optional: guards a treasure chest' : f.lord !== undefined || f.duel || f === S.rival ? 'Quest target' : '', (f.mut || []).map(m => MUTT[m]).join(', ')].filter(Boolean); hide('foemut', !l.length); if (l.length) text('foemut', l.join(' · ')); set('foeopt', !!f.treasure, (e, v) => $('foe').classList.toggle('opt', v)); } set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
+  if (f) { text('foename', (f === S.rival ? bossName() + (f.under ? ' (submerged)' : '') : f === w0 ? uName(f) + (f.lvl ? ' · Lv ' + f.lvl : '') : f.kind === 'lair' ? 'Hunters\' Camp' : f.kind === 'fort' ? 'Fort' : f.kind === 'tower' ? 'Watchtower' : SITET[f.kind] ? SITET[f.kind] : S.big && f.kind === 'castle' && !S.big.ward(f) ? 'The castle' : S.rivalDead || !f.side ? 'The castle' : 'The castle is shielded')); width('foehp', f.hp / f.maxHp); { const l = f.wind > 0 ? [f.red ? 'Get clear!' : 'Dive now!'] : f.daze > 0 ? ['Staggered: double damage'] : [GRIP[f.kind] && !(f.crack > 0) ? GRIP[f.kind] : f.crack > 0 ? 'Cracked open: burn it!' : f.teach ? 'Too tough for fire. Dive into the gold ring!' : f.shell ? 'Rock-hard. Throw a boulder at him!' : '', f.treasure ? f.type === 'wyvern' && wyvEgg() ? 'Optional: guards a dragon egg' : 'Optional: guards a treasure chest' : f.lord !== undefined || f.duel || f === S.rival ? 'Quest target' : '', (f.mut || []).map(m => MUTT[m]).join(', ')].filter(Boolean); hide('foemut', !l.length); if (l.length) text('foemut', l.join(' · ')); set('foeopt', !!f.treasure, (e, v) => $('foe').classList.toggle('opt', v)); } set('foe', f.rank || 0, (e, v) => e.dataset.r = v); }
   let show = false; if (at) { const p = view.project(at.x, S.terrain.height(at.x, at.z) + 2, at.z), w = innerWidth, h = innerHeight; if (p.back || p.x < 0 || p.x > w || p.y < 0 || p.y > h) { let dx = at.x - D.x, dy = at.z - D.z; const k = Math.min((w / 2 - 34) / Math.max(1e-3, Math.abs(dx)), (h / 2 - 96) / Math.max(1e-3, Math.abs(dy))); show = true; $('arrow').style.transform = `translate(${w / 2 + dx * k}px,${h / 2 + dy * k}px) rotate(${Math.atan2(dx, -dy)}rad)`; } } hide('arrow', !show); hunt();
   if ((mapT -= dt) < 0) { mapT = .1; drawMap(); }
 }
@@ -246,6 +248,7 @@ function hunt() {
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const LINE = new Set(['wide', 'reach', 'roar', 'frost', 'winter', 'gale']);
 const ICON = {
+  guardian: 'M12 1 3 4v8q0 7 9 11 9-4 9-11V4zm0 4 5 2v5q0 4-5 7z', hunter: 'M3 2q10 3 12 13l5-3q-1 7-8 11-7-4-8-11l5 3Q9 7 3 2zM19 1l3 5-5 1z', mystic: 'M12 1l2.500 7L22 11l-7.500 3L12 23l-2.500-9L2 11l7.500-3zM19 1l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
   heat: 'M12 1q1 5 5 8 4 4 4 8a9 7 0 0 1-18 0q0-5 4-9 0 3 2 4Q13 8 12 1zm0 12q-4 4-4 6a4 3 0 0 0 8 0q0-3-4-6z', wide: 'M12 21 3 6m9 15V3m0 18 9-15M3 6q1-3 4-3m14 3q-1-3-4-3', reach: 'M2 12h18m-6-7 7 7-7 7M2 7h7m-7 10h7',
   lungs: 'M11 2h2v7l2 2q0-5 3-5 5 3 5 13 0 4-4 3-5-1-5-5v-3l-2-2-2 2v3q0 4-5 5-4 1-4-3Q1 9 6 6q3 0 3 5l2-2z', scale: 'M12 1l5 5-5 6-5-6zM6 8l5 5-5 6-5-6zm12 0 5 5-5 6-5-6zm-6 6 5 5-5 4-5-4z', wings: 'M1 4q12-3 22 2-5 0-7 3 2 1 3 4-4-1-6 1 1 2 0 5-3-4-6-3-1-7-6-12z',
   jaws: 'M1 9q11-10 22 0l-3 1-1 4-2-4-2 5-2-5h-2l-2 5-2-5-2 4-1-4zM3 16l2 2 2-3 2 4 3-4 3 4 2-4 2 3 2-2q-9 11-18 0z', roar: 'M3 8v8l5-2V10zM12 8q3 4 0 8m4-11q5 7 0 14m4-17q7 10 0 20', storm: 'M14 1 4 14h7l-3 9 12-14h-7z', frost: 'M12 1v22M2.500 6.500l19 11m0-11-19 11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m15 5-4-1 1-4M3 14l4 1-1 4m15-5-4 1 1 4',
@@ -258,9 +261,9 @@ ICON.wing = ICON.wings;
 const icon = k => { const n = 'http://www.w3.org/2000/svg', v = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[k]); p.setAttribute('fill-rule', 'evenodd'); v.append(p); return v; };
 let tab = 'shop', relSel = null, itSel = null;
 function shop(at) {
-  const D = S.dragon, inNest = D.atNest; if (inNest) learn('shop'); if (mode !== 'nest') { go('nest'); tab = at || 'shop'; relSel = itSel = null; } if (!inNest && (tab === 'shop' || tab === 'trip')) tab = 'gear';
+  const D = S.dragon, inNest = D.atNest; if (inNest) learn('shop'); if (mode !== 'nest') { go('nest'); tab = at || 'shop'; relSel = itSel = null; } if (!inNest && (tab === 'shop' || tab === 'trip' || tab === 'kin')) tab = 'gear'; $('tab-kin').hidden = !inNest || !S.kin.length; $('kinbox').hidden = tab !== 'kin'; if (tab === 'kin') kinTab(); kinView(tab === 'kin');
   $('hoardn').textContent = S.dragon.hoard; $('hoardt').textContent = '+10 health per 100 gold'; $('tab-bag').textContent = 'Relics'; $('tab-gear').textContent = 'Gear'; $('tab-trip').textContent = 'Travel'; $('dent').textContent = inNest ? 'Your Nest' : 'Gear'; $('leave').textContent = inNest ? 'Take Off' : 'Resume'; $('tab-shop').hidden = !inNest; $('tab-trip').hidden = !inNest || S.nests.filter(Boolean).length < 2; $('gearbox').hidden = tab !== 'gear'; $('trip').hidden = tab !== 'trip'; gearTab(); tripTab();
-  for (const k of ['shop', 'gear', 'bag', 'trip']) { $('tab-' + k).setAttribute('aria-selected', k === tab); $('tab-' + k).onclick = () => { tab = k; shop(); }; } $('shop').hidden = tab !== 'shop'; $('bagbox').hidden = tab !== 'bag';
+  for (const k of ['shop', 'kin', 'gear', 'bag', 'trip']) { $('tab-' + k).setAttribute('aria-selected', k === tab); $('tab-' + k).onclick = () => { tab = k; shop(); }; } $('shop').hidden = tab !== 'shop'; $('bagbox').hidden = tab !== 'bag';
   $('shop').replaceChildren(...S.shop().map(o => { const [n, t0] = SHOPT[o.id], t = S.big && o.id === 'troops' ? 'A garrison in every free land.' : t0, b = el('button', 'ware'); b.id = 'buy-' + o.id; b.append(icon(o.id), el('b', '', n), el('i', '', o.full ? 'Done' : o.cost), el('span', '', t)); if (o.max < 9) { const e = el('em'); for (let i = 0; i < o.max; i++) e.append(el('u', i < o.have ? 'f' : '')); b.append(e); } b.setAttribute('aria-label', `${n}. ${t} ${o.full ? 'Done' : o.cost + ' gold'}${o.max < 9 ? `, ${o.have}/${o.max}` : ''}`); b.disabled = !o.ok; b.onclick = () => { if (S.buy(o.id)) { events(); keep(); shop(); } }; return b; }));
   relSel ??= S.worn[0] || S.relics[0] || null; const on = S.worn.includes(relSel), full = !on && S.worn.length > 2;
   $('bag').replaceChildren(...RELICS.map(id => { const own = S.relics.includes(id), w = S.worn.includes(id), b = el(own ? 'button' : 'div', 'relic' + (w ? ' on' : '') + (own ? '' : ' none') + (id === relSel ? ' pick' : '')); b.append(icon(id)); if (own) { b.id = 'relic-' + id; b.setAttribute('aria-label', RELT[id][0] + (w ? ', equipped' : '')); b.onclick = () => { relSel = id; shop(); }; } else b.setAttribute('aria-hidden', 'true'); return b; }));
@@ -283,10 +286,28 @@ function gearTab() {
   $('itwear').hidden = $('itmelt').hidden = !inBag || !it; $('itall').hidden = !D.bag.some(q => !S.better(q) && q.r < 3); if (it && inBag) { $('itwear').textContent = old ? 'Swap' : 'Equip'; $('itmelt').textContent = `Melt: +${S.scrap(it)} gold`; } $('itall').textContent = 'Melt Weaker';
   const done = () => { events(); keep(); shop(); }; $('itwear').onclick = () => { const s = it.s; if (S.equip(itSel)) { itSel = s; done(); } }; $('itmelt').onclick = () => { S.melt(itSel); itSel = null; done(); }; $('itall').onclick = () => { S.meltWorse(); itSel = null; done(); };
 }
+// hjälpdrakarna: välj en överst, se den i nästet och lägg guld på den
+let kinSel = 0; function wyvEgg() { return S.kin.length < 3 && !S.egg; }
+function kinTab() {
+  const box = $('kinbox'), k = S.kin[kinSel] || S.kin[kinSel = 0]; box.replaceChildren(); if (!k) return; const s = stage(k), D = S.dragon, st = S.kinA.stat(k), need = GROW[s], from = s ? GROW[s - 1] : 0;
+  const top = el('div'); top.id = 'kins'; for (const [i, q] of S.kin.entries()) { const b = el('button', '', q.name); b.id = 'kin-' + i; b.setAttribute('aria-pressed', i === kinSel); b.append(el('small', '', q.role ? ROLET[q.role][0] : STAGET[stage(q)])); b.onclick = () => { kinSel = i; shop(); }; top.append(b); } box.append(top);
+  const info = el('div'); info.id = 'kininfo'; info.append(el('b', '', STAGET[s] + (k.role ? ', ' + ROLET[k.role][0] : '')));
+  if (need) { const g = el('i', 'grow'), f = el('u'); f.style.width = clamp((k.xp - from) / (need - from), 0, 1) * 100 + '%'; g.append(f); info.append(g, el('small', '', `Grows up by fighting beside you: ${Math.floor(k.xp - from)} / ${need - from}`)); } else info.append(el('small', '', 'Fully grown'));
+  info.append(el('span', '', k.role ? ROLET[k.role][s > 1 ? 2 : 1] : s ? 'Ready to choose a role.' : 'Chooses a role as a young drake.')); box.append(info);
+  if (s && !k.role) { const b = el('button', 'go', 'Choose a Role'); b.id = 'kinrole'; b.onclick = () => roleCards(kinSel); info.append(b); }
+  const grid = el('div'); grid.id = 'kinbuy'; const ware = (w, ic, name, val, have, max) => { const c = S.kinA.cost(kinSel, w), on = c === undefined, b = el('button', on ? 'done' : ''); b.id = 'kb-' + w; const sv = icon(ic); if (LINE.has(ic)) sv.setAttribute('class', 'line'); b.append(sv, el('b', '', name), el('small', '', val), el('i', '', on ? max ? 'Max' : 'Active' : c)); if (max) { const e = el('em'); for (let i = 0; i < max; i++) e.append(el('u', i < have ? 'f' : '')); b.append(e); } b.disabled = on || D.hoard < c; b.setAttribute('aria-label', `${name}, ${val}, ${on ? max ? 'maxed out' : 'active' : c + ' gold'}`); b.onclick = () => { if (S.kinA.buy(kinSel, w)) { events(); keep(); shop(); } }; grid.append(b); };
+  ware('power', 'heat', 'Fire', Math.round(st.dps) + '/s', k.up.power, 5); ware('hp', 'scale', 'Health', st.hp, k.up.hp, 5); ware('speed', 'wings', 'Speed', Math.round(st.speed) + ' m/s', k.up.speed, 5); ware('armor', 'armor', 'Armor', ['None', 'Chest', 'Full'][k.armor], k.armor, 2);
+  ware('fire', 'hearth', 'Flame', 'Burns'); ware('ice', 'frost', 'Ice', 'Slows'); ware('bolt', 'storm', 'Storm', 'Shocks'); box.append(grid);
+}
+const kinView = on => { const k = on && S.kin[kinSel], sig = k ? [kinSel, k.role, stage(k), k.el, k.armor].join() : ''; if (sig !== kinView.sig) { kinView.sig = sig; view.show(k ? { kin: k } : null); } };
+function roleCards(i) {
+  const k = S.kin[i], opened = performance.now(); kinSel = i; go('level'); kinView(1); audio.play('level'); $('cardtitle').textContent = k.name; $('cardsub').textContent = 'is a young drake now. Choose its role for good.'; $('cards').className = '';
+  $('cards').replaceChildren(...ROLES.map((r, n) => { const b = el('button', 'card ' + r); b.style.setProperty('--i', n); b.append(icon(r), el('b', '', ROLET[r][0]), el('span', '', ROLET[r][1] + ' ' + ROLET[r][2])); b.onclick = () => { if (performance.now() - opened < 450 || $('cards').className) return; $('cards').className = 'done'; b.classList.add('won'); S.kinA.role(i, r); audio.play('pick'); kinView(1); view.event({ t: 'levelup' }); events(); keep(); setTimeout(() => { if (mode !== 'level') return; kinView(0); S.pending ? cards() : go('play'); }, 1300); }; return b; }));
+}
 function tripTab() { $('trip').replaceChildren(...NESTS.map((n, i) => { if (!S.nests[i]) return null; const here = Math.hypot(n.x - S.dragon.x, n.z - S.dragon.z) < 20, b = el('button', 'ware'), r = S.big?.regs[i], bad = S.big?.attack?.reg === i; b.id = 'trip-' + i; b.append(icon('travel'), el('b', '', r ? regName(i) : i ? `Nest ${i + 1}` : 'Home Nest'), el('span', '', here ? 'You are here' : bad ? 'Under attack!' : 'Fast travel here')); b.disabled = here; b.onclick = () => { if (S.travel(i)) { events(); go('play'); } }; return b; }).filter(Boolean)); }
 $('gearb').onclick = () => { learn('gear'); shop('gear'); }; $('gearb').addEventListener('pointerdown', e => e.stopPropagation()); $('pgear').onclick = () => shop('gear');
 function sheet() {
-  const D = S.dragon, rows = [['Level', D.level], ['Health', `${Math.ceil(D.hp)} / ${D.maxHp}`], ['Fire damage', Math.round(D.power) + '/s'], ['Dive', S.biteDmg()], ['Range', Math.round(D.range) + ' m'], ['Speed', Math.round(D.vmax) + ' m/s'], ['Damage blocked', Math.round((1 - D.guard) * 100) + '%'], ['Wyrmlings', S.brood.length], ['Kills', S.kills], ['Hoard', D.hoard + ' gold']];
+  const D = S.dragon, rows = [['Level', D.level], ['Health', `${Math.ceil(D.hp)} / ${D.maxHp}`], ['Fire damage', Math.round(D.power) + '/s'], ['Dive', S.biteDmg()], ['Range', Math.round(D.range) + ' m'], ['Speed', Math.round(D.vmax) + ' m/s'], ['Damage blocked', Math.round((1 - D.guard) * 100) + '%'], ['Brood', S.brood.length], ['Kills', S.kills], ['Hoard', D.hoard + ' gold']];
   $('sheet').replaceChildren(...rows.map(([a, b]) => { const d = el('div'); d.append(el('span', '', a), el('b', '', b)); return d; }));
   $('ups').textContent = [D.path, D.path2].filter(Boolean).map(k => CARD[k][0]).concat(Object.keys(D.ups).map(k => `${CARD[k][0]} ${D.ups[k]}`)).join(', ');
   $('kin').textContent = [D.traits.length && 'Inborn: ' + D.traits.map(k => TRAITT[k][0]).join(', '), S.worn.length && 'Relics: ' + S.worn.map(k => RELT[k][0]).join(', '), S.mods.length && 'Realm: ' + S.mods.map(k => MODT[k][0]).join(', ')].filter(Boolean).join('. '); $('pname').textContent = D.name || 'Paused';
@@ -330,7 +351,7 @@ function events() {
     if (e.t === 'alarm' && !S.big) say(alarmText(e), 4);
     if (e.t === 'capture') { const ok = e.side === 2 || e.side === 0 && !S.both; say(ok ? 'Fort captured!' : 'The enemy captured a fort.'); if (ok) keep(); }
     if (e.t === 'tribute') { say('The village surrenders and starts paying you gold.', 4); keep(); } if (e.t === 'income' && !S.big) say(`Your villages sent ${e.n} gold.`, 2.5);
-    if (e.t === 'found') say(e.kind === 'chest' ? 'You found a treasure chest!' : 'You found an old shrine.'); if (e.t === 'guarded') say('Something is guarding this chest. Kill it first.', 2.5); if (e.t === 'chest') { say('It\'s open. Grab the gold!'); keep(); }
+    if (e.t === 'found') say(e.kind === 'chest' ? 'You found a treasure chest!' : 'You found an old shrine.'); if (e.t === 'guarded') say('Something is guarding this chest. Kill it first.', 2.5); if (e.t === 'chest') { say(e.egg ? 'There\'s a dragon egg in here! Bring it to your nest.' : 'It\'s open. Grab the gold!', e.egg ? 4 : 2.5); keep(); } if (e.t === 'hatch') { say(`The egg has hatched. Meet ${e.name}!`, 4); audio.play('level'); keep(); }
     if (e.t === 'shrine') say(BUFF(e.k), 3.5); if (e.t === 'miniboss') say(UNITT[e.unit] + ' slain!'); if (e.t === 'nest') { say('New nest built. You can heal and store gold here.', 4); keep(); }
     if (e.t === 'over') end();
   }
@@ -343,12 +364,12 @@ function bigEvents(e) {
   if (e.t === 'enter') say(r.state === 3 ? n : r.i === 8 && !S.big.open() ? `${n}. The castle is shielded until five lands are free.` : r === targetReg() && r.state === 0 ? `${n}. ${REGT[r.k][3]}` : `${n}, level ${e.lvl}`, r.state === 3 ? 2 : 5);
   if (e.t === 'site' && e.n) say(`${e.n} to go!`, 2.5); if (e.t === 'camp') { say(e.n ? `Camp destroyed. ${e.n} left in ${n}.` : `Every camp in ${n} is gone. Bonus loot!`, 3.5); keep(); } if (e.t === 'beacon') say(`Beacon lit, ${e.n} of ${e.of}. Get to the next one!`, 3.5); if (e.t === 'beaconOut') say('A beacon burned out!', 3);
   if (e.t === 'opened') { say('The fort is wide open. Burn it down!', 4); keep(); } if (e.t === 'lord') { say(REGT[r.k][1] + ' comes for you!', 4.5); audio.play('rival'); }
-  if (e.t === 'taught') say('That\'s how you beat the big ones: wait for gold, then dive.', 5); if (e.t === 'crack') say(e.k === 'golem' ? 'His armor is cracked. Burn him now!' : 'The obelisk is cracked. Burn it now!', 2.5); if (e.t === 'mist') say('Mistform! Nothing can touch you for 3 seconds.', 3);
+  if (e.t === 'kingrow') { say(e.stage > 1 ? `${e.name} is fully grown!` : `${e.name} is a young drake now!`, 4); audio.play('level'); } if (e.t === 'kinout') say(`${e.name} is hurt and heads home to rest.`, 3); if (e.t === 'kinback') say(`${e.name} is back.`, 2); if (e.t === 'kinblock') say('Your guardian took the hit!', 2); if (e.t === 'kinbuy') audio.play('forge'); if (e.t === 'taught') say('That\'s how you beat the big ones: wait for gold, then dive.', 5); if (e.t === 'crack') say(e.k === 'golem' ? 'His armor is cracked. Burn him now!' : 'The obelisk is cracked. Burn it now!', 2.5); if (e.t === 'mist') say('Mistform! Nothing can touch you for 3 seconds.', 3);
   if (e.t === 'freed') { say(e.first ? `${n} is free! New power: ${GIFT[r.k][0]}. ${GIFT[r.k][1]}` : n + ' is yours again!', 7); keep(); if (S.big.free() === 5 && e.first) setTimeout(() => say(`Five lands are free. The shield over ${regName(8)} is gone!`, 7), 7000); }
   if (e.t === 'attack') say(e.reg ? `Counterattack! An army is marching on ${n}.` : 'An army is marching on your castle!', 5); if (e.t === 'battle') say('They\'re here! Kill the captain and the rest will run.', 4);
   if (e.t === 'held') { say(e.guard ? `Your garrison held ${n}.` : (e.reg ? n : 'Your castle') + ' is safe!', 4.5); keep(); } if (e.t === 'lost') { say(`${n} has fallen. Burn its fort to take it back.` + (S.big.breach() ? ' Your castle is exposed!' : ''), 6); keep(); } if (e.t === 'homeHit') { say(`They broke through! Your castle is down to ${Math.round(e.f * 100)}%. Rebuild it from your nest.`, 6); keep(); }
   if (e.t === 'convoy') say('The wagons are rolling. Stay close!', 4); if (e.t === 'ambush') say('Ambush!', 2.5); if (e.t === 'convoyLost') say('You lost the wagons. More are on their way to the start of the road.', 5);
-  if (e.t === 'woke') say('You woke a treasure guard. Fight it for the chest, or fly on.', 3);
+  if (e.t === 'woke') say('You woke a treasure guard. Fight it for ' + (wyvEgg() ? 'the egg' : 'the chest') + ', or fly on.', 3);
 }
 function end() {
   const win = S.over === 'win', D = S.dragon, base = S.keep(), all = win && Object.keys(REALMS).every(k => k === S.node || base.done.includes(k)), last = win && S.node === 'volcano';
@@ -461,7 +482,7 @@ let prev = performance.now(), fn = 0, ft = 0;
 requestAnimationFrame(function loop(now) {
   requestAnimationFrame(loop); const raw = Math.max(0, now - prev) / 1000, real = Math.min(.1, raw), dt = Math.min(.05, real); prev = now; if (mode === 'load') return;
   fn++; if ((ft += raw) > .5) { if (fpsOn) $('fps').textContent = `${Math.round(fn / ft)} ${'fps'} · ${{ low: 'low', medium: 'medium', high: 'high' }[view.level()]}`; fn = ft = 0; }
-  if (mode === 'play') { readInput(); S.step(dt); events(); if (S.pending && mode === 'play') cards(); if ((saveT += dt) > 10) { saveT = 0; keep(); } }
+  if (mode === 'play') { readInput(); S.step(dt); events(); if (S.pending && mode === 'play') cards(); if (mode === 'play' && !S.over && !S.rival && S.dragon.calm > 3 && !S.dragon.dead) { const i = S.kinA.wants(); if (i >= 0) roleCards(i); } if ((saveT += dt) > 10) { saveT = 0; keep(); } }
   const D = S.dragon, still = ['level', 'pause', 'end', 'nest', 'map', 'chart', 'brief'].includes(mode);
   const flap = view.frame(still && mode !== 'nest' && mode !== 'level' ? 0 : dt, S, mode === 'nest' || mode === 'level' ? mode : ['title', 'hatch', 'hall'].includes(mode), mode === 'play' ? real : 0); if (flap && mode === 'play') audio.play('flap');
   audio.loops(mode === 'play' && (D.firing || S.rival?.firing), mode === 'play' ? D.speed : 0, D.element, D.firing && D.dps > 3 ? D.dps / Math.max(1, D.power) : 0);
