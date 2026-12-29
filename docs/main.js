@@ -5,6 +5,7 @@ import { SLOTS, BAG } from './items.js';
 import { REGT, GIFT, GRIP, DUELN, MUTT, UNITT, foeName, RARITY, SLOTT, itemName, affix, MODT, RELT, TRAITT, looks, hidden, CHIEF, STAGET, ROLET, CARD, SHOPT, REALM, twist, SITET, STATT } from './text.js';
 import { createView, BIOME, QUALITY } from './view.js';
 import * as audio from './audio.js';
+import * as Kit from './kit.js';
 
 const $ = i => document.getElementById(i), KEY = 'cinderwyrm-1';
 const load = () => { try { return migrate(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } };
@@ -490,6 +491,7 @@ document.addEventListener('visibilitychange', () => { audio.sleep(document.hidde
 addEventListener('resize', () => { view.resize(); mapT = 0; if (mode === 'chart') requestAnimationFrame(() => { drawChart(); fitKeys(); }); });
 
 // ---- loopen ----
+const old = location.search.includes('old'); if (!old) await Promise.race([Kit.load(), new Promise(r => setTimeout(r, 3000))]); if (!old && !Kit.ready()) Kit.whenReady(() => view.build(S));
 begin(saved); go('title'); words(); $('msg').textContent = '';
 if (self === top && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
 let prev = performance.now(), fn = 0, ft = 0;

@@ -1,6 +1,6 @@
 // Flyger draken kors och tvärs, även i dyk, och kontrollerar att den aldrig går in i mark, hus, torn, borg eller träd.
 import { createSim } from '../docs/sim.js'; import assert from 'assert';
-const TOP = { castle: [31, 12.2], tower: [17.2, 3.8], house: [4.6, 2.2], fort: [8.6, 5.5], lair: [5.4, 6], depot: [3, 2], den: [3, 2], obelisk: [6, 1.2], ship: [5, 2.5], beacon: [4, 1.2], camp: [2.5, 2], roost: [4, 2] };
+const TOP = { castle: [24, 11.5], tower: [16, 3], house: [6.5, 2.4], fort: [9.8, 6.2], lair: [5.4, 6], depot: [3, 2], den: [3, 2], obelisk: [6, 1.2], ship: [5, 2.5], beacon: [4, 1.2], camp: [2.5, 2], roost: [4, 2] };
 for (const node of ['green', 'volcano', 'isles']) for (const level of [1, 16]) {
   const S = createSim({ v: 3, node, level, done: [], stance: 'blue', path: 'ember', path2: 'magma' }), D = S.dragon; let n = 0, inB = 0, inT = 0, inG = 0, ground = 0, jump = 0, dives = 0, hits = 0;
   const goals = [...S.buildings.filter(b => b.kind !== 'house'), ...S.buildings.filter(b => b.kind === 'house').slice(0, 12)];

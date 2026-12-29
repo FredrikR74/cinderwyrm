@@ -1,0 +1,23 @@
+# Renderar modellerna i Blender med samma ytor som i spelet: python tools/preview.py <utfil> <modell>...
+import bpy, sys, math, struct, numpy as np, os
+from PIL import Image
+out, names = sys.argv[1], sys.argv[2:]; TEAMC = {'home': (.05, .11, .36), 'guard': (.05, .11, .36), 'rguard': (.05, .11, .36), 'rhome': (.05, .11, .36), 'lair': (.62, .13, .02), 'camp': (.62, .13, .02), 'oak': (.2, .27, .04), 'pine': (.07, .17, .06), 'bush': (.12, .18, .04)}; ims = []
+A = np.asarray(Image.open('docs/models/surfaces.webp').convert('RGB')); D = f'/tmp/surf{os.getpid()}'; os.makedirs(D, exist_ok=True); [Image.fromarray(A[i * 512:(i + 1) * 512]).save(f'{D}/{i}.png') for i in range(5)]
+for nm in names:
+    b = open(f"{os.environ.get('RAW', '/tmp/cinder-models')}/{nm}.bin", 'rb').read(); n, m, h = struct.unpack_from('<IIf', b); o = 12; g = lambda t, c: (np.frombuffer(b, t, c, o), o + c * np.dtype(t).itemsize)
+    pos, o = g('<i2', n * 3); uv, o = g('<i2', n * 2); ix, o = g('<u2', m); nor, o = g('i1', n * 3); col, o = g('u1', n * 3); lay, o = g('u1', n); pos = pos.reshape(-1, 3) / 32767 * h; uv = uv.reshape(-1, 2) / 1024; ix = ix.reshape(-1, 3); nor = nor.reshape(-1, 3) / 127.; col = (col.reshape(-1, 3) / 255.)
+    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 12; s.cycles.max_bounces = 2; s.render.resolution_x = s.render.resolution_y = 560; s.view_settings.view_transform = 'Standard'
+    w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.75, .78, .85, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
+    me = bpy.data.meshes.new('m'); me.from_pydata([(p[0], -p[2], p[1]) for p in pos], [], ix.tolist()); team = TEAMC.get(nm, (.15, .055, .24)); lin = col ** 2.2; t = lay // 10 == 1; lin[t] = lin[t] * 1.5 * np.array(team)
+    c = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); c.data.foreach_set('color', np.concatenate([lin, np.ones((n, 1))], 1).ravel().astype('f4')); u = me.uv_layers.new(name='u'); li = np.zeros(len(me.loops), 'i4'); me.loops.foreach_get('vertex_index', li); u.data.foreach_set('uv', uv[li].ravel().astype('f4'))
+    for i in range(8):
+        k = bpy.data.materials.new(f'k{i}'); k.use_nodes = True; N, L = k.node_tree.nodes, k.node_tree.links; B = N['Principled BSDF']; B.inputs['Roughness'].default_value = .85; a = N.new('ShaderNodeVertexColor'); a.layer_name = 'c'
+        if i < 5: x = N.new('ShaderNodeTexImage'); x.image = bpy.data.images.load(f'{D}/{i}.png'); v = N.new('ShaderNodeVectorMath'); v.operation = 'MULTIPLY'; q = N.new('ShaderNodeVectorMath'); q.operation = 'SCALE'; q.inputs[3].default_value = 2.1; L.new(a.outputs[0], v.inputs[0]); L.new(x.outputs[0], v.inputs[1]); L.new(v.outputs[0], q.inputs[0]); L.new(q.outputs[0], B.inputs['Base Color'])
+        else: L.new(a.outputs[0], B.inputs['Emission Color']); B.inputs['Emission Strength'].default_value = 1.6
+        k.use_backface_culling = False; me.materials.append(k)
+    me.polygons.foreach_set('material_index', (lay[ix[:, 0]] % 10).astype('i4')); me.normals_split_custom_set_from_vertices([(q[0], -q[2], q[1]) for q in nor]); ob = bpy.data.objects.new('m', me); s.collection.objects.link(ob)
+    f = bpy.data.meshes.new('f'); f.from_pydata([(-90, -90, 0), (90, -90, 0), (90, 90, 0), (-90, 90, 0)], [], [(0, 1, 2, 3)]); k = bpy.data.materials.new('f'); k.use_nodes = True; k.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.6, .6, .58, 1); f.materials.append(k); s.collection.objects.link(bpy.data.objects.new('f', f))
+    R = float(np.abs(pos[:, [0, 2]]).max()); T = float(pos[:, 1].max()); S = max(R * 2.5, T * 1.35 + R); cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = S; co = bpy.data.objects.new('c', cam); co.rotation_euler = (math.radians(55), 0, math.radians(-35 if nm not in ('nest',) else 0)); s.collection.objects.link(co); s.camera = co; import mathutils; co.location = mathutils.Vector((0, 0, T * .42)) + co.rotation_euler.to_matrix() @ mathutils.Vector((0, 0, 80))
+    l = bpy.data.lights.new('l', 'SUN'); l.energy = 3; l.color = (1, .93, .82); l.angle = .06; lo = bpy.data.objects.new('l', l); lo.rotation_euler = (math.radians(48), 0, math.radians(-75)); s.collection.objects.link(lo)
+    s.render.filepath = f'{D}/r-{nm}.png'; bpy.ops.render.render(write_still=True); ims.append(Image.open(s.render.filepath).convert('RGB'))
+c = min(4, len(ims)); o = Image.new('RGB', (c * 560, 560 * ((len(ims) + c - 1) // c))); [o.paste(x, (i % c * 560, i // c * 560)) for i, x in enumerate(ims)]; o.save(out)

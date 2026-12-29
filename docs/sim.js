@@ -389,12 +389,12 @@ export function createSim(save) {
     return l < r + 2 || Math.abs(angDiff(Math.atan2(dx, dz), d.yaw + d.aim)) < cone + Math.atan(r / l);
   };
   // Lägsta tillåtna höjd: mark, träd, hus och ruiner med en brant ramp runt om, så att inget flyger genom något.
-  const SOLID = { castle: [31, 12.2], tower: [17.2, 3.8], house: [6, 3], fort: [8.6, 5.6], lair: [5.4, 6], depot: [6, 3.6], den: [4.5, 4.5], obelisk: [11, 2.4], ship: [9, 4.5], beacon: [6.5, 2.6], camp: [5, 4.4], roost: [5.5, 3.6] }, grid = new Map(), cell = (x, z) => (Math.floor(x / 8) + 200) * 1000 + Math.floor(z / 8) + 200;
+  const SOLID = { castle: [25, 12.6], tower: [16.6, 3.8], house: [7.4, 3.2], mill: [11.4, 4], fort: [10.4, 6.8], lair: [5.4, 6], depot: [6, 3.6], den: [4.5, 4.5], obelisk: [11, 2.4], ship: [9, 4.5], beacon: [6.5, 2.6], camp: [5, 4.4], roost: [5.5, 3.6] }, grid = new Map(), cell = (x, z) => (Math.floor(x / 8) + 200) * 1000 + Math.floor(z / 8) + 200;
   for (const t of S.trees) { const k = cell(t.x, t.z); grid.has(k) ? grid.get(k).push(t) : grid.set(k, [t]); }
   const cover = (x, z, size) => {
     const clear = 1 + size * 1.8, pad = size * 1.8; let y = Math.max(0, H(x, z)) + clear;
     const over = (top, r, d, k) => { const v = top + clear - Math.max(0, d - r - pad) * k; if (v > y) y = v; };
-    for (const b of S.buildings) { const [h, r] = SOLID[b.kind], dx = b.x - x, dz = b.z - z, m = r + pad + 20; if (dx > m || dx < -m || dz > m || dz < -m) continue; over(b.y + (b.hp > 0 ? h : Math.min(h, 4)), r, Math.hypot(dx, dz), 2.4); }
+    for (let i = 0; i < S.buildings.length; i++) { const b = S.buildings[i], [h, r] = SOLID[b.kind === 'house' && i % 7 === 3 ? 'mill' : b.kind], dx = b.x - x, dz = b.z - z, m = r + pad + 20; if (dx > m || dx < -m || dz > m || dz < -m) continue; over(b.y + (b.hp > 0 ? h : Math.min(h, b.kind === 'castle' || b.kind === 'fort' ? 7 : 5)), r, Math.hypot(dx, dz), 2.4); }
     for (const p of S.pois) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) over(p.y + 5, 4, Math.hypot(p.x - x, p.z - z), 3);
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const t of grid.get(cell(x + i * 8, z + j * 8)) || []) if (!t.done) over(t.y + TREE * t.s, 1.2 * t.s, Math.hypot(t.x - x, t.z - z), 3);
     return y;
