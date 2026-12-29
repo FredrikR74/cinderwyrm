@@ -24,6 +24,12 @@ const I = { x: 0, z: 0, fire: false }; let stick = null; const RAD = 58;
 const pad = $('pad'), knob = $('knob');
 function release() { stick = null; I.x = I.z = 0; I.fire = false; pad.classList.remove('on'); $('fire').classList.remove('down'); keys.clear(); }
 const keys = new Set();
+// Webbläsaren skickar bara klick för det första fingret. Medan man flyger eller eldar måste övriga knappar ändå fungera
+{ let last = -1e9; const held = new Map(), at = e => e.target.closest?.('button:not(#fire,#dive,#grab,#power,#roar),#map');
+  addEventListener('pointerdown', e => { if (!e.isPrimary && e.pointerType === 'touch') held.set(e.pointerId, at(e)); }, true);
+  addEventListener('pointerup', e => { const b = held.get(e.pointerId); held.delete(e.pointerId); if (b && !b.disabled && b.isConnected) { const r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { b.click(); last = performance.now(); } } }, true);
+  addEventListener('click', e => { if (e.isTrusted && performance.now() - last < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+  addEventListener('pointercancel', e => held.delete(e.pointerId), true); }
 $('left').addEventListener('pointerdown', e => { if (stick) return; e.preventDefault(); $('left').setPointerCapture(e.pointerId); stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; place(); pad.classList.add('on'); move(e); });
 const place = () => { pad.style.left = stick.x + 'px'; pad.style.top = stick.y + 'px'; };
 function move(e) {
@@ -91,7 +97,7 @@ let trackKey = '';
 function track() {
   const q = quest(), i = q.steps.findIndex(s => !s.done), s = q.steps[i < 0 ? q.steps.length - 1 : i], a = raid(), x = sideQuest(), D = S.dragon, m = q.at ? Math.round(Math.hypot(q.at.x - D.x, q.at.z - D.z) / 10) * 10 : 0, free = S.big ? Math.min(5, S.big.free()) : 0;
   const key = JSON.stringify([q.title, i, s.t, s.n, Math.round(s.f * 100), a && [a.t, a.right, Math.round(a.f * 50)], x && [x.t, x.right, Math.round(x.f * 50)], m, free]); if (key === trackKey) return q; trackKey = key;
-  const h = el('header'); h.append(el('b', '', q.title), el('span', '', `Step ${(i < 0 ? q.steps.length - 1 : i) + 1} of ${q.steps.length}` + (m > 40 ? ` · ${m} m` : ''))); const l = [h, qbar(s)]; if (a) l.push(qbar(a, 'bad')); if (x) l.push(qbar(x, 'side'));
+  const h = el('header'); h.append(el('b', '', q.title), (() => { const t = el('span'); t.append(el('u', 'stp', `Step ${(i < 0 ? q.steps.length - 1 : i) + 1} of ${q.steps.length}` + (m > 40 ? ' · ' : '')), m > 40 ? m + ' m' : ''); return t; })()); const l = [h, qbar(s)]; if (a) l.push(qbar(a, 'bad')); if (x) l.push(qbar(x, 'side'));
   if (S.big && !S.big.open()) { const p = el('div', 'pips'); p.append(el('span', '', 'Lands freed')); for (let k = 0; k < 5; k++) p.append(el('u', k < free ? 'on' : '')); l.push(p); }
   $('track').replaceChildren(...l); $('track').setAttribute('aria-label', `Quest: ${q.title}. ${s.t}. Open the quest log`); return q;
 }
@@ -113,6 +119,8 @@ function drawLand() {
   for (let x = 0; x < w; x++) { let was = 0; for (let y = 0; y < h; y++) { const X = x * 2 + 1 - HALF_X, Z = y * 2 + 1 - HALF_Z, H = S.terrain.height(X, Z), i = (y * w + x) * 4; if (H > -.35) { const k = clamp(1 + (H - was) * .09, .72, 1.25) * .82, q = H > 11 ? rock : S.terrain.laneDist(X, Z) < 4 ? path : lands ? lands[S.terrain.regionAt(X, Z)] : grass[Z * (S.flip ? -1 : 1) < 0 ? 1 : 0]; d[i] = q[0] * k; d[i + 1] = q[1] * k; d[i + 2] = q[2] * k; d[i + 3] = 255; } was = H; } }
   c.putImageData(im, 0, 0);
 }
+// närmaste ägg: ett du har tappat, annars närmaste kista med en vyvern
+const eggAt = () => S.egg ? S.egg.held ? null : S.egg : S.kin.length > 2 ? null : S.quest?.kind === 'egg' ? null : closest(S.pois.filter(p => p.guard === 'wyvern' && !p.taken));
 const MARK = { // alla tecken ritas runt origo, i skärmens bildpunkter
   poly(x, pts, fill, line = 2.5) { x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = line * 2; x.stroke(); x.fillStyle = fill; x.fill(); },
   disc(x, r, fill) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.strokeStyle = INK; x.lineWidth = 4; x.stroke(); x.fillStyle = fill; x.fill(); },
@@ -123,6 +131,7 @@ const MARK = { // alla tecken ritas runt origo, i skärmens bildpunkter
   lair(x, c) { MARK.poly(x, [[0, -8], [8, 7], [-8, 7]], c, 2); },
   hunter(x, c, k = 1) { MARK.poly(x, [[0, -7 * k], [6 * k, 0], [0, 7 * k], [-6 * k, 0]], c, 2); },
   chest(x, c) { x.lineCap = 'round'; for (const [w, s] of [[7, INK], [3.5, c]]) { x.lineWidth = w; x.strokeStyle = s; x.beginPath(); x.moveTo(-4.5, -4.5); x.lineTo(4.5, 4.5); x.moveTo(4.5, -4.5); x.lineTo(-4.5, 4.5); x.stroke(); } },
+  egg(x) { x.beginPath(); x.ellipse(0, 1, 6, 8, 0, 0, 7); x.strokeStyle = INK; x.lineWidth = 4; x.stroke(); x.fillStyle = '#ff7ad0'; x.fill(); x.fillStyle = INK; for (const [a, b, r] of [[-2, -1, 1.5], [2, 1.5, 1.7], [-1, 4.5, 1.2]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } },
   shrine(x, c) { MARK.poly(x, [[0, -7], [4, 0], [0, 7], [-4, 0]], c, 1.6); },
   village(x, c) { MARK.poly(x, [[0, -5], [5, -1], [4, 5], [-4, 5], [-5, -1]], c, 1.5); },
   boss(x) { MARK.poly(x, [[0, -10], [3, -3.5], [10, -3.5], [4.5, 1], [6.5, 8.5], [0, 4], [-6.5, 8.5], [-4.5, 1], [-10, -3.5], [-3, -3.5]], '#7dffb0', 2); },
@@ -150,13 +159,13 @@ function paint(x, w, h, all) {
   }
   if (W) x.drawImage(fogMap(), X(-HALF_X), Y(-HALF_Z), HALF_X * 2 * k, HALF_Z * 2 * k);
   for (const v of S.villages) if (seen(v)) put(v, MARK.village, col(v.side)); for (const p of S.pois) if (p.found && (p.kind !== 'chest' || all && p.taken)) put(p, p.kind === 'chest' ? MARK.chest : MARK.shrine, p.taken || p.cd > 0 ? '#8a97a0' : '#7fe6f5');
-  for (const p of S.pois) if (p.found && p.kind === 'chest' && !p.taken) put(p, MARK.chest, '#ffe270');
+  const egg = eggAt(); for (const p of S.pois) if (p.found && p.kind === 'chest' && !p.taken && p !== egg) put(p, MARK.chest, '#ffe270'); if (egg) edge(egg, 8, '#ff7ad0', MARK.egg);
   for (const b of S.buildings) if (b.kind === 'lair') { if (seen(b)) put(b, MARK.lair, b.hp > 0 ? '#ff8a1f' : '#77858c'); } else if (b.hp > 0 && b.kind !== 'house') { if (MARK[b.kind]) { if (seen(b) || b.kind !== 'tower') put(b, MARK[b.kind], col(b.side)); } else if (b.kind === 'camp' || b.kind === 'roost') { if (seen(b)) put(b, MARK.camp, '#c9484a'); } else if (seen(b) || b.lane === W.here || b.lane === W.target) put(b, MARK.site, '#ff7a4a'); }
   NESTS.forEach((n, i) => { if (seen(n) || S.nests[i]) put(n, MARK.nest, S.nests[i] ? '#ffd23f' : '#8a97a0'); });
   for (const u of S.units) if (u.type === 'hunter' && !u.loot && !(u.chief >= 0)) put(u, MARK.hunter, '#ff8a1f');
   for (const u of S.units) if (u.rank > 1 && u.hp > 0 && !u.gone && S.foe(u)) put(u, MARK.elite, u.lord !== undefined || u.duel ? '#7dffb0' : '#ff5a3c'); for (const g of S.drops) if (g.it.r) put(g, MARK.drop, RARC[g.it.r]);
   if (all) { x.textAlign = 'center'; x.font = `700 ${w < 270 ? 13 : 15}px "Alegreya Sans", sans-serif`; x.lineJoin = 'round'; const name = (o, t, dy) => { const m = x.measureText(t).width / 2 + 5, a = clamp(X(o.x), m, w - m), b = Y(o.z) + dy; x.strokeStyle = INK; x.lineWidth = 4; x.strokeText(t, a, b); x.fillStyle = '#ffe9c4'; x.fillText(t, a, b); };
-    const cap = s => s[0].toUpperCase() + s.slice(1); if (W) W.regs.forEach(r => name(r, regName(r.i).replace(/^The /, ''), r.i % 8 ? 20 : 25)); else S.castle.forEach((c, i) => name(c, cap(names()[i]), 23)); if (seen(S.lair)) name(S.lair, 'Hunters\' camp', 21); if (!W) name(NESTS[0], 'The nest', 21); if (W && targetReg()) { const t = targetReg(); x.save(); x.translate(X(t.x), Y(t.z)); x.strokeStyle = '#fff27a'; x.lineWidth = 3; x.setLineDash([7, 5]); x.beginPath(); x.arc(0, 0, 17, 0, 7); x.stroke(); x.restore(); } if (S.rival && !S.rival.under) name(S.rival, bossName(), 24); }
+    const cap = s => s[0].toUpperCase() + s.slice(1); if (W) W.regs.filter(r => w > 260 || r === targetReg()).forEach(r => name(r, regName(r.i).replace(/^The /, ''), r.i % 8 ? 20 : 25)); else S.castle.forEach((c, i) => name(c, cap(names()[i]), 23)); if (seen(S.lair)) name(S.lair, 'Hunters\' camp', 21); if (!W) name(NESTS[0], 'The nest', 21); if (W && targetReg()) { const t = targetReg(); x.save(); x.translate(X(t.x), Y(t.z)); x.strokeStyle = '#fff27a'; x.lineWidth = 3; x.setLineDash([7, 5]); x.beginPath(); x.arc(0, 0, 17, 0, 7); x.stroke(); x.restore(); } if (S.rival && !S.rival.under) name(S.rival, bossName(), 24); }
   // bara det närmaste nästet får ta plats i kanten
   const near = home(); if (!all && near) { const px = X(near.x), py = Y(near.z); if (px < 7 || py < 7 || px > w - 7 || py > h - 7) edge(near, 7, '#ffd23f', MARK.nest); }
   if (goalAt?.at && !all && goalAt.k !== 'defend') edge(goalAt.at, 6, '#fff27a', MARK.aim);
@@ -187,9 +196,9 @@ function drawChart() {
 }
 function chart() {
   go('chart'); $('keys').replaceChildren(...(S.big ? [regInfo()] : []), ...(S.big ? [
-    ['Nest', MARK.nest], ['Fort', MARK.fort, col(1)], ['Objective', MARK.site, '#ff7a4a'], ['Enemy camp', MARK.camp, '#c9484a'], ['Champion', MARK.elite, '#ff5a3c'], ['Treasure chest', MARK.chest, '#ffe270'], ['Shrine', MARK.shrine, '#7fe6f5'],
+    ['Nest', MARK.nest], ['Fort', MARK.fort, col(1)], ['Objective', MARK.site, '#ff7a4a'], ['Enemy camp', MARK.camp, '#c9484a'], ['Champion', MARK.elite, '#ff5a3c'], ...(eggAt() ? [['Dragon egg', MARK.egg]] : []), ['Treasure chest', MARK.chest, '#ffe270'], ['Shrine', MARK.shrine, '#7fe6f5'],
   ] : [
-    ['You', (x, a, k) => { x.translate(0, -11); MARK.you(x, a, k); }, 0, .85], ['Nest', MARK.nest], ['Tower', MARK.tower, col(1)], ['Fort', MARK.fort, col(1)], ['Village', MARK.village, col(1)], ['Treasure chest', MARK.chest, '#ffe270'], ['Shrine', MARK.shrine, '#7fe6f5'],
+    ['You', (x, a, k) => { x.translate(0, -11); MARK.you(x, a, k); }, 0, .85], ['Nest', MARK.nest], ['Tower', MARK.tower, col(1)], ['Fort', MARK.fort, col(1)], ['Village', MARK.village, col(1)], ...(eggAt() ? [['Dragon egg', MARK.egg]] : []), ['Treasure chest', MARK.chest, '#ffe270'], ['Shrine', MARK.shrine, '#7fe6f5'],
     ['Hunters\' camp', MARK.lair, '#ff8a1f'], ['Dragon hunter', MARK.hunter, '#ff8a1f', 1.2], ['Quest', MARK.quest], ['Losing ground', MARK.alarm, false], ['About to fall', MARK.alarm, true],
   ]).map(([t, f, ...a]) => { const d = el('div'), c = document.createElement('canvas'); d.append(c, el('span', '', t)); const x = fit(c, 26, 26); x.translate(13, 13); f(x, ...a); return d; })); drawChart(); fitKeys();
 }
@@ -351,7 +360,7 @@ function events() {
     if (e.t === 'alarm' && !S.big) say(alarmText(e), 4);
     if (e.t === 'capture') { const ok = e.side === 2 || e.side === 0 && !S.both; say(ok ? 'Fort captured!' : 'The enemy captured a fort.'); if (ok) keep(); }
     if (e.t === 'tribute') { say('The village surrenders and starts paying you gold.', 4); keep(); } if (e.t === 'income' && !S.big) say(`Your villages sent ${e.n} gold.`, 2.5);
-    if (e.t === 'found') say(e.kind === 'chest' ? 'You found a treasure chest!' : 'You found an old shrine.'); if (e.t === 'guarded') say('Something is guarding this chest. Kill it first.', 2.5); if (e.t === 'chest') { say(e.egg ? 'There\'s a dragon egg in here! Bring it to your nest.' : 'It\'s open. Grab the gold!', e.egg ? 4 : 2.5); keep(); } if (e.t === 'hatch') { say(`The egg has hatched. Meet ${e.name}!`, 4); audio.play('level'); keep(); }
+    if (e.t === 'found') say(e.kind === 'chest' ? e.egg ? 'There\'s an egg here, and its mother.' : 'You found a treasure chest!' : 'You found an old shrine.'); if (e.t === 'guarded') say('Something is guarding this chest. Kill it first.', 2.5); if (e.t === 'chest') { say(e.egg ? 'There\'s a dragon egg in here! Bring it to your nest.' : 'It\'s open. Grab the gold!', e.egg ? 4 : 2.5); keep(); } if (e.t === 'hatch') { say(`The egg has hatched. Meet ${e.name}!`, 4); audio.play('level'); keep(); }
     if (e.t === 'shrine') say(BUFF(e.k), 3.5); if (e.t === 'miniboss') say(UNITT[e.unit] + ' slain!'); if (e.t === 'nest') { say('New nest built. You can heal and store gold here.', 4); keep(); }
     if (e.t === 'over') end();
   }

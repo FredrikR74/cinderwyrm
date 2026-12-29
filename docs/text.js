@@ -10,7 +10,7 @@ export const CARD = {
 };
 export const SHOPT = {
   egg: ['Hatch a Wyrmling', 'Fights at your side and grows up with you.'], hearth: ['Stoke the Hearth', 'Heal faster in your nest.'], armor: ['Forge Armor', 'Take 10% less damage per piece.'],
-  rite: ['Blood Rite', '+15% fire damage until this realm is won.'], troops: ['Call Reinforcements', 'Send fresh troops down all three roads.'], repair: ['Rebuild', 'Raise fallen towers and patch up the castle.'],
+  rite: ['Blood Rite', '+15% fire damage until this realm is won.'], troops: ['Call Troops', 'Send fresh troops down all three roads.'], repair: ['Rebuild', 'Raise fallen towers and patch up the castle.'],
 };
 export const CHIEF = i => ['Ragna Ironhook', 'Halvard One-Eye', 'Silent Vera', 'The Garm Brothers', 'Mother Ash', 'Ulf Dragonbone'][i];
 export const REALM = {

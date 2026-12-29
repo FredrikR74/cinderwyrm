@@ -210,7 +210,7 @@ export function createSim(save) {
   // jägarnas läger. Läggs till sist så att äldre sparningar fortfarande stämmer
   const lairAt = big ? spot(plan.regs[8].x + 110 * flipX, plan.regs[8].z + 120) || spot(plan.regs[8].x - 120, plan.regs[8].z - 120) || { x: plan.regs[8].x + 60, z: plan.regs[8].z + 90 } : spot(jog(-150 * flipX, 30), jog(-75, 60)) || { x: -150, z: -75 }, lair = addB('lair', 1, lairAt.x, lairAt.z); S.lair = lair;
   S.trees = S.trees.filter(t => Math.hypot(t.x - lair.x, t.z - lair.z) > 9); S.rocks = S.rocks.filter(t => Math.hypot(t.x - lair.x, t.z - lair.z) > 9);
-  const hatch = () => kin.add(bornKin(D, R));
+  const hatch = k => kin.add(k || bornKin(D, R));
   if (save?.w && lair.hp0) { const v = save.w.lair ?? 1; lair.hp = v * lair.maxHp; if (!v) lair.dead = 60; }
   if (!big) save?.b?.forEach((hp, i) => { const b = S.buildings[i]; if (b) { if (b.kind === 'fort') { b.side = hp / 10000 | 0; hp %= 10000; } b.hp = Math.min(hp, b.maxHp); if (b.hp <= 0) b.dead = 60; } });
   if (!big || save?.w) save?.t?.forEach((o, i) => { const v = S.villages[i]; if (v && o) { v.side = 2; for (const b of v.houses) { b.side = 2; if (!big) b.hp = b.maxHp; } } });
@@ -349,7 +349,7 @@ export function createSim(save) {
     if (S.buff?.k === 'ward') n *= .4; n *= (has('greed') ? 1.15 : 1) * bite * D.guard * (D.dive > 0 ? .5 : 1); n = kin.guard(n); if (!n) return; D.hp -= n; D.calm = 0; emit('ouch', { n }); if (has('thorn')) { const u = S.units.filter(u => foe(u) && u.hp > 0 && Math.hypot(u.x - D.x, u.z - D.z) < 28).sort((a, b) => Math.hypot(a.x - D.x, a.z - D.z) - Math.hypot(b.x - D.x, b.z - D.z))[0]; if (u) { hurt(u, n * 2.5, true); emit('strike', { x: u.x, y: u.y, z: u.z, soft: 1 }); } }
     if (S.boons.marsh && D.hp < D.maxHp * .25 && !(D.mistCd > S.time)) { D.hp = Math.max(D.hp, D.maxHp * .12); D.mist = S.time + 3; D.mistCd = S.time + 45; D.hook = null; D.net = 0; emit('mist', { x: D.x, y: D.y, z: D.z }); return; }
     if (D.hp <= 0 && has('moon') && !S.moon) { S.moon = true; D.hp = D.maxHp * .5; S.buff = { k: 'ward', t: 6 }; D.hook = null; D.net = 0; emit('reborn', {}); return; }
-    if (D.hp <= 0) { D.hp = 0; D.dead = 4.5; D.gold = 0; D.firing = false; D.held = D.hook = null; D.net = 0; if (D.egg) questEnd(false); if (S.egg?.held) S.egg = { x: D.x, z: D.z }; emit('fall', {}); if (both && --S.lives <= 0) { S.over = 'lose'; emit('over', {}); } }
+    if (D.hp <= 0) { D.hp = 0; D.dead = 4.5; D.gold = 0; D.firing = false; D.held = D.hook = null; D.net = 0; if (D.egg) questEnd(false); if (S.egg?.held) S.egg = { ...S.egg, x: D.x, z: D.z, held: 0 }; emit('fall', {}); if (both && --S.lives <= 0) { S.over = 'lose'; emit('over', {}); } }
   };
   S.towersLeft = () => S.buildings.filter(b => b.kind === 'tower' && b.side === 1 && b.hp > 0 && (!big || b.lane === 8)).length;
   // slungade saker: eldklot, stenar, lava. Landar efter T sekunder och skadar i en cirkel.
@@ -456,7 +456,7 @@ export function createSim(save) {
     D.landed = landed; D.y += (y - D.y) * Math.min(1, dt * (low ? 10 : need ? 4 : D.pull > 0 ? 2.2 : y > D.y ? 3 : 2.2)); if (D.y < floor) D.y = floor;
     if (D.atNest) {
       if (D.hp < D.maxHp) D.hp = Math.min(D.maxHp, D.hp + D.maxHp * (.16 + .1 * S.nest.hearth) * dt);
-      if (D.egg) questEnd(true); if (S.egg?.held) { S.egg = null; if (S.nest.egg < 3) { S.nest.egg++; hatch(); emit('hatch', { x: NESTS[D.site].x, z: NESTS[D.site].z, name: S.kin[S.kin.length - 1].name }); } }
+      if (D.egg) questEnd(true); if (S.egg?.held) { const k = S.egg.k; S.egg = null; if (S.nest.egg < 3) { S.nest.egg++; hatch(k); emit('hatch', { x: NESTS[D.site].x, z: NESTS[D.site].z, name: S.kin[S.kin.length - 1].name }); } }
       if (D.gold > 0) { const n = D.gold; D.gold = 0; const m = D.maxHp; D.hoard += n; stat(); D.hp += D.maxHp - m; emit('hoard', { n }); gainXp(n * .8); }
     } else if (D.calm > 5) D.hp = Math.min(D.maxHp, D.hp + (born('mend') ? 6 : 1.5) * dt);
 
@@ -694,13 +694,13 @@ export function createSim(save) {
     const kinds = both ? ['gold', 'egg'] : ['caravan', 'gold', 'egg'], kind = kinds.filter(k => k !== 'egg' || !S.egg && S.nest.egg < 3)[R() * (S.egg || S.nest.egg > 2 ? kinds.length - 1 : kinds.length) | 0], lane = R() * 3 | 0;
     if (kind === 'caravan') { const u = enemy('wagon', 0, lane, terrain.laneX(lane, 120), 120, { quest: 1, dir: -1, to: 6, hp: 340 * (1 + depth * .3), maxHp: 340 * (1 + depth * .3) }); S.quest = { kind, at: u, t: 90 }; }
     else if (kind === 'gold') { const u = enemy('wagon', 1, lane, terrain.laneX(lane, -48), -48, { quest: 1, dir: -1, to: -190, yaw: Math.PI }); for (let i = 0; i < 5; i++) enemy(i > 3 ? 'archer' : 'soldier', 1, lane, u.x + (R() - .5) * 8, u.z + 3 + R() * 5); S.quest = { kind, at: u, t: 60 }; }
-    else { const v = S.buildings.filter(b => b.side === 1 && b.kind === 'house' && b.hp > 0); if (!v.length) return; const h = v[R() * v.length | 0], e = { x: h.x + 4, z: h.z + 3 }; if (big && Math.hypot(e.x - D.x, e.z - D.z) > 260) return; e.y = H(e.x, e.z); for (let i = 0; i < 5; i++) enemy(i > 2 ? 'archer' : 'soldier', 1, 1, e.x + (R() - .5) * 9, e.z + (R() - .5) * 9, { hold: 1 }); S.quest = { kind, at: e, t: 100 }; }
+    else { const v = S.buildings.filter(b => b.side === 1 && b.kind === 'house' && b.hp > 0); if (!v.length) return; const h = v[R() * v.length | 0], e = { x: h.x + 4, z: h.z + 3 }; if (big && Math.hypot(e.x - D.x, e.z - D.z) > 260) return; e.y = H(e.x, e.z); for (let i = 0; i < 5; i++) enemy(i > 2 ? 'archer' : 'soldier', 1, 1, e.x + (R() - .5) * 9, e.z + (R() - .5) * 9, { hold: 1 }); S.quest = { kind, at: e, t: 100, k: bornKin(D, R) }; }
     emit('quest', { kind });
   };
   S.egg = save?.w || !big ? save?.egg || null : null;
   const questEnd = (ok, o) => {
     const q = S.quest; if (!q) return; S.quest = null; S.questT = big ? 130 + R() * 60 : 45 + R() * 25; D.egg = false;
-    if (ok) { gainXp(big ? S.xpNeed() * .12 : 40 + D.level * 12); if (R() < .5) drop(o?.x ?? D.x, o?.z ?? D.z, Math.max(1, rollRarity(R, 1, D.gearSum.luck)), (o?.lvl || D.level) + 1); if (q.kind === 'egg') { if (S.nest.egg < 3) { S.nest.egg++; hatch(); } else D.gold += 150; } else dropGold(o.x, o.z, q.kind === 'gold' ? 12 : 10); }
+    if (ok) { gainXp(big ? S.xpNeed() * .12 : 40 + D.level * 12); if (R() < .5) drop(o?.x ?? D.x, o?.z ?? D.z, Math.max(1, rollRarity(R, 1, D.gearSum.luck)), (o?.lvl || D.level) + 1); if (q.kind === 'egg') { if (S.nest.egg < 3) { S.nest.egg++; hatch(q.k); } else D.gold += 150; } else dropGold(o.x, o.z, q.kind === 'gold' ? 12 : 10); }
     emit('questEnd', { kind: q.kind, ok });
   };
   // var går det dåligt för den egna sidan? En plats per väg och en för borgen. lvl 1 = underläge, 2 = nära att falla
@@ -725,9 +725,9 @@ export function createSim(save) {
     if (S.buff && (S.buff.t -= dt) < 0) { S.buff = null; stat(); }
     if ((S.tribT -= dt) < 0) { S.tribT = 30; const n = S.villages.filter(v => v.side === 2).length * 6; if (n) { D.hoard += n; stat(); emit('income', { n }); } if (S.units.filter(u => u.type === 'deer').length < 30) herd(); }
     for (const p of S.pois) {
-      p.cd -= dt; const l = Math.hypot(p.x - D.x, p.z - D.z); if (l < 42 && !p.found) { p.found = 1; emit('found', { kind: p.kind }); }
+      p.cd -= dt; const l = Math.hypot(p.x - D.x, p.z - D.z); if (l < 42 && !p.found) { p.found = 1; emit('found', { kind: p.kind, egg: p.guard === 'wyvern' && S.nest.egg < 3 && !S.egg }); }
       if (D.dead || l > 5 + D.scale || p.taken || p.cd > 0) continue;
-      if (p.kind === 'chest') { if (S.units.some(u => (u.boss || u.hold) && u.type !== 'deer' && Math.hypot(u.x - p.x, u.z - p.z) < 32)) { p.cd = 3; emit('guarded', {}); continue; } p.taken = 1; dropGold(p.x, p.z, 7 + D.level / 3 | 0); gainXp(big ? S.xpNeed() * .1 : 50 + D.level * 8); { const l = (big ? S.big.levelAt(p.x, p.z) : D.level) + 1; drop(p.x, p.z, Math.max(p.sleep ? 2 : 1, rollRarity(R, p.guard ? 2 : 1, D.gearSum.luck)), l); if (R() < .4) drop(p.x, p.z, rollRarity(R, 1, D.gearSum.luck), l); } { const egg = p.guard === 'wyvern' && S.nest.egg < 3 && !S.egg; if (egg) S.egg = { x: p.x, z: p.z, held: 1 }; emit('chest', { x: p.x, y: p.y, z: p.z, egg }); } }
+      if (p.kind === 'chest') { if (S.units.some(u => (u.boss || u.hold) && u.type !== 'deer' && Math.hypot(u.x - p.x, u.z - p.z) < 32)) { p.cd = 3; emit('guarded', {}); continue; } p.taken = 1; dropGold(p.x, p.z, 7 + D.level / 3 | 0); gainXp(big ? S.xpNeed() * .1 : 50 + D.level * 8); { const l = (big ? S.big.levelAt(p.x, p.z) : D.level) + 1; drop(p.x, p.z, Math.max(p.sleep ? 2 : 1, rollRarity(R, p.guard ? 2 : 1, D.gearSum.luck)), l); if (R() < .4) drop(p.x, p.z, rollRarity(R, 1, D.gearSum.luck), l); } { const egg = p.guard === 'wyvern' && S.nest.egg < 3 && !S.egg; if (egg) S.egg = { x: p.x, z: p.z, held: 1, k: bornKin(D, R) }; emit('chest', { x: p.x, y: p.y, z: p.z, egg }); } }
       else { p.cd = 150; const k = ['rage', 'wind', 'ward'][R() * 3 | 0]; S.buff = { k, t: 40 }; stat(); emit('shrine', { x: p.x, y: p.y, z: p.z, k }); }
     }
   };
@@ -780,6 +780,6 @@ export function createSim(save) {
     }
   };
   S.keep = () => ({ v: 3, gear: D.gear, bag: D.bag, boons: S.boons, done, loop, diff: save?.diff || 'normal', stance, level: D.level, xp: D.xp, ups: D.ups, path: D.path, path2: D.path2, dna: D.dna, name: D.name, traits: D.traits, gen: D.gen, world, from: save?.from, relics: S.relics, worn: S.worn, hoard: D.hoard, kills: S.kills, kin: S.kin, nest: { egg: S.nest.egg, hearth: S.nest.hearth, armor: S.nest.armor } });
-  S.save = () => ({ ...S.keep(), node, land: 2, ...(big ? { w: { ...S.big.save(), lair: +(lair.hp / lair.maxHp).toFixed(3) } } : {}), egg: S.egg && { x: S.egg.x, z: S.egg.z }, rite: S.nest.rite, time: S.time, rivalDead: S.rivalDead, moon: S.moon, twinDown: mod('twins') && !S.twin, lives: S.lives, nests: S.nests, b: S.buildings.map(b => Math.ceil(b.hp) + (b.kind === 'fort' ? b.side * 10000 : 0)), t: S.villages.map(v => v.side === 2 ? 1 : 0), p: S.pois.map(p => p.taken ? 2 : p.found ? 1 : 0) });
+  S.save = () => ({ ...S.keep(), node, land: 2, ...(big ? { w: { ...S.big.save(), lair: +(lair.hp / lair.maxHp).toFixed(3) } } : {}), egg: S.egg && { x: S.egg.x, z: S.egg.z, k: S.egg.k }, rite: S.nest.rite, time: S.time, rivalDead: S.rivalDead, moon: S.moon, twinDown: mod('twins') && !S.twin, lives: S.lives, nests: S.nests, b: S.buildings.map(b => Math.ceil(b.hp) + (b.kind === 'fort' ? b.side * 10000 : 0)), t: S.villages.map(v => v.side === 2 ? 1 : 0), p: S.pois.map(p => p.taken ? 2 : p.found ? 1 : 0) });
   return S;
 }
