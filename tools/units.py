@@ -69,114 +69,157 @@ def kite(p, d, l, w, up, col, th=.02, col2=None, mid=.55): # fjäder eller tygfl
     p, d, up = Vector(p), Vector(d).normalized(), Vector(up); x = d.cross(up).normalized(); up = x.cross(d).normalized(); m = p + d * l * mid; a, b, e = m + x * w, m - x * w, p + d * l
     for s, c in ((1, col), (-1, col2 or mixc(col, '#000000', .25))): r = up * th * s; [poly(q, c, PLAIN, None, (up * s + k * .35).normalized()) for q, k in (([p + r, a, e + r * .4], x), ([p + r, e + r * .4, b], -x))]
 
+def drape(sec, a0, a1, col, col2=None, n=8, jag=0, lay=PLAIN, seed=1, z=0, hem=None): # öppet tygstycke runt y-axeln, syns från båda håll: [y, rx, rz, dx, dz], a = 0 är framåt
+    q = random.Random(seed); S = [(list(r) + [0, 0])[:5] for r in sec]; c1, c2 = mixc(col, col, 0), mixc(col2 or col, col2 or col, 0); J = [q.random() if k % 2 else -.35 * q.random() for k in range(n + 1)]; m = n + 1
+    for s in (1, -1):
+        ps, ns, ts, b = [], [], [], len(M.P)
+        for i, (y, rx, rz, dx, dz) in enumerate(S):
+            a, c = S[max(i - 1, 0)], S[min(i + 1, len(S) - 1)]; sl = ((c[1] + c[2]) - (a[1] + a[2])) / 2 / ((a[0] - c[0]) or 1e-3)
+            for k in range(m):
+                t = a0 + (a1 - a0) * k / n; g = jag * J[k] if i == len(S) - 1 else 0; w = .012 * s + (.03 if k % 2 else -.03) * (i > 0) * (i / len(S)); ps.append((math.sin(t) * (rx + w) + dx, y - g, math.cos(t) * (rz + w) + dz + z)); ns.append(Vector((math.sin(t) / rx * .4 * s, sl * .8 * s, math.cos(t) / rz * .4 * s)).normalized()); ts.append((k / n * 1.3, y / 2))
+        add(ps, ns, ts, [[i * m + k, i * m + k + 1, (i + 1) * m + k + 1, (i + 1) * m + k] for i in range(len(S) - 1) for k in range(n)], c1, lay)
+        for i in range(len(S)):
+            for k in range(m): M.K[b + i * m + k] = [v * (1 if s > 0 else .45) for v in mixc(c1, c2, i / (len(S) - 1))]
+        if hem and s > 0: # kant som följer tyget
+            u, w = ps[-2 * m:-m], ps[-m:]; A = [Vector(w[k]).lerp(Vector(u[k]), .2) + ns[-m + k] * .022 for k in range(m)]; B = [Vector(w[k]) + ns[-m + k] * .022 for k in range(m)]
+            for k in range(n): poly([A[k], A[k + 1], B[k + 1], B[k]], hem, PLAIN, None, (ns[-m + k] + ns[-m + k + 1]).normalized())
+def path(pts, w, d, col, lay=PLAIN): [beam(a, b, w, d, col, 0, lay) for a, b in zip(pts, pts[1:])]
 # ---- trupper ----
-SKINC, HAIR = '#e2a37c', '#5b3b28'; LEA, LEAD = '#8b5a38', '#5d3c27'
-def pal(evil): return dict(st='#6f6b70', sd='#4a474c', tr='#8a7a62', le='#5a4840', ld='#3f322d', bo='#4f4640', gold='#6b6468') if evil else dict(st='#a3abb3', sd='#737c86', tr='#c9b07a', le=LEA, ld=LEAD, bo='#8f5f3c', gold='#d8a93c')
-def boots(p, evil, pants=.55):
+SKINC, HAIR = '#c98f68', '#4a3022'; LEA, LEAD = '#7a4d30', '#4e3422'
+def pal(evil): return dict(st='#5f5866', sd='#403b48', tr='#7f6c88', le='#594640', ld='#3c2f2c', bo='#46393a', gold='#5a5254', cu='#5a493f', wd='#54433a') if evil else dict(st='#747c84', sd='#565d64', tr='#b09a68', le=LEA, ld=LEAD, bo='#6e472d', gold='#b88d34', cu='#8f6340', wd='#694a32')
+CL, CD = [.98] * 3, [.74] * 3
+class head: # krymper och flyttar allt från halsen och uppåt
+    def __init__(s, k=.86, y=1.95, z=0): s.a = at(0, y * (1 - k), z, k=k)
+    def __enter__(s): s.a.__enter__()
+    def __exit__(s, *a): s.a.__exit__()
+def boots(p, evil):
     for s, k in ((1, -1), (-1, 1)):
-        with limb(k, .95):
-            x = s * .23; lat([(.95, .19, .2), (.62, .17, .19)][::-1], [pants] * 3, CLOTH, 7, x); lat([(.08, .16, .2, 0, .02), (.3, .15, .17), (.58, .19, .21), (.7, .23, .25)], p['bo'], PLAIN, 8, x); lat([(.0, .18, .32, 0, .13), (.1, .18, .32, 0, .13), (.24, .12, .2, 0, .08)], mixc(p['bo'], '#000000', .15), PLAIN, 8, x)
-            if evil: spike((x, .2, .4), (0, .4, 1), .14, .06)
-def body(p, evil, chest=None): # vadderad jacka med bälten
-    lat([(.66, .5, .42), (.74, .5, .42), (1.18, .39, .32)], [.82] * 3, CLOTH, 10, col2=[.9] * 3); lat([(.63, .515, .435), (.7, .515, .435)], p['tr'], PLAIN, 10, cap=False)
-    lat([(1.18, .4, .33), (1.5, .46, .36), (1.8, .46, .33), (1.95, .24, .22)], chest or [1] * 3, PLAIN if chest else CLOTH, 10); lat([(1.12, .43, .36), (1.27, .43, .36)], p['le'], PLAIN, 10, cap=False); box(0, 1.195, .37, .2, .18, .06, p['sd'], PLAIN, .02)
-    beam((-.4, 1.84, .2), (.32, 1.28, .37), .1, .05, p['ld'], 0, PLAIN); beam((-.4, 1.84, -.2), (.32, 1.28, -.37), .1, .05, p['ld'], 0, PLAIN); box(.42, 1.08, .2, .16, .24, .24, p['le'], PLAIN, .03); box(-.42, 1.1, .16, .12, .18, .2, p['le'], PLAIN, .03); box(0, .98, .4, .035, .55, .03, p['tr'], PLAIN, 0)
-def face(y=2.2, z=.02): # stort huvud med näsa och bryn
-    ell((0, y, z), (.27, .31, .27), SKINC, PLAIN, 9, 6); box(0, y - .02, z + .29, .08, .13, .1, mixc(SKINC, '#c0603c', .2), PLAIN, .02, .6)
-    for s in (1, -1): box(s * .11, y + .1, z + .245, .12, .035, .05, HAIR, PLAIN, 0); box(s * .1, y + .04, z + .25, .055, .05, .03, '#20140f', PLAIN, 0)
-    box(0, y - .16, z + .235, .15, .025, .04, '#8a4a3a', PLAIN, 0)
-def arm(s, p, evil, hand, sleeve=None, col=None): # axel till hand
-    a, e, h = Vector((s * .46, 1.8, 0)), Vector((s * .66, 1.5, -.02)), Vector(hand); seg(a, e, .16, .15, col or [.95] * 3, CLOTH, 7); seg(e, h, .13, .12, sleeve or p['le'], PLAIN, 7, mid=.15); w = e.lerp(h, .55); seg(e.lerp(h, .3), e.lerp(h, .85), .165, .15, p['ld'] if not evil else p['sd'], PLAIN, 7); box(*h, .2, .2, .22, p['ld'] if evil else p['le'], PLAIN, .05)
-def pauldron(s, col, evil, k=1):
-    with at(s * .53, 1.86, 0, 0, 0, s * -.42): ell((0, -.04, 0), (.27 * k, .24 * k, .3 * k), col, PLAIN, 9, 3, 0, 1.6); lat([(-.16, .29 * k, .32 * k), (-.05, .28 * k, .31 * k)], mixc(col, '#000000', .28), PLAIN, 9)
-    if evil: [spike((s * (.6 + .06 * q), 2.04 - .05 * q, z), (s * (.5 + q * .3), 1, z), .2, .06, '#8c8a90') for q, z in ((0, .14), (0, -.14), (1.6, 0))]
+        with limb(k, .95), at(s * .27, 0, .02, s * .26):
+            lat([(.36, .17, .18), (.62, .19, .2), (.95, .2, .21, -s * .03)], [.6] * 3, CLOTH, 8); lat([(.05, .16, .19, 0, .02), (.28, .135, .155), (.42, .17, .185), (.48, .175, .19)], p['bo'], PLAIN, 8); lat([(.4, .195, .21), (.51, .22, .235)], p['cu'], PLAIN, 8); lat([(.0, .17, .31, 0, .13), (.11, .17, .3, 0, .13), (.25, .11, .19, 0, .07)], mixc(p['bo'], '#000000', .12), PLAIN, 8); beam((-.17, .3, .1), (.17, .34, .13), .05, .14, p['ld'], 0, PLAIN)
+def strap(p, rx=.47, rz=.375, i0=0): # bröstrem som följer kroppen
+    pts = []
+    for i in range(6): x = -.36 + .7 * i / 5; pts.append((x, 1.87 - .62 * i / 5, math.sqrt(max(0, 1 - (x / rx) ** 2)) * rz + .015))
+    path(pts[i0:], .11, .05, p['ld']); path([(x, y, -z) for x, y, z in pts[i0:]], .11, .05, p['ld']); box(pts[2][0] + .04, pts[2][1] - .04, pts[2][2] + .035, .14, .12, .04, p['gold'], PLAIN, 0)
+def body(p, evil, chest=None): # vadderad jacka som smalnar i midjan, kjol öppen framtill med mörk ringbrynja under
+    lat([(.72, .4, .33), (1.18, .35, .29)], '#33302f', PLAIN, 8); drape([(1.2, .37, .31), (.95, .45, .37), (.66, .53, .43)], .26, 2 * pi - .26, CL, CD, 11, .09 if evil else .02, CLOTH, hem=None if evil else p['tr'])
+    lat([(1.16, .37, .3), (1.45, .43, .34), (1.75, .47, .345), (1.93, .3, .25)], CL, CLOTH, 11)
+    if chest: lat([(1.42, .44, .355), (1.72, .475, .355), (1.86, .4, .31)], chest, PLAIN, 11, cap=False)
+    lat([(1.09, .425, .355), (1.25, .425, .355)], p['le'], PLAIN, 11, cap=False); box(0, 1.175, .365, .2, .17, .06, p['gold'], PLAIN, .02); strap(p, .49 if chest else .47, .4 if chest else .375)
+    for x, z, w in ((.4, .12, .2), (-.39, .14, .16)): box(x, 1.02, z, .15, .24, w, p['le'], PLAIN, .03); box(x * 1.03, 1.1, z, .15, .1, w + .03, p['ld'], PLAIN, .02)
+def face(y=2.2, z=.02, beard=None): # kantigt ansikte med sneda bryn och smala ögon
+    ell((0, y + .02, z), (.26, .3, .26), SKINC, PLAIN, 9, 6); lat([(y - .3, .13, .12, 0, .06), (y - .22, .2, .17, 0, .06), (y - .08, .24, .2, 0, .05)], SKINC, PLAIN, 8, 0, z); box(0, y - .03, z + .28, .075, .15, .12, mixc(SKINC, '#a05a3c', .25), PLAIN, .02, .6)
+    for s in (1, -1): beam((s * .025, y + .035, z + .275), (s * .18, y + .095, z + .21), .036, .05, HAIR, 0, PLAIN); box(s * .1, y + .02, z + .235, .07, .035, .04, '#17100c', PLAIN, 0)
+    box(0, y - .155, z + .235, .14, .022, .04, '#7a4a3a', PLAIN, 0)
+def mitt(h, d, s, col, k=1): # näve med tumme
+    ell(h + d * .03, (.085 * k, .1 * k, .1 * k), col, PLAIN, 7, 5); seg(h + d * .02 + Vector((0, .02, .08)) * k, h + d * .12 * k + Vector((-s * .05, .01, .1)) * k, .04 * k, .03 * k, col, n=5)
+def arm(s, p, evil, hand, elbow=None, sleeve=None): # axel till hand
+    a, e, h = Vector((s * .45, 1.78, 0)), Vector(elbow or (s * .68, 1.48, -.02)), Vector(hand); seg(a, e, .165, .14, CL, CLOTH, 7); ell(e, (.145, .145, .145), CL, CLOTH, 7, 4); seg(e, h, .125, .105, sleeve or p['le'], PLAIN, 7); seg(e.lerp(h, .3), e.lerp(h, .86), .16, .135, p['ld'] if not evil else p['sd'], PLAIN, 7); mitt(h, (h - e).normalized(), s, p['le'])
+def pauldron(s, col, evil, k=1): # två överlappande plåtar
+    with at(s * .5, 1.86, 0, 0, 0, s * -.5):
+        for i, (r, y) in enumerate(((.25, .0), (.285, -.1))): ell((s * i * .05, y, 0), (r * k, .17 * k, (r + .03) * k), col if not i else mixc(col, '#000000', .18), PLAIN, 9, 3, 0, 1.65)
+        lat([(-.13, .3 * k, .33 * k, s * .05), (-.09, .295 * k, .325 * k, s * .05)], mixc(col, '#000000', .4), PLAIN, 9, cap=False)
+        if evil: [spike((s * .06 + s * q * .12, .13 - q * .05, z), (s * .35, 1, z), .14, .06, '#6a6462') for q, z in ((0, 0), (.3, .15), (.3, -.15))]
 def soldier(evil):
-    p = pal(evil); boots(p, evil); body(p, evil); lat([(1.9, .2, .19), (2.05, .19, .18)], [.8] * 3, CLOTH, 8); face()
-    ell((0, 2.34, 0), (.34, .4, .36), p['st'], PLAIN, 10, 4, 0, 1.6); lat([(2.24, .53, .55), (2.36, .35, .37)], p['st'], PLAIN, 12, cap=False); lat([(2.235, .33, .35), (2.24, .53, .55)], p['sd'], PLAIN, 12, cap=False); lat([(2.33, .365, .385), (2.41, .355, .375)], p['sd'], PLAIN, 10, cap=False)
-    for i in range(4): a = .5 + i * .72; box(0, 2.34 + math.sin(a) * .42, -math.cos(a) * .38, .11, .16, .3, [1.0] * 3, CLOTH, .03) if 0 < a < 3 else 0
-    for s in (1, -1): box(s * .29, 2.1, .02, .05, .3, .22, p['sd'], PLAIN, .02)
+    p = pal(evil); boots(p, evil); body(p, evil); lat([(1.84, .27, .25), (2.0, .2, .2)], CD, CLOTH, 9)
+    with head(.92):
+        face(); st, sd = p['st'], p['sd']; ell((0, 2.38, -.02), (.31, .36, .33), st, PLAIN, 11, 4, 0, 1.6); drape([(2.45, .31, .33), (2.37, .44, .46)], 0, 2 * pi, st, st, 13); lat([(2.42, .325, .345), (2.49, .315, .335)], sd, PLAIN, 11, 0, -.02, cap=False)
+        path([(0, 2.38 + math.sin(a) * .37, -.02 + math.cos(a) * .34) for a in [.35 + i * .49 for i in range(6)]], .06, .07, CL, CLOTH)
+        for s in (1, -1): box(s * .265, 2.2, -.02, .045, .32, .24, st, PLAIN, .015)
+        box(0, 2.2, -.24, .42, .34, .06, sd, PLAIN, .02)
     for s in (1, -1):
         with limb(2 if s < 0 else -2, 1.8):
-            pauldron(s, p['st'], evil); arm(s, p, evil, (s * .78, 1.12, .16))
+            pauldron(s, p['st'], evil)
             if s < 0:
-                d = Vector((-.1, -.18, 1)).normalized(); h = Vector((-.78, 1.12, .2)); beam(h - d * .24, h + d * .1, .07, .07, p['ld'], .0, PLAIN); beam(h + d * .1 + Vector((-.2, 0, 0)), h + d * .1 + Vector((.2, 0, 0)), .08, .08, p['gold'], .0, PLAIN); e = h + d * 1.25; u = Vector((1, 0, 0)); w = d.cross(u)
-                for q in (1, -1): poly([h + d * .12 + u * .085, e + u * .075, e + d * .22, e - u * .075, h + d * .12 - u * .085], p['st'], PLAIN, None, w * q)
-                for q in (1, -1): poly([h + d * .12 + u * .085 * q - w * .02, h + d * .12 + u * .085 * q + w * .02, e + u * .075 * q + w * .02, e + u * .075 * q - w * .02], '#c3cad0' if not evil else '#8d8a92', PLAIN, None, u * q)
+                h = Vector((-.92, 1.18, .3)); arm(s, p, evil, h); d = Vector((-.42, -.38, .82)).normalized(); u = d.cross(Vector((0, 1, 0))).normalized(); w = d.cross(u); beam(h - d * .26, h + d * .12, .065, .065, p['ld'], 0, PLAIN); beam(h + d * .12 - u * .2, h + d * .12 + u * .2, .07, .07, p['gold'], 0, PLAIN); ell(h - d * .3, (.06, .06, .06), p['gold'], PLAIN, 5, 3); g = h + d * .14; L = 1.45
+                for q in (1, -1):
+                    for k in (1, -1): poly([g + w * .03 * q, g + u * .075 * k, g + d * L * .84 + u * .055 * k, g + d * L, g + d * L * .84 + w * .02 * q], mixc(p['st'], '#ffffff', .18 if k > 0 else -.12), PLAIN, None, (w * q + u * k * .6).normalized())
             else:
-                c = (.93, 1.22, .3); disc(c, .55, .06, '#a06a42', WOOD, 12, .45, -.06, p['st'], .09)
-                with at(*c, .45, -.06):
-                    ell((0, 0, .07), (.16, .16, .13), p['st'], PLAIN, 8, 4)
+                c = Vector((.93, 1.24, .36)); arm(s, p, evil, (.78, 1.22, .2)); R = .64
+                with at(*c, .4, -.08):
+                    disc((0, 0, 0), R, .06, p['wd'], WOOD, 13, 0, 0, p['st'], .09)
+                    for i in range(5): # plankor i lagfärg och trä
+                        x0, x1 = [-(R - .1) + 2 * (R - .1) * (i + q) / 5 for q in (.03, .97)]; Y = lambda x: math.sqrt(max(0, (R - .1) ** 2 - x * x)); 
+                        if i % 2 == 0: poly([(x0, -Y(x0), .068), (x1, -Y(x1), .068), ((x0 + x1) / 2, -Y((x0 + x1) / 2), .068), (x1, Y(x1), .068), ((x0 + x1) / 2, Y((x0 + x1) / 2), .068), (x0, Y(x0), .068)][:2] + [(x1, Y(x1), .068), ((x0 + x1) / 2, Y((x0 + x1) / 2), .068), (x0, Y(x0), .068)], CL, WOOD + TEAM, None, Vector((0, 0, 1)))
+                    ell((0, 0, .07), (.17, .17, .14), p['st'], PLAIN, 9, 4); [box(*(q + (.09, .035) if 0 else q)) if 0 else None for q in ()]
                     for a in (0, pi / 2):
-                        with at(0, 0, .075, 0, 0, a): box(0, 0, 0, 1.04, .1, .04, p['sd'], PLAIN, 0)
-                    for a in (0, 1, 2, 3): t = pi / 4 + a * pi / 2; poly([(math.sin(t + q) * r, math.cos(t + q) * r, .068) for q, r in ((-.42, .2), (-.55, .43), (0, .46), (.55, .43), (.42, .2))], [1.0] * 3, WOOD + TEAM, None, Vector((0, 0, 1)))
-                    if evil: [spike((math.sin(a) * .57, math.cos(a) * .57, .03), (math.sin(a), math.cos(a), .1), .17, .06, '#8c8a90') for a in [i / 8 * 2 * pi for i in range(8)]]
-def hood(tip=.25, trim=None): # huva med öppning framåt
-    s = Sculpt(); s.blob((0, 2.27, -.04), (.37, .4, .38)); s.tube([(0, 2.5, -.05, .24), (0, 2.66, -.2, .13), (0, 2.68, -.2 - tip, .05)]); v = len(M.P)
-    def c(q, n):
-        o = (q.x / .25) ** 2 + ((q.y - 2.2) / .32) ** 2 < 1 and n.z > .3 and q.z > .1; return ('#1a1216', PLAIN) if o else ([1.0] * 3, CLOTH)
-    mold(s, .06, 260, c, soft=.6)
-    lat([(1.78, .47, .4), (1.92, .36, .33), (2.02, .27, .27)], [.86] * 3, CLOTH, 10, cap=False)
-    if trim:
-        for i in range(9): a0, a1 = [-2.5 + 5 * (i + q) / 9 for q in (0, 1)]; beam((math.sin(a0) * .25, 2.2 + math.cos(a0) * .33, .31 - abs(math.sin(a0)) * .05), (math.sin(a1) * .25, 2.2 + math.cos(a1) * .33, .31 - abs(math.sin(a1)) * .05), .05, .06, trim, 0, PLAIN)
+                        with at(0, 0, .08, 0, 0, a): box(0, 0, 0, R * 1.86, .085, .035, p['sd'], PLAIN, 0)
+                    if evil: [spike((math.sin(a) * (R + .02), math.cos(a) * (R + .02), .03), (math.sin(a), math.cos(a), .1), .13, .06, '#6a6462') for a in [i / 8 * 2 * pi for i in range(8)]]
+def hood(trim=None, tip=1): # huva med spetsig öppning och mörkt foder
+    s = Sculpt(); s.blob((0, 2.27, -.05), (.33, .37, .35)); s.tube([(0, 2.46, -.06, .25), (0, 2.6, -.2, .15), (0, 2.62, -.38, .07), (0, 2.56, -.48 * tip, .03)]); s.tube([(.0, 2.56, .16, .1), (.2, 2.4, .2, .08), (.24, 2.15, .2, .08), (.16, 1.98, .2, .08)], both=True)
+    mold(s, .055, 340, lambda q, n: ([.32] * 3, CLOTH) if (q.x / .2) ** 2 + ((q.y - 2.22) / .3) ** 2 < 1 and q.z > .08 and n.z > .1 else (CL if n.y > -.2 else CD, CLOTH), soft=.6)
+    if trim: path([(x, y, z + .06) for x, y, z in ((-.17, 1.98, .24), (-.245, 2.15, .24), (-.2, 2.4, .24), (0, 2.57, .22), (.2, 2.4, .24), (.245, 2.15, .24), (.17, 1.98, .24))], .05, .05, trim)
 def archer(evil):
-    p = pal(evil); boots(p, evil); body(p, evil, p['le']); hood(); face(2.17, .13)
-    with at(.3, 1.72, -.36, 0, .15, -.4):
-        lat([(-.55, .13, .13), (.4, .17, .17)], p['le'], PLAIN, 8); lat([(.3, .185, .185), (.42, .185, .185)], p['ld'], PLAIN, 8)
-        for i in range(4): x, z = ((-.07, .05), (.07, .06), (0, -.07), (.09, -.05))[i]; beam((x, .3, z), (x * 1.4, .85, z * 1.4), .035, None, '#c9a070', 0, PLAIN); [box(x * 1.35, .76, z * 1.35, *q, [1.0] * 3 if i != 1 else '#efe6d2', CLOTH if i != 1 else PLAIN, 0) for q in ((.14, .22, .02), (.02, .22, .14))]
-    cp = p['le'] if not evil else p['sd']
+    p = pal(evil); boots(p, evil); body(p, evil, p['le']); drape([(1.98, .27, .27), (1.9, .4, .35), (1.77, .47, .4)], 0, 2 * pi, CL, CD, 12, .08, CLOTH)
+    with head(.84): hood(); face(2.18, .13)
+    with at(.26, 1.72, -.38, 0, .12, -.42):
+        lat([(-.6, .11, .11), (.4, .16, .16)], p['le'], PLAIN, 8); lat([(.28, .175, .175), (.4, .175, .175)], p['ld'], PLAIN, 8); lat([(-.3, .145, .145), (-.2, .15, .15)], p['ld'], PLAIN, 8, cap=False)
+        for i in range(5): x, z = ((-.07, .05), (.07, .06), (0, -.07), (.09, -.05), (0, .03))[i]; beam((x, .3, z), (x * 1.6, .8, z * 1.6), .03, None, '#a98456', 0, PLAIN); [box(x * 1.5, .72, z * 1.5, *q, CL if i % 2 else '#c9bfa8', CLOTH if i % 2 else PLAIN, 0) for q in ((.13, .22, .015), (.015, .22, .13))]
+    cp = p['cu'] if not evil else p['sd']
     for s in (1, -1):
         with limb(-2 if s < 0 else 2, 1.8):
-            pauldron(s, cp, evil, .92); arm(s, p, evil, (s * .8, 1.2, .3 if s < 0 else .12), '#d8c6a4' if not evil else '#6a5a50')
+            pauldron(s, cp, evil, .88)
             if s < 0:
-                b = [(-.82, 1.2 + y, .34 + z) for y, z in ((-1.05, -.12), (-.98, -.02), (-.6, .16), (0, .1), (.6, .16), (.98, -.02), (1.05, -.12))]; tube(b, .055, .055, '#8a5c34' if not evil else '#5b4434', PLAIN, 5); beam(b[2], b[4], .09, .1, '#8a5c34' if not evil else '#5b4434', 0, PLAIN); beam(b[0], b[-1], .018, None, '#efe8d8', 0, PLAIN); lat([(1.05, .075, .075), (1.35, .075, .075)], p['tr'], PLAIN, 6, -.82, .44)
+                g = Vector((-1.0, 1.36, .42)); arm(s, p, evil, g, (-.72, 1.46, .02)); f = Vector((-.62, 0, .78)).normalized(); U = Vector((0, 1, .06)).normalized(); w = '#8f6236' if not evil else '#8a6248'
+                b = [g + U * y + f * z for y, z in ((-1.32, -.46), (-1.15, -.42), (-.85, -.24), (-.45, -.05), (0, .03), (.45, -.05), (.85, -.24), (1.15, -.42), (1.32, -.46))]
+                tube(b[4:], .085, .04, w, PLAIN, 6); tube(b[4::-1], .085, .04, w, PLAIN, 6)
+                beam(b[4] - U * .16, b[4] + U * .16, .1, .1, p['ld'], 0, PLAIN); beam(b[0], b[8], .022, None, '#d8c9a0', 0, PLAIN)
+            else: arm(s, p, evil, (.86, 1.12, .16))
 def mage(evil):
-    p = pal(evil); boots(p, evil); tr = '#d9c48e' if not evil else '#8a4668'
-    lat([(.42, .62, .54), (.8, .5, .43), (1.2, .38, .31)], [.85] * 3, CLOTH, 11, col2=[.95] * 3); lat([(.4, .63, .55), (.48, .62, .54)], tr, PLAIN, 11, cap=False); [box(x, .8, .49 - abs(x) * .3, .06, .78, .05, tr, PLAIN, 0) for x in (.16, -.16)]
-    lat([(1.18, .39, .32), (1.5, .45, .35), (1.85, .44, .32)], [.95] * 3, CLOTH, 10); lat([(1.12, .42, .35), (1.26, .42, .35)], p['le'], PLAIN, 10, cap=False); box(0, 1.19, .36, .19, .17, .06, p['gold'], PLAIN, .02); beam((-.4, 1.82, .2), (.32, 1.28, .36), .1, .05, p['ld'], 0, PLAIN)
-    lat([(1.52, .66, .5), (1.75, .56, .43), (1.98, .3, .28)], [1] * 3, CLOTH, 11, cap=False); lat([(1.5, .675, .515), (1.58, .655, .5)], tr, PLAIN, 11, cap=False); hood(.34, tr); face(2.17, .13); box(.5, 1.0, .12, .15, .36, .32, p['le'], PLAIN, .03); lat([(.92, .08, .08), (1.24, .08, .08)], '#e6d7b2', PLAIN, 7, -.46, .16)
-    if evil: [spike((math.sin(a) * .56, 1.72, math.cos(a) * .42), (math.sin(a), .8, math.cos(a)), .16, .05, '#8c8a90') for a in (1.1, 1.57, 2.1, -1.1, -1.57, -2.1)]
+    p = pal(evil); boots(p, evil); tr = '#bfa873' if not evil else '#8a4a70'; un = '#55738f' if not evil else '#6a4a7c'
+    lat([(.62, .4, .33), (1.2, .33, .28)], un, PLAIN, 9); drape([(1.22, .37, .31), (.85, .5, .42), (.36, .64, .54)], .36, 2 * pi - .36, [.9] * 3, CD, 12, .05, CLOTH, hem=tr)
+    [path([(s * .13, 1.18, .32), (s * .175, .85, .4), (s * .23, .42, .52)], .06, .04, tr) for s in (1, -1)]
+    lat([(1.16, .37, .3), (1.5, .44, .34), (1.85, .42, .32)], CL, CLOTH, 11); lat([(1.09, .425, .355), (1.25, .425, .355)], p['le'], PLAIN, 11, cap=False); box(0, 1.175, .365, .18, .16, .06, p['gold'], PLAIN, .02); strap(p, i0=2)
+    drape([(2.06, .22, .24), (1.88, .5, .4), (1.6, .68, .52)], .2, 2 * pi - .2, [.86] * 3, [.7] * 3, 12, 0, CLOTH, hem=tr)
+    with head(.84): hood(tr, 1.25); face(2.18, .13)
+    box(.44, .98, .1, .14, .34, .28, p['ld'], PLAIN, .03); box(.45, .98, .1, .15, .26, .2, '#c9b889', PLAIN, 0)
+    with at(-.42, 1.05, .16, 0, 0, .15): lat([(-.18, .07, .07), (.18, .07, .07)], '#c9b889', PLAIN, 7)
     for s in (1, -1):
-        with limb(2 if s < 0 else -2, 1.75):
-            arm(s, p, evil, (s * .82, 1.2, .3 if s < 0 else .12), mixc('#4a6a96', '#4a6a96', 0) if not evil else '#4d3560')
-            if s < 0:
-                w = '#7a5030' if not evil else '#3a3038'; g = '#eaf6ff' if not evil else '#c44dff'; tube([(-.8, .05, .36), (-.86, .9, .4), (-.8, 1.7, .36), (-.84, 2.5, .38)], .06, .085, w, WOOD, 6)
-                for i in range(4): a = i * pi / 2 + .4; tube([(-.84, 2.42, .38), (-.84 + math.sin(a) * .2, 2.62, .38 + math.cos(a) * .2), (-.84 + math.sin(a) * .17, 2.92, .38 + math.cos(a) * .17)], .07, .02, w, WOOD, 4)
-                with at(-.84, 2.88, .38):
-                    q = [(math.sin(i * pi / 3) * .15, 0, math.cos(i * pi / 3) * .15) for i in range(6)]
-                    for i in range(6): a, b = q[i], q[(i + 1) % 6]; c = mixc(g, '#ffffff', .25 * (i % 2)); poly([a, b, (b[0] * .9, .22, b[2] * .9), (a[0] * .9, .22, a[2] * .9)], c, GLOW); poly([(a[0] * .9, .22, a[2] * .9), (b[0] * .9, .22, b[2] * .9), (0, .48, 0)], c, GLOW); poly([a, b, (0, -.22, 0)], c, GLOW)
+        with limb(2 if s < 0 else -2, 1.7):
+            if s > 0: arm(s, p, evil, (.84, 1.1, .16)); continue
+            h = Vector((-1.02, 1.3, .5)); arm(s, p, evil, h, (-.74, 1.42, .06)); w = '#5e3f28' if not evil else '#332a30'; X, Z = h.x, h.z; tube([(X + .06, .03, Z), (X - .04, .7, Z + .05), (X + .02, 1.3, Z), (X - .05, 1.9, Z + .03), (X, 2.4, Z)], .055, .085, w, WOOD, 6)
+            for i in range(4): a = i * pi / 2 + .4; tube([(X, 2.32, Z), (X + math.sin(a) * .25, 2.52, Z + math.cos(a) * .25), (X + math.sin(a) * .29, 2.75, Z + math.cos(a) * .29), (X + math.sin(a) * .22, 2.98, Z + math.cos(a) * .22)], .065, .018, w, WOOD, 4)
+            g = ('#8cc8e8', '#ddf4ff', '#5fa3d0') if not evil else ('#8a2ad8', '#c65cff', '#6414b8')
+            with at(X, 2.78, Z, k=1.65):
+                q = [(math.sin(i * pi / 3) * .15, math.cos(i * pi / 3) * .15) for i in range(6)]
+                for i in range(6): (ax, az), (bx, bz) = q[i], q[(i + 1) % 6]; c = [v * .62 for v in hexc(g[i % 3])]; poly([(ax, 0, az), (bx, 0, bz), (bx * .9, .16, bz * .9), (ax * .9, .16, az * .9)], c, GLOW); poly([(ax * .9, .16, az * .9), (bx * .9, .16, bz * .9), (0, .42, 0)], [v * .62 for v in hexc(g[(i + 1) % 3])], GLOW); poly([(ax, 0, az), (bx, 0, bz), (0, -.2, 0)], c, GLOW)
 def wheel(x, z, r, wood, iron, evil): # hjul i planet y-z
     with at(x, r, z, pi / 2):
         n = 14; A = [(math.sin(i / n * 2 * pi), math.cos(i / n * 2 * pi)) for i in range(n)]
         for i in range(n):
-            a, b = A[i], A[(i + 1) % n]; m = Vector((a[0] + b[0], a[1] + b[1], 0)).normalized(); q = lambda k, z: [(a[0] * k, a[1] * k, z), (b[0] * k, b[1] * k, z)]; poly([*q(r, -.11), *q(r, .11)[::-1]], iron, PLAIN, None, m); poly([*q(r * .78, -.09), *q(r * .78, .09)[::-1]], wood, WOOD, None, -m)
-            for s in (1, -1): poly([*q(r, .11 * s), *q(r * .9, .1 * s)[::-1]], iron, PLAIN, None, Vector((0, 0, s))); poly([*q(r * .9, .1 * s), *q(r * .78, .09 * s)[::-1]], wood, WOOD, None, Vector((0, 0, s)))
-        for i in range(8):
-            with at(0, 0, 0, 0, 0, i * pi / 4): box(0, r * .47, 0, .11, r * .72, .1, wood, WOOD, 0)
+            a, b = A[i], A[(i + 1) % n]; m = Vector((a[0] + b[0], a[1] + b[1], 0)).normalized(); q = lambda k, z: [(a[0] * k, a[1] * k, z), (b[0] * k, b[1] * k, z)]; poly([*q(r, -.1), *q(r, .1)[::-1]], iron, PLAIN, None, m); poly([*q(r * .8, -.08), *q(r * .8, .08)[::-1]], wood, PLAIN, None, -m)
+            for s in (1, -1): poly([*q(r, .1 * s), *q(r * .92, .09 * s)[::-1]], iron, PLAIN, None, Vector((0, 0, s))); poly([*q(r * .92, .09 * s), *q(r * .8, .08 * s)[::-1]], wood, PLAIN, None, Vector((0, 0, s)))
+        for i in range(5):
+            with at(0, 0, 0, 0, 0, i * pi / 5): box(0, 0, 0, .1, r * 1.64, .09, wood, PLAIN, 0)
         for s in (1, -1): ell((0, 0, .06 * s), (.17, .17, .16), iron, PLAIN, 7, 3)
-        spike((0, 0, .18 * (1 if x > 0 else -1)), (0, 0, 1 if x > 0 else -1), .25, .09, iron)
-        if evil: [spike((A[i][0] * r, A[i][1] * r, 0), (A[i][0], A[i][1], 0), .15, .06, '#8c8a90') for i in range(0, n, 2)]
+        if evil: [spike((A[i][0] * r, A[i][1] * r, 0), (A[i][0], A[i][1], 0), .13, .06, '#6a6462') for i in range(0, n, 2)]
 def ballista(evil):
-    p = pal(evil); w = '#96643c' if not evil else '#5e4a42'; ir = p['sd'] if evil else '#848c95'
-    for s in (1, -1): wheel(s * 1.3, .15, .78, w, ir, evil); beam((s * .6, .72, .95), (s * .6, .72, -1.4), .24, .24, w); beam((s * .6, .8, .85), (s * .34, 1.75, .1), .22, .2, w); beam((s * .6, .8, -.75), (s * .34, 1.75, .0), .22, .2, w); box(s * .6, .74, .9, .3, .32, .2, ir, PLAIN, .03); box(s * .36, 1.75, .05, .16, .42, .42, ir, PLAIN, .05); box(s * .49, 1.2, .5, .25, .22, .22, [1.0] * 3, CLOTH, 0)
-    beam((-1.25, .78, .15), (1.25, .78, .15), .2, None, '#5b3d28'); beam((-.65, .72, .95), (.65, .72, .95), .24, .24, w); beam((-.65, .72, -1.1), (.65, .72, -1.1), .24, .24, w); beam((0, .7, -1.1), (0, .2, -2.3), .3, .3, w); box(0, .2, -2.35, .5, .3, .4, w, WOOD, .04)
-    d = Vector((0, .5, .87)); c = Vector((0, 1.85, .1)); a, b = c - d * 1.45, c + d * 1.5; beam(a, b, .36, .3, w); u = Vector((0, .87, -.5))
-    for k in (-.9, .55): beam(c + d * k - d * .1, c + d * k + d * .1, .44, .4, ir, .02, PLAIN)
-    f = c + d * 1.2 + u * .22; bow = [f + Vector((x, 0, 0)) - d * (abs(x) / 1.75) ** 2 * .8 for x in (-1.75, -1.1, -.45, .45, 1.1, 1.75)]
-    for q, r in zip(bow, bow[1:]): beam(q, r, .2, .2, w)
-    for x in (-1.15, 1.15): z = f - d * .35 + Vector((x, 0, 0)); beam(z - Vector((.09, 0, 0)), z + Vector((.09, 0, 0)), .27, .27, ir, 0, PLAIN)
-    for s in (1, -1): box(s * .38, f.y, f.z, .24, .5, .34, ir, PLAIN, .05); lat([(f.y - .2, .16, .16), (f.y + .2, .16, .16)], '#cdb283', PLAIN, 7, s * .62, f.z)
-    st = a + d * .75 + u * .25
-    for q in (bow[0], bow[-1]): beam(q, st, .05, None, '#d9c8a0', 0, PLAIN)
-    beam(st, b + d * .35 + u * .27, .1, None, '#a9764a', 0); t = b + d * .3 + u * .27
-    for s in (0, 1): spike(t, d, .95, .2 - .05 * s, p['st'], 4)
-    for s in (1, -1): poly([t + d * .1, t + d * .45 + Vector((s * .1, 0, 0)), t - d * .15 + Vector((s * .4, 0, 0))], p['st'], PLAIN, None, u); poly([t + d * .1, t + d * .45 + Vector((s * .1, 0, 0)), t - d * .15 + Vector((s * .4, 0, 0))], p['sd'], PLAIN, None, -u)
-    lat([(-.3, .2, .2), (.3, .2, .2)], w, WOOD, 8) if 0 else None
-    with at(0, 1.05, -1.25, 0, 0, pi / 2): lat([(-.55, .17, .17), (.55, .17, .17)], '#c9ae7c', PLAIN, 8); lat([(.55, .3, .3), (.65, .3, .3)], p['gold'], PLAIN, 8)
-    beam((-.6, .8, -1.35), (-.7, 3.1, -1.6), .08, None, '#5b3d28', 0)
-    with at(-.7, 2.95, -1.6, pi * 0): beam((-.5, 0, 0), (.5, 0, 0), .07, None, '#5b3d28', 0); [poly([(-.42, 0, .02 * s), (.42, 0, .02 * s), (.42, -1.1, .02 * s), (.2, -.95, .02 * s), (0, -1.3, .02 * s), (-.2, -.95, .02 * s), (-.42, -1.15, .02 * s)], [1.0] * 3, CLOTH, None, Vector((0, 0, s))) for s in (1, -1)]
+    p = pal(evil); w = p['wd']; wl = mixc(w, '#ffffff', .1); ir = '#484347' if evil else '#6c747c'; X = Vector((1, 0, 0))
+    for s in (1, -1): wheel(s * 1.2, .1, .82, w, ir, evil); beam((s * .55, .72, 1.0), (s * .5, .6, -1.5), .24, .24, w, .03, PLAIN); beam((s * .55, .8, .85), (s * .3, 2.0, .2), .24, .2, wl, .03, PLAIN); beam((s * .55, .8, -.75), (s * .3, 2.0, .05), .22, .2, wl, .03, PLAIN); box(s * .32, 2.0, .12, .16, .4, .44, ir, PLAIN, .04); box(s * .55, .74, .95, .3, .32, .2, ir, PLAIN, .03); lat([(1.2, .17, .16), (1.42, .17, .16)], CL, CLOTH, 7, s * .46, .62)
+    beam((-1.15, .82, .1), (1.15, .82, .1), .19, None, ir, 0, PLAIN); beam((-.6, .72, 1.0), (.6, .72, 1.0), .24, .24, w, .03, PLAIN); beam((-.55, .62, -1.35), (.55, .62, -1.35), .24, .24, w, .03, PLAIN); beam((0, .75, -.9), (0, .16, -2.7), .3, .28, w, .03, PLAIN); box(0, .16, -2.75, .55, .3, .4, ir, PLAIN, .05)
+    d = Vector((0, .6, .8)); u = Vector((0, .8, -.6)); c = Vector((0, 2.1, .12)); a, b = c - d * 1.9, c + d * 1.75; beam(a, b, .36, .3, wl, .03, PLAIN)
+    for k in (-1.3, -.4, .7, 1.5): beam(c + d * k - d * .08, c + d * k + d * .08, .43, .38, ir, 0, PLAIN)
+    f = c + d * 1.25 + u * .24; bow = [f + X * x - d * z for x, z in ((-2.15, 1.05), (-1.65, .6), (-1.0, .2), (-.35, 0), (.35, 0), (1.0, .2), (1.65, .6), (2.15, 1.05))]
+    for i, (q, r) in enumerate(zip(bow, bow[1:])): k = .24 - .035 * abs(i - 3); beam(q, r, k, k, w, .03, PLAIN)
+    for i in (1, 2, 5, 6): v = (bow[i + 1] - bow[i - 1]).normalized(); beam(bow[i] - v * .1, bow[i] + v * .1, .26, .26, ir, 0, PLAIN)
+    for s in (1, -1): beam(f + X * s * .33 - u * .28, f + X * s * .33 + u * .3, .24, .3, ir, .04, PLAIN)
+    st = c - d * .65 + u * .24
+    for q in (bow[0], bow[-1]): beam(q, st, .055, None, '#c9b27c', 0, PLAIN)
+    t = b + d * .75 + u * .25; beam(st, t, .1, None, '#8a6440', 0, PLAIN)
+    for s in (1, -1):
+        spike(t + X * s * .12, X * s * .8 - d * .7, .34, .12, p['st'], 4)
+        if s > 0: spike(t - d * .08, d, .95, .25, p['st'], 4)
+        kite(st + d * .1, -d * .8 + X * s * .5, .4, .1, u, CL if 0 else '#c9bfa8', .02)
+    br = '#a8842f' if not evil else '#5a5254'
+    with at(.0, 1.0, -1.2, pi / 2):
+        lat([(-.02, .01, .01), (0, .02, .02)], w, PLAIN, 3); 
+        for z in (.33, -.4): disc((0, 0, z), .3, .07, br, PLAIN, 10, 0, 0, mixc(br, '#000000', .3), .07)
+    beam((-.45, 1.0, -1.2), (.7, 1.0, -1.2), .16, None, '#a98d62', 0, PLAIN); beam((.68, 1.0, -1.2), (.68, 1.32, -1.05), .07, None, ir, 0, PLAIN); beam((.6, 1.32, -1.05), (.92, 1.32, -1.05), .09, None, w, 0, PLAIN)
+    pz = -1.5; beam((-.62, .7, pz), (-.68, 3.0, pz), .08, None, w, 0, PLAIN); beam((-1.12, 2.92, pz), (-.24, 2.92, pz), .07, None, w, 0, PLAIN)
+    for s in (1, -1):
+        z = pz + .06 * s; poly([(-1.06, 2.9, z), (-.3, 2.9, z), (-.3, 1.75, z), (-.45, 1.92, z), (-.58, 1.6, z), (-.72, 1.86, z), (-.9, 1.62, z), (-1.06, 1.85, z)], CL, CLOTH, None, Vector((0, 0, s))); e = '#c9a94e' if not evil else '#a77bc4'; [poly([(-.68 + math.sin(a) * r, 2.42 + math.cos(a) * r * 1.2, z + .015 * s) for a, r in ((k, .22), (k + .5, .07), (k - .5, .07))], e, PLAIN, None, Vector((0, 0, s))) for k in (0, 1.57, 3.14, 4.71)]
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'beasts.py')).read()) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'beasts.py')) else None
 UNITS = dict(soldier=lambda: soldier(0), esoldier=lambda: soldier(1), archer=lambda: archer(0), earcher=lambda: archer(1), mage=lambda: mage(0), emage=lambda: mage(1), ballista=lambda: ballista(0), eballista=lambda: ballista(1), **globals().get('BEASTS', {}))
 if __name__ == '__main__':
     for n, f in UNITS.items():
         if len(sys.argv) > 1 and n not in sys.argv[1:]: continue
-        M.start(); cur.clear(); rnd.seed(5); f(); lay = M.L[:]; M.L[:] = [l % 20 for l in lay]; M.bake(False, 40, 1.1 if n[:5] != 'troll' else 5); M.L[:] = lay; M.write(n); json.dump(cur, open(f'{M.RAW}/{n}.json', 'w'))
+        M.start(); cur.clear(); rnd.seed(5); f(); lay = M.L[:]; M.L[:] = [l % 20 for l in lay]; K0 = [list(k) for k in M.K]; M.bake(False, 40, 1.1 if n[:5] != 'troll' else 5); soft = dict(wraith=.45, harpy=.45, hunter=.75, chief=.75).get(n, .88); M.K[:] = [[a + (b - a) * soft for a, b in zip(q, k)] for q, k in zip(K0, M.K)]; M.L[:] = lay; M.write(n); json.dump(cur, open(f'{M.RAW}/{n}.json', 'w'))
