@@ -14,7 +14,7 @@ class at:  # flytta och vrid allt som byggs inuti
     def __init__(s, x=0, y=0, z=0, ry=0, rx=0, rz=0, k=1): s.m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Scale(k, 4)
     def __enter__(s): stack.append(stack[-1] @ s.m)
     def __exit__(s, *a): stack.pop()
-def hexc(h): return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+def hexc(h): return list(h) if not isinstance(h, str) else [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
 def add(ps, ns, uvs, fs, col, lay):
     M = stack[-1]; R = M.to_3x3(); b = len(P); c = hexc(col) if isinstance(col, str) else col
     for p, n, t in zip(ps, ns, uvs): P.append(M @ Vector(p)); N.append((R @ Vector(n)).normalized()); T.append(t); K.append(list(c)); L.append(lay)
@@ -807,8 +807,8 @@ def write(name):
         o.write(struct.pack('<IIf', n, len(F) * 3, h)); o.write((a / h * 32767).round().astype('<i2').tobytes()); o.write((np.array(T, 'f4') * 1024).round().clip(-32768, 32767).astype('<i2').tobytes()); o.write(f.astype('<u2').tobytes()); o.write((np.array([list(v) for v in N]) * 127).round().astype('i1').tobytes()); o.write((np.array([[*c, 0] for c in K]) * 255).round().clip(0, 255).astype('u1')[:, :3].tobytes()); o.write(np.array(L, 'u1').tobytes())
     print(f'{name:9} hörn {n:6} trianglar {len(F):6}  höjd {a[:, 1].max():.1f} bredd {np.abs(a[:, [0, 2]]).max():.1f}')
 def pack(): # allt i en fil: namn och längder först, sedan modellerna, komprimerat
-    import gzip; import drake; d = {n: open(f'{RAW}/{n}.bin', 'rb').read() for n in [*MODELS, *drake.PARTS]}; o = 0; h = {}
-    for n, b in d.items(): h[n] = [o, len(b)]; o += len(b) + (-len(b)) % 4
+    import gzip; import drake; from units import UNITS; d = {n: open(f'{RAW}/{n}.bin', 'rb').read() for n in [*MODELS, *drake.PARTS, *UNITS]}; o = 0; h = {}
+    for n, b in d.items(): h[n] = [o, len(b)] + ([json.load(open(f'{RAW}/{n}.json'))] if n in UNITS else []); o += len(b) + (-len(b)) % 4
     j = json.dumps(h, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + b''.join(b + bytes(-len(b) % 4) for b in d.values()), 9, mtime=0); open('docs/models/kit.bin', 'wb').write(z); print('kit.bin', len(z) // 1024, 'kB')
 RAW = os.environ.get('RAW', '/tmp/cinder-models'); os.makedirs(RAW, exist_ok=True)
 MODELS = dict(fort=fort, keep=lambda: castle(True), home=lambda: castle(False), watch=lambda: watch(True), guard=lambda: watch(False), house=house, cottage=cottage, mill=mill, sails=sails, nest=nest, rwatch=lambda: rtower(True), rguard=lambda: rtower(False), rhouse=lambda: rhouse(3.4, 4.4, 2.6, 2, True, 11), rcottage=lambda: rhouse(3.2, 4.2, 1.9, 1.8, False, 31, '#9c7a40'), rmill=rmill, rfort=rfort, rkeep=lambda: rcastle(True), rhome=lambda: rcastle(False), depot=depot, den=den, obelisk=obelisk, robelisk=lambda: obelisk(True), beacon=lambda: beacon(False), lit=lambda: beacon(True), camp=lambda: camp(False), lair=lambda: camp(True), ship=ship, wagon=wagon, rsite=rsite, rden=rden, oak=oak, pine=pine, bush=bush, boulder=boulder, cliff=cliff, stone=stone, loak=loak, lpine=lpine, lbush=lbush)
