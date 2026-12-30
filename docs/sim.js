@@ -344,7 +344,7 @@ export function createSim(save) {
     }
   };
   const hurtDragon = (n, src) => {
-    if (src?.mut?.includes('leech') && !(src.leechT > S.time)) src.leechT = S.time + (src.rank > 1 ? 4 : 0), src.hp = Math.min(src.maxHp, src.hp + src.maxHp * (src.rank > 1 ? .008 : .08)); if (src?.mut?.includes('frost')) D.slow = Math.max(D.slow, 1.4);
+    if (src?.hp > 0 && src.mut?.includes('leech') && !(src.leechT > S.time)) src.leechT = S.time + (src.rank > 1 ? 4 : 0), src.hp = Math.min(src.maxHp, src.hp + src.maxHp * (src.rank > 1 ? .008 : .08)); if (src?.mut?.includes('frost')) D.slow = Math.max(D.slow, 1.4);
     if (D.dead || S.over || D.mist > S.time) return;
     if (S.buff?.k === 'ward') n *= .4; n *= (has('greed') ? 1.15 : 1) * bite * D.guard * (D.dive > 0 ? .5 : 1); n = kin.guard(n); if (!n) return; D.hp -= n; D.calm = 0; emit('ouch', { n }); if (has('thorn')) { const u = S.units.filter(u => foe(u) && u.hp > 0 && Math.hypot(u.x - D.x, u.z - D.z) < 28).sort((a, b) => Math.hypot(a.x - D.x, a.z - D.z) - Math.hypot(b.x - D.x, b.z - D.z))[0]; if (u) { hurt(u, n * 2.5, true); emit('strike', { x: u.x, y: u.y, z: u.z, soft: 1 }); } }
     if (S.boons.marsh && D.hp < D.maxHp * .25 && !(D.mistCd > S.time)) { D.hp = Math.max(D.hp, D.maxHp * .12); D.mist = S.time + 3; D.mistCd = S.time + 45; D.hook = null; D.net = 0; emit('mist', { x: D.x, y: D.y, z: D.z }); return; }
@@ -749,7 +749,7 @@ export function createSim(save) {
     // ovädret slår ner där det vill, men aldrig utan varning
     if (mod('storm') && !D.dead && (boltT -= dt) < 0) { boltT = 5 + R() * 5; for (let i = 0; i < 2; i++) { const x = D.x + (R() - .5) * 46, z = D.z + (R() - .5) * 40; lob('sky', { x, y: 40, z }, x, z, 1.7, 4.5, 14, 'all'); } }
     for (let i = 0; i < S.units.length; i++) if (S.units[i].hp > 0) unitStep(S.units[i], dt);
-    S.units = S.units.filter(u => u.hp > 0 && !u.gone);
+    S.units = S.units.filter(u => u.hp > 0 && !u.gone || !(u.out = 1)); // out: borta för gott, ska aldrig ritas igen
     for (const b of S.buildings) {
       if (b.hp <= 0) { b.dead += dt; if (b.kind === 'house' && b.dead > 110) { b.hp = b.maxHp; emit('rebuilt', b); } if (b.kind === 'lair' && b.dead > 300) { b.hp = b.maxHp; watch(); emit('rebuilt', b); emit('lairUp', {}); } continue; }
       if (b.safe > 0) b.safe -= dt; if (IDLE.has(b.kind)) continue;

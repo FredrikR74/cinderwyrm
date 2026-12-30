@@ -224,7 +224,7 @@ export class Dragon {
     // enkel skugga för låg grafik
     this.shadow = new THREE.Group(); this.shadow.rotation.order = 'YXZ'; const sm = new THREE.MeshBasicMaterial({ color: '#0d1a22', transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -60 });
     for (const q of [g, this.wings[0].geo, this.wings[1].geo]) { const o = new THREE.Mesh(q, sm); o.frustumCulled = false; this.shadow.add(o); } scene.add(this.shadow);
-    this.lod = lod; this.ph = 0; this.lag = 0; this.lag2 = 0; this.jawA = 0; this.fold = 0; this.gnd = 0; this.bank = 0; this.scale = 1; this.pitch = 0; this.mouth = V(0, 0, 0); this.flapped = false; this.wk = 0;
+    this.lod = lod; this.ph = 0; this.lag = 0; this.lag2 = 0; this.jawA = 0; this.fold = 0; this.gnd = 0; this.bank = 0; this.scale = 1; this.pitch = 0; this.mouth = V(0, 0, 0); this.flapped = false; this.wk = 0; this.load = 0; this.carry = 0; this.grip = V(0, 0, 0); this.gripQ = new THREE.Quaternion();
   }
   // a är den smala änden, b den tjocka
   bone(i, a, b, r, long = 1.06) { this.sticks.setMatrixAt(i, M.compose(P.addVectors(a, b).multiplyScalar(.5), Q.setFromUnitVectors(UP, Z.subVectors(b, a).normalize()), Z.set(r, a.distanceTo(b) * long, r))); }
@@ -265,7 +265,8 @@ if (this.mail) { const a = this.mail.attributes.position.array, b = this.mail.at
     this.spikes.count = n; this.spikes.instanceMatrix.needsUpdate = true;
     if (this.sail) { const a = this.sail.attributes.position.array, m = this.sailN; for (let i = 0; i < m; i++) { const u = i / (m - 1), p = back(u, 2.3, -5.6), r = this._r, h = Math.pow(Math.sin(Math.pow(u, .7) * 3.14159), .7) * (.55 + big * .5) * cs * (1 - (i % 4 === 2 ? .2 : 0)); const o = i * 6; a[o] = p.x; a[o + 1] = p.y + r * 1.02; a[o + 2] = p.z; a[o + 3] = p.x + Math.sin(t * 2 - u * 5) * .07 * h; a[o + 4] = p.y + r * 1.02 + h; a[o + 5] = p.z - h * .28; } this.sail.attributes.position.needsUpdate = true; this.sail.computeVertexNormals(); }
     // vingar: S axel, E armbåge, W handled, 3-6 fingertoppar, 7 fästet vid kroppen
-    const amp = (land ? .06 : .72 - sp * .16) * (1 - this.fold), a1 = Math.sin(this.ph) * amp + .2 + this.fold * .5, a2 = Math.sin(this.ph - .55) * amp * 1.15 - .02 + this.fold * .1, a3 = Math.sin(this.ph - 1.15) * amp * 1.35 - .08 - this.fold * .25, fo = 1 - this.fold * .62, U = this.U, W = this.W, shape = WINGS[G.wings], cut = shape[4], bk = G.bulk, lk = G.leg; let si = 0, ci = 0, ji = 0; if (this.kit) this.tuck += ((dive || d.held ? 1 : 0) - this.tuck) * k;
+    this.carry += ((this.load && !land ? 1 : 0) - this.carry) * Math.min(1, dt * 9); if (this.load) this.lr = Math.min(1.25, this.load / s); const lr = this.lr || .6, gc = this._g ??= V(0, 0, 0); gc.set(0, -.95 * this.pal.bulk ** .5 - lr, -2.05);
+    const amp = (land ? .06 : .72 - sp * .16) * (1 - this.fold), a1 = Math.sin(this.ph) * amp + .2 + this.fold * .5, a2 = Math.sin(this.ph - .55) * amp * 1.15 - .02 + this.fold * .1, a3 = Math.sin(this.ph - 1.15) * amp * 1.35 - .08 - this.fold * .25, fo = 1 - this.fold * .62, U = this.U, W = this.W, shape = WINGS[G.wings], cut = shape[4], bk = G.bulk, lk = G.leg; let si = 0, ci = 0, ji = 0; if (this.kit) this.tuck += ((dive ? 1 : 0) - this.tuck) * k;
     for (const w of this.wings) {
       const S = w.s, p = w.p, grow = (1 + big * .18) * G.span, arm = 2.3 * shape[5];
       p[0].set(S * (this.kit ? .56 : .62) * bk, this.kit ? .66 : .5, 1.15); p[1].set(p[0].x + S * Math.cos(a1) * arm * fo * grow, p[0].y + Math.sin(a1) * arm * grow, .75 - this.fold * .8); p[2].set(p[1].x + S * Math.cos(a2) * arm * fo * grow, p[1].y + Math.sin(a2) * arm * grow, 1.75 - this.fold * 1.2);
@@ -294,9 +295,10 @@ if (this.mail) { const a = this.mail.attributes.position.array, b = this.mail.at
         const e = this.gnd, g = this.tuck, ph = this.wk * .8 + (S > 0 ? 0 : 3.14) + (f ? 0 : 3.14), up = Math.max(0, Math.sin(ph)) * walk * .5, go = Math.cos(ph) * walk * .6, l = lk * (1 - e * .0), hx = (f ? .74 + .16 * e : .6 + .1 * e) * bk, hz = f ? (this.kit ? 1.7 : 1.4) + .15 * e : -1.9 - .35 * e, w = (a, b, c) => (a + (b - a) * g) * (1 - e) + c * e, sw = Math.sin(t * 1.7 + f * 2 + S) * .05 * (1 - e);
         const hip = (this._h ??= V(0, 0, 0)).set(S * hx, -.18, hz), kn = (this._k ??= V(0, 0, 0)), an = (this._a ??= V(0, 0, 0));
         if (f) { kn.set(S * (hx + w(.3, .3, .55)), -.18 - w(.76, .6, 1.15) * l, hz + w(-.62, .55, -.3) + go * .4); an.set(S * (hx + w(.16, .2, .46)), -.18 - w(1.08 + sw, 1.5, 2.42) * l + up, hz + w(.38, 1.15, .22) + go); }
-        else { kn.set(S * (hx + w(.34, .32, .5)), -.18 - w(.66, .85, 1.08) * l, hz + w(-.35, .5, .5) + go * .4); an.set(S * (hx + w(.2, .2, .42)), -.18 - w(1 + sw, 1.8, 2.42) * l + up, hz + w(-1.4, .75, -.18) + go); }
+        else { kn.set(S * (hx + w(.34, .32, .5)), -.18 - w(.66, .85, 1.08) * l, hz + w(-.35, .5, .5) + go * .4); an.set(S * (hx + w(.2, .2, .42)), -.18 - w(1 + sw, 1.8, 2.42) * l + up, hz + w(-1.4, .75, -.18) + go);
+          if (this.carry > .01) { const c = this.carry, T = (q, x, y, z) => { q.x += (x - q.x) * c; q.y += (y - q.y) * c; q.z += (z - q.z) * c; }; T(kn, S * (hx * .6 + lr * .85 + .12), gc.y + lr * 1.0 + .1, gc.z + .55); T(an, S * lr * .86, gc.y + lr * .5, gc.z - .1); } }
         const i = (S > 0 ? 0 : 2) + f, put = (m, a, b, L, r, k) => this.legs[m].setMatrixAt(i, M.compose(P.addVectors(a, b).multiplyScalar(.5), Q.setFromUnitVectors(UP, Z.subVectors(b, a).normalize()), Z.set(r, a.distanceTo(b) / L * k, r)));
-        put(0, kn, hip, 1.12, (f ? .98 : 1.14) * bk, 1.16); put(1, an, kn, 1.12, 1.08 * bk ** .7, 1.12); this.legs[2].setMatrixAt(i, M.compose(an, Q.setFromEuler(E.set(f ? w(1.15, .5, 0) : w(2.3, .7, 0), S * (f ? .22 : .16), 0, 'YXZ')), Z.setScalar(1.22 * bk ** .5))); E.order = 'XYZ';
+        put(0, kn, hip, 1.12, (f ? .98 : 1.14) * bk, 1.16); put(1, an, kn, 1.12, 1.08 * bk ** .7, 1.12); this.legs[2].setMatrixAt(i, M.compose(an, Q.setFromEuler(E.set(f ? w(1.15, .5, 0) : w(2.3, .7, 0) + (1.35 - w(2.3, .7, 0)) * this.carry, S * (f ? .22 : .16), f ? 0 : S * -.55 * this.carry, 'YXZ')), Z.setScalar(1.22 * bk ** .5))); E.order = 'XYZ';
       }
       else for (const [z, len, th] of [[-1.25, 1.35, .6]]) {
         const tuck = land ? 0 : dive || d.held ? -.5 : .8, w1 = this.wk + (S > 0 ? 0 : 3.14) + (z > 0 ? 0 : 3.14), hx = z > 0 ? .56 * bk : .46 * bk, hip = V(S * hx, -.22, z), knee = V(S * (hx + .4), -.22 - .62 * lk - (1 - Math.abs(tuck)) * .15, z + (z > 0 ? -.4 : .28) - tuck * .3), foot = V(S * (hx + .34), -.22 - 1.28 * lk - (1 - tuck) * .1 + tuck * .12 + Math.max(0, Math.sin(w1)) * walk * .5, z + .08 - tuck * len + Math.cos(w1) * walk * .7);
@@ -306,7 +308,7 @@ if (this.mail) { const a = this.mail.attributes.position.array, b = this.mail.at
     }
     if (this.legs) for (const m of this.legs) m.instanceMatrix.needsUpdate = true;
     this.sticks.count = si; this.claws.count = Math.min(22, ci); this.joints.count = ji; this.sticks.instanceMatrix.needsUpdate = this.claws.instanceMatrix.needsUpdate = this.joints.instanceMatrix.needsUpdate = true;
-    this.root.updateMatrixWorld(true); this.mouth.set(0, -.05, .3 + 1.9 * this.sl).applyMatrix4(this.head.matrixWorld);
+    this.root.updateMatrixWorld(true); this.mouth.set(0, -.05, .3 + 1.9 * this.sl).applyMatrix4(this.head.matrixWorld); this.grip.copy(gc).applyMatrix4(this.body.matrixWorld); this.grip.x -= d.x; this.grip.y -= d.y; this.grip.z -= d.z; this.body.getWorldQuaternion(this.gripQ);
     this.shadow.visible = blob && this.root.visible; if (blob) { const g = Math.max(.1, ground(d.x, d.z)), h = d.y - g; this.shadow.position.set(d.x + h * .35, g + .4, d.z + h * .2); this.shadow.rotation.y = d.yaw; this.shadow.scale.set(s, .001, s); }
   }
   remove() { this.scene.remove(this.root, this.shadow); this.wingTex.dispose(); for (const g of [this.root, this.shadow]) g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
