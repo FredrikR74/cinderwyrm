@@ -758,6 +758,15 @@ def mossy(x, z, r, h, seed, y=0): # klippa med mossa på toppen
     for i in range(i0, len(P)):
         k = 1 if N[i].y > .8 else .55 if N[i].y > .3 and q.random() < .7 else 0
         if k: v = q.uniform(.85, 1.15); K[i] = [K[i][j] * (1 - k) + m[j] * k * v for j in range(3)]
+def loak(): # enklare träd som ritas på håll
+    b = '#74563c'; tube([(0, -.2, 0), (0, 2, 0)], .4, .2, b, WOOD, 5)
+    for i, (x, y, z, r) in enumerate(((-1.15, 2.8, .4, .9), (1.2, 2.75, .35, .9), (0, 3.85, 0, .98), (.1, 2.85, 1.0, .85), (.2, 2.75, -1.15, .9))): leaves(x, y, z, r, 3, i, .78)
+def lpine():
+    b = '#6b4b34'; tube([(0, -.2, 0), (0, 2, 0)], .28, .16, b, WOOD, 5); T_ = 6
+    for k in range(T_):
+        f = k / T_; y = 1.5 + f * 3.9; r = 1.68 * (1 - f) ** .9 + .16; c = 7; top = Vector((0, y + .75 * (1 - f * .5), 0)); q = [(math.sin(i / c / 2 * 6.283 + k) * r * (1.06 if i % 2 else .62), y - (.5 * r if i % 2 else .28 * r), math.cos(i / c / 2 * 6.283 + k) * r * (1.06 if i % 2 else .62)) for i in range(c * 2)]
+        for i in range(c * 2): a, d = Vector(q[i]), Vector(q[(i + 1) % (c * 2)]); n = (a + d).normalized() * .6 + Vector((0, .9, 0)); add([top, a, d], [n.normalized()] * 3, [(0, 0)] * 3, [[0, 1, 2]], [.86] * 3, LEAF); K[-3] = [.62] * 3; K[-2 if i % 2 else -1] = [1] * 3
+def lbush(): [leaves(x, y, z, r, 3, 20 + i, .78) for i, (x, y, z, r) in enumerate(((0, 1, -.1, .68), (-.72, .65, .1, .6), (.72, .68, 0, .6), (.05, .5, .65, .55)))]
 def boulder(): [mossy(*a, i) for i, a in enumerate(((-.7, -.2, 1.25, 1.9), (-1.2, .7, .75, 1.1), (.95, .1, .95, 1.25), (.3, .8, .7, .8), (-.4, -1.1, .9, 1.2), (1.5, .9, .4, .45), (-1.7, 1.35, .4, .5), (1.5, -.8, .5, .6)))]; [tuft(x, z, .55, i) for i, (x, z) in enumerate(((2, .4), (-2.1, .4), (.2, 1.6)))]
 def stone(): # stenblocket man griper och kastar, slutet runt om
     rock(0, -.95, 0, 1.25, 1.95, '#8d8c88', 5); poly([(math.cos(i / 9 * 6.283) * 1.3, -.95, math.sin(i / 9 * 6.283) * 1.3) for i in range(9)], '#5c5b58', PLAIN, None, Vector((0, -1, 0)))
@@ -802,7 +811,7 @@ def pack(): # allt i en fil: namn och längder först, sedan modellerna, komprim
     for n, b in d.items(): h[n] = [o, len(b)]; o += len(b) + (-len(b)) % 4
     j = json.dumps(h, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + b''.join(b + bytes(-len(b) % 4) for b in d.values()), 9, mtime=0); open('docs/models/kit.bin', 'wb').write(z); print('kit.bin', len(z) // 1024, 'kB')
 RAW = os.environ.get('RAW', '/tmp/cinder-models'); os.makedirs(RAW, exist_ok=True)
-MODELS = dict(fort=fort, keep=lambda: castle(True), home=lambda: castle(False), watch=lambda: watch(True), guard=lambda: watch(False), house=house, cottage=cottage, mill=mill, sails=sails, nest=nest, rwatch=lambda: rtower(True), rguard=lambda: rtower(False), rhouse=lambda: rhouse(3.4, 4.4, 2.6, 2, True, 11), rcottage=lambda: rhouse(3.2, 4.2, 1.9, 1.8, False, 31, '#9c7a40'), rmill=rmill, rfort=rfort, rkeep=lambda: rcastle(True), rhome=lambda: rcastle(False), depot=depot, den=den, obelisk=obelisk, robelisk=lambda: obelisk(True), beacon=lambda: beacon(False), lit=lambda: beacon(True), camp=lambda: camp(False), lair=lambda: camp(True), ship=ship, wagon=wagon, rsite=rsite, rden=rden, oak=oak, pine=pine, bush=bush, boulder=boulder, cliff=cliff, stone=stone)
+MODELS = dict(fort=fort, keep=lambda: castle(True), home=lambda: castle(False), watch=lambda: watch(True), guard=lambda: watch(False), house=house, cottage=cottage, mill=mill, sails=sails, nest=nest, rwatch=lambda: rtower(True), rguard=lambda: rtower(False), rhouse=lambda: rhouse(3.4, 4.4, 2.6, 2, True, 11), rcottage=lambda: rhouse(3.2, 4.2, 1.9, 1.8, False, 31, '#9c7a40'), rmill=rmill, rfort=rfort, rkeep=lambda: rcastle(True), rhome=lambda: rcastle(False), depot=depot, den=den, obelisk=obelisk, robelisk=lambda: obelisk(True), beacon=lambda: beacon(False), lit=lambda: beacon(True), camp=lambda: camp(False), lair=lambda: camp(True), ship=ship, wagon=wagon, rsite=rsite, rden=rden, oak=oak, pine=pine, bush=bush, boulder=boulder, cliff=cliff, stone=stone, loak=loak, lpine=lpine, lbush=lbush)
 if __name__ == '__main__':
     if sys.argv[1:] == ['pack']: pack(); sys.exit()
     for n, f in MODELS.items():
