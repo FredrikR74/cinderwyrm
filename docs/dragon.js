@@ -87,7 +87,7 @@ let steelT; function steel() {
   steelT = new THREE.CanvasTexture(c); steelT.wrapS = steelT.wrapT = THREE.RepeatWrapping; steelT.anisotropy = 4; steelT.colorSpace = THREE.SRGBColorSpace; return steelT;
 }
 const prof = [[4.9, .4], [4.2, .45], [3.4, .54], [2.4, .7], [1.3, 1], [.4, 1.05], [-.6, .92], [-1.5, .78], [-2.6, .6], [-4.2, .42], [-6.2, .24], [-8.7, .05]];
-const profK = [[4.9, .44], [4.2, .48], [3.4, .57], [2.4, .78], [1.3, 1.14], [.4, 1.1], [-.6, .95], [-1.5, .92], [-2.6, .78], [-4.2, .56], [-6.2, .33], [-8.7, .08]];
+const profK = [[4.9, .4], [4.2, .42], [3.4, .47], [2.4, .62], [1.3, .96], [.4, .95], [-.6, .78], [-1.5, .74], [-2.6, .6], [-4.2, .42], [-6.2, .25], [-8.7, .06]];
 const radius = (z, prof) => { for (let i = 1; i < prof.length; i++) if (z >= prof[i][0]) { const [a, ra] = prof[i - 1], [b, rb] = prof[i]; return rb + (ra - rb) * smooth(0, 1, (z - b) / (a - b)); } return .05; };
 const bump = (z, c, w) => Math.exp(-(((z - c) / w) ** 2));
 // Fingrarnas längd utåt och bakåt, hur djupt kanten är urringad och armens längd
@@ -95,7 +95,7 @@ const WINGS = { bat: [[3.6, 1.1], [2.7, 3.2], [1.2, 4.3], [-.35, 4.4], .2, 1], s
 const SNOUTK = { classic: [.74, 1], long: [.9, .93], short: [.62, 1.08], beak: [.78, .94] };
 // skissernas färger: lite ljusare och jordigare hud, varmt ljus genom vingens kant
 function kitPal(p) { const h = {}, up = (q, s, l, a) => { const c = C(q); c.getHSL(h); return '#' + c.setHSL(h.h, h.s * s, Math.min(.92, h.l * l + a)).getHexString(); }, mx = (a, b, k) => '#' + C(a).lerp(C(b), k).getHexString(), main = up(p.main, .82, 1.42, .015), wing = up(p.wing, .8, 1.35, .015);
-  return { ...p, k0: 1, main, back: up(p.back, .82, 1.4, .015), mark: up(p.mark, .85, 1.2, .01), wing, wingEdge: p.glow ? p.wingEdge : mx(wing, p.belly, .42), belly: mx(p.belly, main, .3), horn: mx(p.horn, '#4a3a26', .62) }; }
+  return { ...p, k0: 1, neck: p.neck * 1.55, tailLen: p.tailLen * 1.35, leg: p.leg * 1.06, main, back: up(p.back, .82, 1.4, .015), mark: up(p.mark, .85, 1.2, .01), wing, wingEdge: p.glow ? p.wingEdge : mx(wing, p.belly, .42), belly: mx(p.belly, main, .3), horn: mx(p.horn, '#4a3a26', .62) }; }
 const SNOUT = { classic: [1, 1], long: [1.2, .86], short: [.8, 1.14], beak: [1.04, .9] };
 // Muskel: smal nertill, bukig upptill, avrundad i ändarna
 const muscle = n => { const g = new THREE.LatheGeometry([[0, -.5], [.42, -.49], [.55, -.4], [.6, -.2], [.82, .08], [1, .26], [.94, .4], [.6, .49], [0, .5]].map(([x, y]) => new THREE.Vector2(x, y)), n); return g; };
@@ -239,10 +239,10 @@ export class Dragon {
     const s = this.scale, bob = Math.sin(this.ph + 2.2) * .28 * (1 - this.fold);
     this.root.position.set(d.x, d.y + bob * s, d.z); this.root.rotation.y = d.yaw; this.body.scale.setScalar(s); if (this.kit) { this.body.position.y = this.gnd * (1.02 + (this.pal.leg - 1) * 2.4) * s - (d.landed ? this.gnd * Math.max(0, .75 - .5 * s) : 0); for (const e of this.eyes) e.scale.set(.75, .72, 1.15).multiplyScalar(1 + .75 * yg); } this.body.rotation.set(this.pitch, 0, this.bank + (dead ? t * 3 : 0));
     // kropp
-    const pos = this.skin.attributes.position.array, nor = this.skin.attributes.normal.array, sp3 = this.spine, N = this.N, R = this.R, br = 1 + Math.sin(t * 1.7) * .018, ring = this.ring;
+    const pos = this.skin.attributes.position.array, nor = this.skin.attributes.normal.array, sp3 = this.spine, N = this.N, R = this.R, br = 1 + Math.sin(t * 1.7) * .018, ring = this.ring, TQ = this.kit ? 1.4 : 1;
     for (let i = 0; i < N; i++) {
       const z = this.z[i], f = Math.max(0, z - .8) * G.neck, b = Math.max(0, -z - .8) * (z < -2.4 ? 1 + (G.tailLen - 1) * smooth(-2.4, -5, z) : 1), p = sp3[i], F = Math.min(f, 6);
-      p.x = f * f * (d.aim || 0) * .16 / G.neck + f * f * this.lag * .03 + b * b * this.lag2 * .045 + Math.sin(t * 1.9 - b * .55) * b * .09 + (this.kit ? this.gnd * b * b * .035 : 0); p.y = F * .42 - F * F * .035 + Math.sin(this.ph - b * .5 - .6) * b * .07 - b * .05 - land * b * .08 + (this.kit ? this.gnd * (F * .4 - F * F * .035 - b * .05 - .012 * b * b) : land * f * .25); p.z = (z > .8 ? .8 + f : z < -.8 ? -.8 - b : z) - f * f * Math.abs(d.aim || 0) * .05 - (this.kit ? this.gnd * f * f * .075 : 0);
+      p.x = f * f * (d.aim || 0) * .16 / G.neck + f * f * this.lag * .03 + b * b * this.lag2 * .045 + Math.sin(t * 1.9 - b * .55) * b * .09 + (this.kit ? this.gnd * b * b * .035 : 0); p.y = F * .42 - F * F * .035 + Math.sin(this.ph - b * .5 - .6) * b * .07 - b * .05 - land * b * .08 + (this.kit ? this.gnd * (F * .58 - F * F * .035 - b * .05 - .012 * b * b) : land * f * .25); p.z = (z > .8 ? .8 * TQ + f : z < -.8 ? -.8 * TQ - b : z * TQ) - f * f * Math.abs(d.aim || 0) * .05 - (this.kit ? this.gnd * f * f * .042 : 0);
     }
     for (let i = 0; i < N; i++) {
       const z = this.z[i], p = sp3[i], e = ring[i], r = e.r * (z > -2 && z < 2 ? br : 1), A = ring[Math.max(0, i - 1)], B = ring[Math.min(N - 1, i + 1)], q = sp3[Math.max(0, i - 1)], w = sp3[Math.min(N - 1, i + 1)], dz = q.z - w.z || 1, dr = (A.r - B.r) / dz, sl = (q.y - w.y) / dz, sx = (q.x - w.x) / dz;
@@ -251,7 +251,7 @@ export class Dragon {
     this.skin.attributes.position.needsUpdate = this.skin.attributes.normal.needsUpdate = true;
 if (this.mail) { const a = this.mail.attributes.position.array, b = this.mail.attributes.normal.array; this.mailV.forEach(([k, o], i) => { for (let q = 0; q < 3; q++) { a[i * 3 + q] = pos[k + q] + nor[k + q] * o; b[i * 3 + q] = nor[k + q]; } }); this.mail.attributes.position.needsUpdate = this.mail.attributes.normal.needsUpdate = true; }
     this.jawA += ((d.firing ? .62 : Math.max(0, Math.sin(t * .9) - .4) * .12) - this.jawA) * Math.min(1, dt * 14); this.jaw.rotation.x = this.jawA;
-    this.head.position.copy(sp3[0]); if (this.kit) this.head.scale.set(1, 1 + .1 * yg, 1 - .3 * yg).multiplyScalar(G.head * 1.12); else this.head.scale.setScalar(G.head); this.head.rotation.set(d.firing ? .3 : .12, (d.aim || 0) * .95 + this.lag * .15, -this.bank * .5);
+    this.head.position.copy(sp3[0]); if (this.kit) this.head.scale.set(1, 1 + .1 * yg, 1 - .3 * yg).multiplyScalar(G.head * .96); else this.head.scale.setScalar(G.head); this.head.rotation.set(d.firing ? .3 : .12, (d.aim || 0) * .95 + this.lag * .15, -this.bank * .5);
     const big = clamp(((d.level || 1) - 1) / 9, 0, 1.3); this.horns.scale.setScalar((.5 + big * .5) * G.hornSize); this.tip.position.copy(sp3[N - 1]).add(P.set(0, 0, .25)); this.tip.scale.setScalar((.55 + big * .3)); this.tip.rotation.set(0, this.lag2 * .3, 0);
     // rygg: taggar, plåtar, man eller segel
     const cr = G.crest, cs = G.crestSize, back = (k, z0, z1) => { const v = (4.9 - (z0 + (z1 - z0) * k)) / 13.6 * (N - 1), i = clamp(v | 0, 0, N - 2); this._r = ring[i].r + (ring[i + 1].r - ring[i].r) * (v - i); return P.copy(sp3[i]).lerp(sp3[i + 1], v - i); };
@@ -291,12 +291,12 @@ if (this.mail) { const a = this.mail.attributes.position.array, b = this.mail.at
       else for (const o of [0, 1]) this.claws.setMatrixAt(ci++, M.compose(P.copy(p[2]).add(Z.set(o * S * -.16, .14 - this.gnd * .16, .34)), Q.setFromEuler(E.set(1.1 + this.gnd * .7, o * S * -.4, 0)), Z.set(.12, .8 - o * .2, .12)));
       // ben: lår som smälter in i kroppen, vad, fot med tre tår och sporre
       if (this.kit) for (const f of [1, 0]) { // fyra ben: i luften dras de in, vid grepp och dyk sträcks de fram
-        const e = this.gnd, g = this.tuck, ph = this.wk * .8 + (S > 0 ? 0 : 3.14) + (f ? 0 : 3.14), up = Math.max(0, Math.sin(ph)) * walk * .5, go = Math.cos(ph) * walk * .6, l = lk * (1 - e * .0), hx = (f ? .74 + .16 * e : .6 + .1 * e) * bk, hz = f ? 1.4 : -1.55, w = (a, b, c) => (a + (b - a) * g) * (1 - e) + c * e, sw = Math.sin(t * 1.7 + f * 2 + S) * .05 * (1 - e);
+        const e = this.gnd, g = this.tuck, ph = this.wk * .8 + (S > 0 ? 0 : 3.14) + (f ? 0 : 3.14), up = Math.max(0, Math.sin(ph)) * walk * .5, go = Math.cos(ph) * walk * .6, l = lk * (1 - e * .0), hx = (f ? .74 + .16 * e : .6 + .1 * e) * bk, hz = f ? (this.kit ? 1.7 : 1.4) + .15 * e : -1.9 - .35 * e, w = (a, b, c) => (a + (b - a) * g) * (1 - e) + c * e, sw = Math.sin(t * 1.7 + f * 2 + S) * .05 * (1 - e);
         const hip = (this._h ??= V(0, 0, 0)).set(S * hx, -.18, hz), kn = (this._k ??= V(0, 0, 0)), an = (this._a ??= V(0, 0, 0));
         if (f) { kn.set(S * (hx + w(.3, .3, .55)), -.18 - w(.76, .6, 1.15) * l, hz + w(-.62, .55, -.3) + go * .4); an.set(S * (hx + w(.16, .2, .46)), -.18 - w(1.08 + sw, 1.5, 2.42) * l + up, hz + w(.38, 1.15, .22) + go); }
         else { kn.set(S * (hx + w(.34, .32, .5)), -.18 - w(.66, .85, 1.08) * l, hz + w(-.35, .5, .5) + go * .4); an.set(S * (hx + w(.2, .2, .42)), -.18 - w(1 + sw, 1.8, 2.42) * l + up, hz + w(-1.4, .75, -.18) + go); }
         const i = (S > 0 ? 0 : 2) + f, put = (m, a, b, L, r, k) => this.legs[m].setMatrixAt(i, M.compose(P.addVectors(a, b).multiplyScalar(.5), Q.setFromUnitVectors(UP, Z.subVectors(b, a).normalize()), Z.set(r, a.distanceTo(b) / L * k, r)));
-        put(0, kn, hip, 1.12, (f ? 1.35 : 1.5) * bk, 1.16); put(1, an, kn, 1.12, 1.3 * bk ** .7, 1.12); this.legs[2].setMatrixAt(i, M.compose(an, Q.setFromEuler(E.set(f ? w(1.15, .5, 0) : w(2.3, .7, 0), S * (f ? .22 : .16), 0, 'YXZ')), Z.setScalar(1.4 * bk ** .5))); E.order = 'XYZ';
+        put(0, kn, hip, 1.12, (f ? .98 : 1.14) * bk, 1.16); put(1, an, kn, 1.12, 1.08 * bk ** .7, 1.12); this.legs[2].setMatrixAt(i, M.compose(an, Q.setFromEuler(E.set(f ? w(1.15, .5, 0) : w(2.3, .7, 0), S * (f ? .22 : .16), 0, 'YXZ')), Z.setScalar(1.22 * bk ** .5))); E.order = 'XYZ';
       }
       else for (const [z, len, th] of [[-1.25, 1.35, .6]]) {
         const tuck = land ? 0 : dive || d.held ? -.5 : .8, w1 = this.wk + (S > 0 ? 0 : 3.14) + (z > 0 ? 0 : 3.14), hx = z > 0 ? .56 * bk : .46 * bk, hip = V(S * hx, -.22, z), knee = V(S * (hx + .4), -.22 - .62 * lk - (1 - Math.abs(tuck)) * .15, z + (z > 0 ? -.4 : .28) - tuck * .3), foot = V(S * (hx + .34), -.22 - 1.28 * lk - (1 - tuck) * .1 + tuck * .12 + Math.max(0, Math.sin(w1)) * walk * .5, z + .08 - tuck * len + Math.cos(w1) * walk * .7);
