@@ -1,10 +1,12 @@
 // Modellerna som byggts i Blender (tools/models.py): en komprimerad fil med former och en bild med ytor.
 import * as THREE from 'three';
 const TINT = ['#4a74b4', '#73509a', '#e07a2c'], lin = new Float32Array(256).map((_, i) => new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r); let raw = null, tex = null; const cache = {}, waiting = [];
-export const ready = () => !!raw;
+export const ready = () => !!raw; export let scales = null;
+// drakdelar: råa hörn med skugga och lager, så att draken själv väljer färgerna
+export function part(name) { const { b } = raw, o0 = raw.at + raw.d[name][0], v = new DataView(b, o0), n = v.getUint32(0, true), m = v.getUint32(4, true), h = v.getFloat32(8, true); let o = o0 + 12; const P = Float32Array.from(new Int16Array(b, o, n * 3), q => q / 32767 * h); o += n * 6; const U = Float32Array.from(new Int16Array(b, o, n * 2), q => q / 1024); o += n * 4; const ix = new Uint16Array(b, o, m).slice(); o += m * 2; const N = Float32Array.from(new Int8Array(b, o, n * 3), q => q / 127); o += n * 3; const c = new Uint8Array(b, o, n * 3), k = Float32Array.from({ length: n }, (_, i) => (c[i * 3] / 200) ** 1.7); o += n * 3; return { P, N, U, k, ix, L: new Uint8Array(b, o, n).slice() }; }
 export async function load(max) {
   try {
-    if (!window.DecompressionStream) return; const [b, img] = await Promise.all([fetch('models/kit.bin').then(r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : Promise.reject(r.status)), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'models/surfaces.webp'; })]);
+    if (!window.DecompressionStream) return; const [b, img] = await Promise.all([fetch('models/kit.bin').then(r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : Promise.reject(r.status)), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'models/surfaces.webp'; }), new Promise(ok => { const i = new Image(); i.onload = () => { scales = i; ok(); }; i.onerror = ok; i.src = 'models/scales.webp'; })]);
     const w = img.width, n = img.height / w, c = document.createElement('canvas'); c.width = w; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); tex = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, w, img.height).data.buffer), w, w, n);
     Object.assign(tex, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
     const l = new DataView(b).getUint32(0, true); raw = { b, at: 4 + l, d: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))) }; for (const f of waiting.splice(0)) f();

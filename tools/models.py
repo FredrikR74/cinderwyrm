@@ -807,7 +807,7 @@ def write(name):
         o.write(struct.pack('<IIf', n, len(F) * 3, h)); o.write((a / h * 32767).round().astype('<i2').tobytes()); o.write((np.array(T, 'f4') * 1024).round().clip(-32768, 32767).astype('<i2').tobytes()); o.write(f.astype('<u2').tobytes()); o.write((np.array([list(v) for v in N]) * 127).round().astype('i1').tobytes()); o.write((np.array([[*c, 0] for c in K]) * 255).round().clip(0, 255).astype('u1')[:, :3].tobytes()); o.write(np.array(L, 'u1').tobytes())
     print(f'{name:9} hörn {n:6} trianglar {len(F):6}  höjd {a[:, 1].max():.1f} bredd {np.abs(a[:, [0, 2]]).max():.1f}')
 def pack(): # allt i en fil: namn och längder först, sedan modellerna, komprimerat
-    import gzip; d = {n: open(f'{RAW}/{n}.bin', 'rb').read() for n in MODELS}; o = 0; h = {}
+    import gzip; import drake; d = {n: open(f'{RAW}/{n}.bin', 'rb').read() for n in [*MODELS, *drake.PARTS]}; o = 0; h = {}
     for n, b in d.items(): h[n] = [o, len(b)]; o += len(b) + (-len(b)) % 4
     j = json.dumps(h, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + b''.join(b + bytes(-len(b) % 4) for b in d.values()), 9, mtime=0); open('docs/models/kit.bin', 'wb').write(z); print('kit.bin', len(z) // 1024, 'kB')
 RAW = os.environ.get('RAW', '/tmp/cinder-models'); os.makedirs(RAW, exist_ok=True)
