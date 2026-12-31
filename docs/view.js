@@ -14,7 +14,7 @@ const MUTC = { swift: '#fff29a', giant: '#ffcfa8', molten: '#ff9a5a', leech: '#f
 const UP = V(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(0, 0, 0), Z = V(1, 1, 1), E = new THREE.Euler();
 
 // Fiendernas drakar har egna färger men slumpad kroppsbyggnad
-export const ASH = { main: '#3a3436', back: '#141014', belly: '#b8481c', horn: '#6a584a', wing: '#713322', wingEdge: '#c04a1c', eye: '#ffc02a', mark: '#ff5a10', kind: 'ember', veil: 'rim', horns: 'sweep', crest: 'spikes', tail: 'spade', hornSize: 1.4, crestSize: 1.2, bulk: 1.25, finish: 'matte' };
+export const ASH = { main: '#3a3436', back: '#141014', belly: '#b8481c', horn: '#6a584a', wing: '#4a1f14', wingEdge: '#8a3214', eye: '#ffc02a', mark: '#ff5a10', kind: 'ember', veil: 'rim', horns: 'sweep', crest: 'spikes', tail: 'spade', hornSize: 1.4, crestSize: 1.2, bulk: 1.25, finish: 'matte' };
 const WYVERN = { main: '#5a7a3a', back: '#2c4022', belly: '#e0cf8a', horn: '#efe4c0', wing: '#9fb84a', wingEdge: '#3f5526', mark: '#31461f', eye: '#ffb02a', finish: 'scale' };
 const DUEL = { main: '#7a1a1c', back: '#1c0c0e', belly: '#ff8a2a', horn: '#2a1c1c', wing: '#a8261c', wingEdge: '#2a0f10', mark: '#1c0c0e', eye: '#ffe04a', kind: 'ember', bulk: 1.2, hornSize: 1.4 };
 const RARE = ['#cfc8b8', '#4a90ff', '#ffc928', '#ff6a1c'];

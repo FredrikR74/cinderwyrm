@@ -19,6 +19,10 @@ def capeof(col, col2, y=1.98, w0=.42, w1=1.05, l=1.75, z=-.36, jag=.55, n=9, bac
 # ---- Ser Brannoc och The Ash Prince ----
 def knight(ash):
     knight0(ash)
+    if ash: # glödande sprickor uppåt, dit kameran ser
+        for s in (1, -1):
+            with limb(2 if s < 0 else -2, 1.85): [tube(p, .05, .02, '#ff6a14', GLOW, 4) for p in (([(s * .45, 2.16, .05), (s * .62, 2.24, .12), (s * .72, 2.21, .02), (s * .9, 2.1, .1)]), ([(s * .72, 2.21, .02), (s * .78, 2.16, -.18), (s * .74, 2.05, -.34)]), ([(s * .62, 2.24, .12), (s * .66, 2.12, .32)]))]
+        for x in (-.55, -.2, .2, .55): tube([(x * .8, 1.3, -.72), (x + .06, 1.0, -.86), (x - .04, .7, -.98), (x + .03, .42, -1.12)], .045, .02, '#e8500a', GLOW, 4)
     f = lambda y: y * 1.8 if y < .95 else y * 1.05 + .7125
     for i, p in enumerate(M.P): M.P[i] = Vector((p.x * (1.2 if p.y < .9 else 1.08), f(p.y), p.z * 1.05))
     for d in cur: d[1] = f(d[1])
@@ -78,7 +82,7 @@ def broodmother():
         y = 1 - i / 26 * 1.05; a = i * 2.39996 + .4; h = math.sqrt(max(0, 1 - y * y)); d = Vector((h * math.sin(a), y, h * math.cos(a) * 1.05)); R = r.uniform(.15, .34)
         if d.z > .75 and d.y < .4: continue
         p = c + Vector((d.x * .9, d.y * .82, d.z * 1.0)); k = r.random(); ell(p, (R, R, R), mixc('#5f6f2c', '#81903f', k), PLAIN, 9, 6); ell(p + d * R * .3 + Vector((0, R * .25, 0)), (R * .76, R * .76, R * .76), mixc('#8d9b48', '#aab660', k), PLAIN, 8, 5)
-        q = c + Vector((math.sin(a + 1.9) * h * 1.05, y * .95 - .25, math.cos(a + 1.9) * h * 1.12)); poly([p + d * R * .9, p + d * R * .55 + Vector((R * .8, -.1, 0)), p - Vector((d.x * -.12, .5, d.z * -.12)) + d * R * .2, p + d * R * .55 - Vector((R * .8, .1, 0))], '#d9d8cc', PLAIN, None, d) if i % 4 == 0 else None
+        q = c + Vector((math.sin(a + 1.9) * h * 1.05, y * .95 - .25, math.cos(a + 1.9) * h * 1.12)); poly([p + d * R * .9, p + d * R * .55 + Vector((R * .8, -.1, 0)), p - Vector((d.x * -.12, .5, d.z * -.12)) + d * R * .2, p + d * R * .55 - Vector((R * .8, .1, 0))], '#d9d8cc', PLAIN, None, d) if i % 4 == 0 and abs(d.x) < .6 else None
     for x, y, z, l, dx in ((.75, 2.7, -.75, .75, .5), (-.75, 2.7, -.75, .75, -.5), (.1, 2.95, -1.5, .6, 0), (1.05, 2.1, -1.6, .55, 1), (-1.05, 2.1, -1.6, .55, -1), (.6, 2.3, -2.2, .5, .6), (-.6, 2.3, -2.2, .5, -.6)): tube([(x, y - .25, z), (x + dx * .2, y + l * .4, z), (x + dx * .22, y + l, z + .22)], .14, .015, '#c3ad84', PLAIN, 6)
     for x, y, z, l in ((0, 1.36, .72, .75), (.33, 1.32, .42, .6), (-.33, 1.32, .42, .6), (.5, 1.18, .8, .36), (-.5, 1.18, .8, .36), (.2, 1.38, .05, .42), (-.2, 1.38, .05, .42)): tube([(x, y - .12, z), (x * 1.25, y + l * .5, z - .04), (x * 1.35, y + l, z + .12)], .1, .012, '#c3ad84', PLAIN, 6)
     for q in (1, -1): [ell((q * x, y, z), (R, R, R), '#1f9a1a', GLOW, 6, 4) for x, y, z, R in ((.46, 1.16, .82, .045), (.22, .93, 1.04, .04))]
@@ -119,7 +123,10 @@ def vein(t, pts): # glödande åder som ligger utanpå blocken
         for k in range(3 if a is not b else 1): v = Vector(a).lerp(Vector(b), k / 3); h = t.ray_cast(Vector((v.x, v.y, 4)), Vector((0, 0, -1)))[0]; o.append((v.x + .03 * math.sin(k * 5 + v.y * 9), v.y, h.z if h else 0))
     m = max(p[2] for p in o); o = [(x, y, max(z, m - .16) + .015) for x, y, z in o]; tube(o, .085, .025, '#e04a08', GLOW, 5)
 def grinder():
-    golem(); ir, ird = '#6b4636', '#46301f'; t = cast(0); c0 = Vector((0, 2.45, 0))
+    golem()
+    for i, p in enumerate(M.P): # huvudet fram och upp
+        if abs(p.x) < .5 and p.y > 2.6 and p.z > .55: M.P[i] = Vector((p.x * 1.3, 2.95 + (p.y - 2.95) * 1.3 + .22, .7 + (p.z - .7) * 1.3 + .22))
+    ir, ird = '#6b4636', '#46301f'; t = cast(0); c0 = Vector((0, 2.45, 0))
     for pts in (((0, 2.75, 0), (.12, 2.5, 0), (-.04, 2.3, 0), (.1, 2.02, 0)), ((.12, 2.5, 0), (.36, 2.6, 0), (.5, 2.85, 0)), ((-.04, 2.3, 0), (-.34, 2.36, 0), (-.52, 2.62, 0)), ((-.04, 2.3, 0), (-.28, 2.05, 0)), ((.12, 2.5, 0), (.4, 2.25, 0)), ((0, 2.75, 0), (-.2, 2.95, 0))): vein(t, pts)
     def band(c, r, tilt=0, roll=0, h=.16, n=12):
         with at(*c, 0, tilt, roll): lat([(-h / 2, *r), (h / 2, *r)], ir, PLAIN, n, cap=False); [ell((math.sin(a) * r[0], 0, math.cos(a) * r[1]), (.05, .05, .05), '#a07a62', PLAIN, 5, 3) for a in [i / 7 * 2 * pi for i in range(7)]]
@@ -281,6 +288,7 @@ def shrine(): # rund helgedom: kupolen är rasad framtill så att kristallen syn
     st, sd, ms = '#989b90', '#73776f', '#6d7d3c'; q = random.Random(2)
     for a in (-.42, .3, 1.15): path([(math.sin(a) * 3.0 * math.cos(t), 5.15 + 2.0 * math.sin(t), math.cos(a) * 3.0 * math.cos(t)) for t in [i / 7 * 1.5 for i in range(8)]], .34, .3, st if a > 0 else sd)
     ell((0, 7.08, 0), (.95, .3, .95), st, PLAIN, 10, 4); lat([(7.25, .3, .3), (7.6, .22, .22), (7.95, .04, .04)], sd, PLAIN, 6)
+    path([(math.sin(a) * 3.05, 5.0, math.cos(a) * 3.05) for a in [-.5 + i / 9 * 2.1 for i in range(10)]], .42, .42, st)
     for i in range(3): box(0, .1 + i * .24, 4.55 - i * .42, 2.0, .26, .5, mixc(st, sd, i * .4), PLAIN, .04)
     for s in (1, -1): box(s * 1.3, .35, 4.2, .55, .95, 1.1, st, PLAIN, .06)
     for i, (r, y) in enumerate(((4.0, 0), (3.6, .26), (3.2, .52))):
@@ -311,7 +319,7 @@ def egg(): # drakägg: överlappande spetsiga fjäll, färgas i spelet
         t = .26 + r / (R - 1) * 2.55; n = max(5, round(13 * math.sin(t)))
         for i in range(n):
             a = (i + (r % 2) * .5) / n * 2 * pi; d = Vector((math.sin(a), 0, math.cos(a))); p = d * w(t) * .93 + Vector((0, -math.cos(t) * .95, 0)); up = Vector((d.x * math.cos(t), math.sin(t), d.z * math.cos(t))); out = Vector((d.x * math.sin(t), -math.cos(t), d.z * math.sin(t)))
-            X = up.cross(out).normalized(); wd = w(t) * pi / n * 1.62; l = .33; k = .78 + q.random() * .22; T_, B_, L_, R_ = p + up * l * 1.15 - out * .5 * l * l + out * .06, p - up * l * .8 - out * .5 * l * l, p + X * wd, p - X * wd; C = p + out * .1 + up * .04
+            X = up.cross(out).normalized(); wd = w(t) * pi / n * 1.62; l = .33; k = .78 + q.random() * .22; T_, B_, L_, R_ = p + up * l * 1.15 - out * .5 * l * l + out * .03, p - up * l * .8 - out * .5 * l * l, p + X * wd, p - X * wd; C = p + out * .1 + up * .04
             for (u, v), g in (((B_, L_), .84), ((L_, T_), 1), ((T_, R_), .9), ((R_, B_), .74)): m = (v - u).cross(C - u); m = m if m.dot(out) > 0 else -m; poly([u, v, C], [k * g] * 3, PLAIN, None, (m.normalized() + out * .4).normalized())
 def bridge():
     wd, wl, st = '#7a5334', '#8d6440', '#8b8d88'; Y = lambda z: .12 + .42 * (1 - (z / 6.8) ** 2)
@@ -349,10 +357,10 @@ def snowy(f): # samma hus med tjockt snötak, istappar och timmerväggar
                 J = [[(px, py + .06 * math.sin(k * 2.1 + i * 1.7), -L + 2 * L * k / n) for k in range(n + 1)] for i, (px, py) in enumerate(pr)]
                 for i in range(4):
                     for k in range(n): a = [J[i][k], J[i][k + 1], J[i + 1][k + 1], J[i + 1][k]]; m = ((nm[i] + nm[i + 1]) / 2).normalized(); poly(a, mixc('#eef4f8', '#d3e2ec', q.random() * .5 + .3 * (i > 2)), PLAIN, None, m)
-                for i, k, k2 in ((1, 1, 2), (2, 3, 5), (1, 5, 6), (2, 0, 1), (2, 6, 6)): # snön har glidit av: bara takspån syns
+                for i, k, k2 in ((2, 2, 4), (2, 5, 6)): # snön har glidit av: bara takspån syns
                     if k >= n: continue
                     m = ((nm[i] + nm[i + 1]) / 2).normalized(); A, B = [Vector(J[i][k]).lerp(Vector(J[i + 1][k]), t) for t in (.25, .95)], [Vector(J[i][min(k2, n)]).lerp(Vector(J[i + 1][min(k2, n)]), t) for t in (.1, .8)]
-                    for r in range(3): u, v = r / 3, (r + 1) / 3; poly([A[0].lerp(A[1], u) + m * .03, B[0].lerp(B[1], u) + m * .03, B[0].lerp(B[1], v) + m * .09, A[0].lerp(A[1], v) + m * .09], mixc('#6b4a30', '#4d3422', r % 2 * .6 + .3 * q.random()), PLAIN, None, m)
+                    for r in range(3): u, v = r / 3, (r + 1) / 3; poly([A[0].lerp(A[1], u) + m * .03, B[0].lerp(B[1], u) + m * .03, B[0].lerp(B[1], v) + m * .09, A[0].lerp(A[1], v) + m * .09], mixc('#5a4030', '#443022', r % 2 * .6 + .3 * q.random()), PLAIN, None, m)
                 for e in (0, n): poly([J[i][e] for i in range(5)] + [(0, h + .05, J[0][e][2])], '#c6d8e4', PLAIN, None, Vector((0, 0, 1 if e else -1)))
                 for k in range(int(L * 3.2)): zz = -L + .2 + k * 2 * L / int(L * 3.2); spike((s * E, -dy - .02, zz), (0, -1, 0), .3 + q.random() * .55, .075, '#bfe0f0', 4)
         roof.append((b, len(M.P)))
@@ -425,4 +433,4 @@ def crow():
         with limb(3 * q, .08):
             [kite((q * (.1 + i * .1), .09, .16 - i * .012), (q * (.12 + i * .13), 0, -1 + i * .06), .56 + i * .04, .1, (0, 1, 0), (b, bl, bk)[i % 3], .01) for i in range(9)]; [kite((q * (.1 + i * .13), .115, .2), (q * .3, 0, -1), .26, .1, (0, 1, 0), bl, .012) for i in range(6)]
 LORDS.update(deer=deer, wolf=wolf, crow=crow)
-PROPS = dict(trove=trove, chest=chest, shrine=shrine, egg=egg, bridge=bridge, stone=rockball, scottage=lambda: snowy(M.cottage), shouse=lambda: snowy(M.house), smill=lambda: snowy(M.mill), dcottage=dcottage, dhouse=dhouse, rdcottage=lambda: rdhouse(3.3, 3.5, 2.6, 51), rdhouse=lambda: rdhouse(4.6, 3.4, 3.0, 57)); FLOAT = {'egg', 'bridge', 'stone', 'chest', 'scottage', 'shouse', 'smill'}
+PROPS = dict(trove=trove, chest=chest, shrine=shrine, egg=egg, bridge=bridge, stone=rockball, scottage=lambda: snowy(M.cottage), shouse=lambda: snowy(M.house), smill=lambda: snowy(M.mill), dcottage=dcottage, dhouse=dhouse, rdcottage=lambda: rdhouse(3.3, 3.5, 2.6, 51), rdhouse=lambda: rdhouse(4.6, 3.4, 3.0, 57)); FLOAT = {'egg', 'bridge', 'stone', 'chest', 'scottage', 'shouse', 'smill', 'trove'}
