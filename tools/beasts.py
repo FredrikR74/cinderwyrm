@@ -158,7 +158,7 @@ def wraith0(): # smal kropp som rinner av bakåt i trasiga flikar
 def cast(n0): # träffar på det som byggts sedan hörn n0
     from mathutils import bvhtree
     fs = [f for f in M.F if f[0] >= n0]; return bvhtree.BVHTree.FromPolygons(M.P, fs) if fs else None
-def crack(tree, pts, d, w=.034): # tunn glödande spricka längs ytan: punkter [x, y] eller 3D, stråle längs d
+def crack(tree, pts, d, w=.034, col='#d84a0c', under='#3d2c22'): # tunn glödande spricka längs ytan: punkter [x, y] eller 3D, stråle längs d
     d = Vector(d).normalized(); hit = []
     for i in range(len(pts) - 1):
         for k in range(4):
@@ -174,25 +174,25 @@ def crack(tree, pts, d, w=.034): # tunn glödande spricka längs ytan: punkter [
         if n < 3: continue
         X = []
         for i in range(n): t = (r[min(i + 1, n - 1)][0] - r[max(i - 1, 0)][0]).normalized(); m = (sum((h[1] for h in r[max(0, i - 1):i + 2]), Vector()) - Vector(d) * 2).normalized(); r[i] = (r[i][0], m); X.append(m.cross(t).normalized())
-        for ww, up, c, l in ((w * 2.1, .012, '#3d2c22', PLAIN), (w, .028, '#d84a0c', GLOW)):
+        for ww, up, c, l in ((w * 2.1, .012, under, PLAIN), (w, .028, col, GLOW)):
             for i in range(n - 1): f = lambda k: ww * max(.04, math.sin(pi * k / (n - 1))); a, b = r[i][0] + r[i][1] * up, r[i + 1][0] + r[i + 1][1] * up; poly([a - X[i] * f(i), a + X[i] * f(i), b + X[i + 1] * f(i + 1), b - X[i + 1] * f(i + 1)], c, l, None, (r[i][1] + r[i + 1][1]).normalized())
 def seam(c, r, tilt=0, roll=0): r = [v * (.82 if v > .1 else .9) for v in r]; ell(c, r, '#b8380a', GLOW, 12, 4, rot=(tilt, 0, roll)) # glöd inne i en fog
-def golem():
-    a, b, d = '#7d786e', '#6a655c', '#524e47'
+def golem(ice=False):
+    a, b, d = ('#808e9a', '#6b7985', '#4d5863') if ice else ('#7d786e', '#6a655c', '#524e47'); G1, G2 = ('#dfeaf2', '#c4d8e6') if ice else (MOSS, MOSL); seam = (lambda *a: None) if ice else globals()['seam']; crack = (lambda *a: None) if ice else globals()['crack']
     def H(c, r, col, sd, moss=9, **k):
         n0, col = len(M.P), hexc(col); hull(c, r, col, sd, lay=PLAIN, **k)
         for i in range(n0, len(M.P)):
-            n = M.N[i]; M.K[i] = mixc(MOSS, MOSL, (sd * 7 + i // 3) % 5 / 5) if n.y > moss and (sd * 13 + i // 3 * 7) % 10 > 2 else [v * (1.12 if n.y > .6 else .82 if n.y < -.3 else 1) for v in M.K[i]]
+            n = M.N[i]; M.K[i] = mixc(G1, G2, (sd * 7 + i // 3) % 5 / 5) if n.y > moss and (sd * 13 + i // 3 * 7) % 10 > 2 else [v * (1.12 if n.y > .6 else .82 if n.y < -.3 else 1) for v in M.K[i]]
     n0 = len(M.P); ell((0, 2.3, 0), (.75, .72, .5), '#2a1c16', PLAIN, 8, 5)
     for q in (1, -1): H((q * .5, 2.42, .36), (.72, .62, .56), a, 3 + q, n=17); H((q * .3, 1.9, .34), (.5, .4, .42), b, 13 + q, n=13); H((q * .46, 1.55, .04), (.46, .42, .52), d, 17 + q, n=13); H((q * .6, 2.95, -.32), (.75, .62, .7), b, 8 + q, .55, n=17, sq=.8)
     H((0, 3.24, -.45), (.95, .68, .82), a, 24, .5, n=19, sq=.8); H((0, 1.5, .1), (.5, .44, .56), a, 21, n=13); H((0, 2.2, -.35), (.95, .8, .6), d, 25, n=14); H((.28, 3.5, -.5), (.32, .36, .3), b, 26, .6, n=10); H((-.45, 3.42, -.55), (.34, .32, .32), a, 27, .5, n=10)
     H((0, 2.88, .62), (.46, .46, .46), a, 31, n=19, jit=.1); H((0, 2.62, .82), (.44, .22, .3), b, 34, n=13, jit=.1); H((0, 2.88, 1.02), (.12, .16, .12), b, 36, n=9)
-    for q in (1, -1): H((q * .17, 3.08, .92), (.3, .13, .2), d, 33 + q, n=11, jit=.1, rot=0); beam((q * .06, 2.93, .985), (q * .24, 2.99, .93), .075, .06, '#ff8a1e', 0, GLOW)
+    for q in (1, -1): H((q * .17, 3.08, .92), (.3, .13, .2), d, 33 + q, n=11, jit=.1, rot=0); beam((q * .06, 2.93, .985), (q * .24, 2.99, .93), .075, .06, '#35d8e8' if ice else '#ff8a1e', 0, GLOW)
     t = cast(n0); F_ = (0, 0, -1)
     for pts in (((0, 2.6, 0), (0, 2.3, 0), (0, 1.95, 0)),): crack(t, pts, F_)
     for pts in (((-.7, 3.4, 0), (0, 2.9, 0), (.3, 2.3, 0)), ((.7, 3.2, 0), (.2, 2.8, 0))): crack(t, pts, (0, 0, 1))
     seam((0, 2.12, .16), (.88, .05, .6), .1); seam((0, 1.72, .12), (.72, .05, .5)); seam((0, 2.62, .5), (.62, .05, .5), -.25)
-    for x, y, z in ((.5, 3.5, -.3), (-.6, 3.55, -.3), (.9, 3.3, -.2), (-.1, 3.62, -.4), (.1, 3.6, -.7)): [spike((x + k * .1, y - .08, z + k * .07), (k * .4, 1, .1), .2, .045, MOSL, 3) for k in (-1, 0, 1)]
+    for x, y, z in ((.5, 3.5, -.3), (-.6, 3.55, -.3), (.9, 3.3, -.2), (-.1, 3.62, -.4), (.1, 3.6, -.7)): [spike((x + k * .1, y - .08, z + k * .07), (k * .4, 1, .1), .2, .045, G2, 3) for k in (-1, 0, 1)]
     for q in (1, -1):
         with limb(q, 1.45):
             n1 = len(M.P); H((q * .62, 1.2, .1), (.6, .56, .6), a, 41 + q, n=16); H((q * .7, .72, .22), (.46, .42, .48), b, 45 + q, n=13); H((q * .74, .38, .08), (.52, .42, .52), a, 49 + q, n=14); [H((q * .74 + x, .15, .42), (.24, .22, .36), d, 53 + i + q, n=10) for i, x in enumerate((-.28, .0, .28))]; seam((q * .67, .95, .18), (.45, .045, .46))
@@ -200,7 +200,7 @@ def golem():
             n1 = len(M.P); H((q * 1.15, 2.82, -.06), (.76, .7, .74), a, 61 + q, .5, n=22, sq=.85); H((q * 1.42, 2.35, .06), (.54, .56, .56), b, 65 + q, n=14); H((q * 1.66, 1.7, .2), (.62, .72, .62), a, 69 + q, n=17); H((q * 1.4, 1.75, .45), (.36, .5, .36), d, 73 + q, n=11); H((q * 1.95, 1.95, .1), (.3, .5, .4), b, 75 + q, .6, n=11); H((q * 1.62, 1.05, .32), (.6, .52, .56), b, 77 + q, n=15)
             for i in range(3): H((q * 1.42 + (i - 1) * .29, .82, .66), (.23, .36, .28), (a, d, a)[i], 81 + i + q, n=11)
             H((q * 1.18, 1.05, .48), (.24, .32, .28), d, 85, n=10); seam((q * 1.3, 2.62, .0), (.52, .05, .54), 0, q * .4); seam((q * 1.54, 2.04, .14), (.5, .05, .54), .1, q * .3); seam((q * 1.64, 1.33, .28), (.5, .045, .48))
-TG, TD, TL = '#7b8469', '#565f49', '#989a7c'
+TG, TD, TL = '#7b8469', '#565f49', '#989a7c'; HC, HD, HL, EY = '#4a3b2e', '#33281f', '#5c4a3a', '#c98a1e'
 def tcol(q, n): return mixc(TG, TL if n.z > .3 and n.y > -.3 and abs(q.x) < 2.2 and q.y < 9 else TD, .6 if n.z > .3 or n.y < -.2 else .15)
 def warts(p, r): [ell(c, (r * k, r * k, r * k), mixc(TG, '#8a6a58', .5), PLAIN, 5, 3) for c, k in p]
 def tbody(): # framåtlutad, huvudet i axelhöjd
@@ -208,11 +208,11 @@ def tbody(): # framåtlutad, huvudet i axelhöjd
     s = Sculpt(); s.blob((0, 9.95, 3.1), (1.2, 1.25, 1.15)); s.blob((0, 9.1, 3.65), (1.12, .72, .9)); s.tube([(-.85, 10.55, 3.75, .3), (0, 10.3, 4.25, .3), (.85, 10.55, 3.75, .3)]); s.tube([(0, 10.2, 4.2, .26), (0, 9.75, 4.6, .36)]); s.blob((.28, 9.68, 4.45), (.26, .22, .26), both=True); s.blob((.78, 9.65, 3.85), (.38, .36, .36), both=True); mold(s, .13, 760, lambda q, n: '#8f6d5b' if q.z > 4.3 and q.y < 10.05 and q.y > 9.45 else tcol(q, n) if q.y > 10.6 else mixc(TG, TL, .4 if n.y > -.3 else 0), soft=.5, uvs=8)
     path([(-.62, 9.12, 4.28), (-.3, 9.26, 4.5), (.3, 9.26, 4.5), (.62, 9.12, 4.28)], .15, .2, '#241513')
     for q in (1, -1):
-        ell((q * .42, 10.12, 4.12), (.15, .1, .12), '#c98a1e', GLOW, 6, 4); spike((q * .5, 9.0, 4.42), (q * .2, 1, .15), .85, .17, '#e0d4b0', 6); [spike((q * x, 9.05, 4.5), (0, 1, .1), .26, .08, '#d4c8a4', 4) for x in (.12, .28)]
+        ell((q * .42, 10.12, 4.12), (.15, .1, .12), EY, GLOW, 6, 4); spike((q * .5, 9.0, 4.42), (q * .2, 1, .15), .85, .17, '#e0d4b0', 6); [spike((q * x, 9.05, 4.5), (0, 1, .1), .26, .08, '#d4c8a4', 4) for x in (.12, .28)]
         s0 = Vector((q * .95, 9.95, 3.0)); e = s0 + Vector((q * 1.35, .5, -.65)); up = Vector((0, .75, -.1)); sheet([[s0 - up * .55, s0 + Vector((0, 0, .18)), s0 + up * .55], [s0.lerp(e, .45) - up * .5, s0.lerp(e, .45) + Vector((0, 0, .3)), s0.lerp(e, .45) + up * .6], [e, e, e]][::1], TG, TD)
-    hc, hd = '#4a3b2e', '#33281f'; s = Sculpt(); s.tube([(0, 10.85, 3.2, .3), (0, 10.75, 2.2, .5), (0, 11.2, 1.0, .55), (0, 11.25, -.4, .6), (0, 10.0, -1.9, .4)]); s.tube([(.95, 10.35, 3.0, .28), (1.05, 9.5, 3.15, .35), (.75, 8.75, 3.6, .4), (0, 8.35, 3.95, .45)], both=True); s.tube([(0, 8.4, 3.95, .5), (0, 7.7, 3.95, .35), (0, 7.0, 3.8, .08)]); mold(s, .2, 420, lambda q, n: mixc(hc, hd, rnd.random()), soft=.25, uvs=8)
+    hc, hd = HC, HD; s = Sculpt(); s.tube([(0, 10.85, 3.2, .3), (0, 10.75, 2.2, .5), (0, 11.2, 1.0, .55), (0, 11.25, -.4, .6), (0, 10.0, -1.9, .4)]); s.tube([(.95, 10.35, 3.0, .28), (1.05, 9.5, 3.15, .35), (.75, 8.75, 3.6, .4), (0, 8.35, 3.95, .45)], both=True); s.tube([(0, 8.4, 3.95, .5), (0, 7.7, 3.95, .35), (0, 7.0, 3.8, .08)]); mold(s, .2, 420, lambda q, n: mixc(hc, hd, rnd.random()), soft=.25, uvs=8)
     for r in range(3):
-        for i in range(8): t = i / 7; x = (r - 1) * .42; z = 3.5 - t * 5.4; hy = lambda z: max(11.12 if z > 1.7 else 0, 9.9 + 1.8 * math.sqrt(max(0, 1 - ((z + .3) / 2) ** 2))) - .02; kite((x, hy(z) - abs(x) * .2, z), (x * .4, hy(z - .8) - hy(z) + .12, -.8), 1.25, .32, (x, 1, .2), (hc, hd, '#5c4a3a')[(i + r) % 3], .16)
+        for i in range(8): t = i / 7; x = (r - 1) * .42; z = 3.5 - t * 5.4; hy = lambda z: max(11.12 if z > 1.7 else 0, 9.9 + 1.8 * math.sqrt(max(0, 1 - ((z + .3) / 2) ** 2))) - .02; kite((x, hy(z) - abs(x) * .2, z), (x * .4, hy(z - .8) - hy(z) + .12, -.8), 1.25, .32, (x, 1, .2), (hc, hd, HL)[(i + r) % 3], .16)
     for i in range(9): a = (i - 4) * .38; kite((math.sin(a) * .95, 8.6 + abs(a) * .3, 3.2 + math.cos(a) * .95), (math.sin(a) * .3, -1, .05), 1.15 - abs(a) * .2, .24, (math.sin(a), .1, math.cos(a)), (hc, hd)[i % 2], .12)
     warts((((1.9, 10.7, 1.3), 1), ((2.8, 8.9, 1.9), .8), ((-2.3, 10.9, .8), 1), ((-1.7, 7.6, 2.45), .7), ((1.0, 6.4, 2.3), .6), ((-2.9, 9.4, 1.9), .9), ((2.2, 10.4, -1.2), 1), ((-1.6, 10.8, -1.2), .8)), .26); f, g = '#523a28', '#38281d'
     drape([(5.9, 2.3, 2.15), (4.9, 2.45, 2.3), (3.5, 2.65, 2.45)], pi, 3 * pi, f, g, 17, 1.1, seed=3, z=-.1); drape([(5.95, 2.36, 2.2), (4.6, 2.6, 2.42)], pi, 3 * pi, '#5f4631', f, 15, .5, seed=8, z=-.1); [kite((math.sin(a) * 2.42, 5.75, math.cos(a) * 2.27 - .1), (math.sin(a) * .16, -1, math.cos(a) * .16), l, .55, (math.sin(a), .1, math.cos(a)), (f, '#64492f', g)[i % 3], .12, None, .6) for i, (a, l) in enumerate(((-1.1, 1.9), (-.65, 2.6), (-.25, 2.2), (.15, 3.0), (.55, 2.1), (.95, 2.6), (1.4, 1.8), (2.3, 2.4), (3.14, 2.9), (3.9, 2.4)))]

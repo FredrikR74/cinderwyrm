@@ -249,7 +249,7 @@ const swapPower = it => { const o = S.dragon.gear[it.s], l = []; if (it.p && it.
 function drawFind() {
   finds = finds.filter(it => S.dragon.bag.includes(it)); const it = finds[0], f = $('find'); f.hidden = !it; document.body.classList.toggle('found', !!it); if (!it) return; findT = 14; f.className = 'r' + it.r;
   const old = S.dragon.gear[it.s], h = el('header'), t = el('div'), row = el('div', 'fr'), i = () => S.dragon.bag.indexOf(it), done = () => { finds.shift(); events(); keep(); drawFind(); }, btn = (id, t, fn, c) => { const b = el('button', c || '', t); b.id = id; b.onclick = fn; b.addEventListener('pointerdown', e => e.stopPropagation()); return b; };
-  t.append(el('b', '', itemName(it)), el('small', '', `${RARITY[it.r]} ${SLOTT[it.s].toLowerCase()} · Lv ${it.l}` + (finds.length > 1 ? ` · ${finds.length - 1} more` : ''))); h.append(icon(it.s), t); const l = diffs(it); row.append(btn('fwear', old ? 'Swap' : 'Equip', () => { S.equip(i()); done(); }, 'yes'), btn('fkeep', 'Keep', done), btn('fmelt', `Melt +${S.scrap(it)}`, () => { S.melt(i()); done(); }));
+  t.append(el('b', '', itemName(it)), el('small', '', `${RARITY[it.r]} ${SLOTT[it.s].toLowerCase()} · Lv ${it.l}` + (finds.length > 1 ? ` · ${finds.length - 1} more` : ''))); h.append(gear(it.s), t); const l = diffs(it); row.append(btn('fwear', old ? 'Swap' : 'Equip', () => { S.equip(i()); done(); }, 'yes'), btn('fkeep', 'Keep', done), btn('fmelt', `Melt +${S.scrap(it)}`, () => { S.melt(i()); done(); }));
   const u = el('u'); f.replaceChildren(h, el('small', 'vs', old ? 'Compared to your ' + itemName(old) : 'Nothing equipped here yet'), ...(l.length ? l.sort((a, b) => b.d - a.d).slice(0, 5).map(diffRow) : [el('div', 'df', 'No change')]), ...swapPower(it), row, u);
 }
 function toasts(dt) { loots = loots.filter(l => (l.t -= dt) > 0 || (l.e.remove(), false)); if (finds.length) { if ((findT -= dt) < 0) { finds.shift(); drawFind(); } $('find').style.setProperty('--left', clamp(findT / 14, 0, 1)); } }
@@ -272,7 +272,7 @@ const ICON = {
   egg: 'M12 1c5 0 8 8 8 13a8 8 0 0 1-16 0C4 9 7 1 12 1zm-4 9 3 3-2 3 4 4-1-4 3-3-4-3 1-3z', hearth: 'M12 1q1 5 5 8 5 7-1 11 1-4-3-7-1 3-3 4-2 1-1 3-6-3-4-9 1-3 4-5 0 2 1 3Q13 6 12 1zM2 20h20v3H2z', armor: 'M7 1q5 4 10 0l5 3-2 6h-1v8q-3 4-7 6-4-2-7-6V9H4L2 4zm4 6v13l1 1 1-1V7zM7 11h2v2H7zm8 0h2v2h-2z', rite: 'M3 9h18q0 7-7 8v3h4v3H6v-3h4v-3Q3 16 3 9zm9-9q4 4 4 5a2 2 0 0 1-8 0q0-1 4-5z', troops: 'M5 2h15l-4 5 4 5H7v11H4V2z', repair: 'M4 2h9l5 4-3 3-3-2-1 1 10 11-3 3L8 10 6 12 2 8z',
   ember: 'M12 22 2 11q-1-8 5-8 4 0 5 4 1-4 5-4 6 0 5 8zm0-5q4-3 2-7-1 2-2 2 0-3-2-4 0 3-2 5-1 3 2 4z', gold: 'M12 1q8 10 8 15a8 8 0 0 1-16 0Q4 11 12 1zm0 9-4 6 4 5 4-5z', fang: 'M3 2h7q1 12-2 20Q2 14 3 2zm11 0h7q1 12-5 20-3-8-2-20z', feather: 'M22 2Q8 2 5 16l-3 6 2 1 3-5Q20 17 22 2zM8 15q3-6 9-9-6 5-9 9z', titan: 'M12 1l9 4v8q-2 7-9 10-7-3-9-10V5zm0 4L7 7v5q1 5 5 7z', hunger: 'M1 9q11-10 22 0l-3 1-1 4-2-4-2 5-2-5h-2l-2 5-2-5-2 4-1-4zM3 16l2 2 2-3 2 4 3-4 3 4 2-4 2 3 2-2q-9 11-18 0z', horn: 'M22 3q1 15-12 17-6 1-8-4l3-2q2 3 6 1 7-3 7-12zM2 18l3 4-3 1z', cutter: 'M3 3h7v3H6v5H3zm11 0h7v8h-3V6h-4zM3 13h3v5h4v3H3zm15 0h3v8h-7v-3h4zM8 11l8-2-4 7z', moon: 'M16 1A11 11 0 1 0 22 17 9 9 0 0 1 16 1zm2 6 1 3 3 1-3 1-1 3-1-3-3-1 3-1z', greed: 'M12 1a11 5 0 1 0 0 10 11 5 0 0 0 0-10zM1 9q11 7 22 0v4q-11 7-22 0zm0 7q11 7 22 0v3q-11 7-22 0z', glass: 'M12 4q8 0 11 8-3 8-11 8T1 12q3-8 11-8zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm-1 1h2v8h-2z', clock: 'M4 1h16v3h-2q0 5-4 8 4 3 4 8h2v3H4v-3h2q0-5 4-8-4-3-4-8H4zm5 18h6q-1-3-3-4-2 1-3 4z', bane: 'M20 1l3 3L11 16l3 3-2 2-4-4-4 5-2-2 5-4-4-4 2-2 3 3z', thorn: 'M12 1l2 7 6-4-4 6 7 2-7 2 4 6-6-4-2 7-2-7-6 4 4-6-7-2 7-2-4-6 6 4z',
 };
-ICON.wing = ICON.wings;
+ICON.wing = ICON.wings; const gear = s => { const g = el('span', 'gpic'); g.style.backgroundPosition = SLOTS.indexOf(s) * 20 + '% 0'; g.setAttribute('aria-hidden', 'true'); return g; };
 const icon = k => { const n = 'http://www.w3.org/2000/svg', v = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[k]); p.setAttribute('fill-rule', 'evenodd'); v.append(p); return v; };
 let tab = 'shop', relSel = null, itSel = null;
 function shop(at) {
@@ -290,7 +290,7 @@ function gearTab() {
   const D = S.dragon, col = s => D.bag.map((it, i) => ({ it, i })).filter(q => q.it.s === s).sort((a, b) => S.score(b.it) - S.score(a.it)), cols = SLOTS.map(col), rows = Math.max(1, ...cols.map(c => c.length));
   if (itSel === null || !(typeof itSel === 'number' ? D.bag[itSel] : D.gear[itSel])) { const gain = q => S.score(q) - S.score(D.gear[q.s]), i = D.bag.reduce((a, q, j) => a < 0 || gain(q) > gain(D.bag[a]) ? j : a, -1); itSel = i >= 0 ? i : SLOTS.find(s => D.gear[s]) ?? null; }
   const inBag = typeof itSel === 'number', it = inBag ? D.bag[itSel] : D.gear[itSel], old = inBag && it ? D.gear[it.s] : null, slot = it?.s;
-  const cell = (it, id, s, on) => { const b = el(it ? 'button' : 'div', 'relic it' + (it ? ' r' + it.r : ' none') + (it && id === itSel ? ' pick' : '') + (on ? ' eq' : '') + (s === slot ? ' lane' : '')); if (it || on) b.append(icon(s)); if (it) { b.id = 'it-' + id; b.setAttribute('aria-label', `${itemName(it)}, ${on ? 'equipped' : 'in bag'}`); b.onclick = () => { itSel = id; shop(); }; b.append(el('small', '', it.l)); if (!on && S.better(it)) b.append(el('i', 'up', '▲')); } return b; };
+  const cell = (it, id, s, on) => { const b = el(it ? 'button' : 'div', 'relic it' + (it ? ' r' + it.r : ' none') + (it && id === itSel ? ' pick' : '') + (on ? ' eq' : '') + (s === slot ? ' lane' : '')); if (it) b.append(gear(s)); else if (on) b.append(icon(s)); if (it) { b.id = 'it-' + id; b.setAttribute('aria-label', `${itemName(it)}, ${on ? 'equipped' : 'in bag'}`); b.onclick = () => { itSel = id; shop(); }; b.append(el('small', '', it.l)); if (!on && S.better(it)) b.append(el('i', 'up', '▲')); } return b; };
   $('worn').replaceChildren(el('h3', '', 'Equipped'), ...SLOTS.map(s => el('small', s === slot ? 'lane' : '', SLOTT[s])), ...SLOTS.map(s => cell(D.gear[s], s, s, 1)));
   const cells = []; for (let r = 0; r < rows; r++) for (const [n, s] of SLOTS.entries()) { const q = cols[n][r]; cells.push(cell(q?.it, q?.i, s)); } $('sack').replaceChildren(el('h3', '', D.bag.length ? 'In your bag' : 'Your bag is empty'), ...cells);
   const info = $('itinfo'); info.replaceChildren();
@@ -396,7 +396,7 @@ function end() {
 }
 
 // ---- kampanjkartan ----
-const SPOT = { green: [17, 74], snow: [35, 24], desert: [48, 78], isles: [68, 42], volcano: [87, 20] }, EDGE = [['green', 'snow'], ['green', 'desert'], ['snow', 'isles'], ['desert', 'isles'], ['isles', 'volcano']];
+const SPOT = { green: [25, 59], snow: [36, 23], desert: [57, 66], isles: [84, 78], volcano: [77, 33] }, EDGE = [['green', 'snow'], ['green', 'desert'], ['snow', 'isles'], ['desert', 'isles'], ['isles', 'volcano']];
 let profile = null, sel = 'green', stance = 'blue', diff = 'normal';
 const fresh = () => ({ v: 3, node: null, done: [], loop: 0, diff: 'normal', stance: 'blue', level: 1, xp: 0, ups: {}, path: null, path2: null, hoard: 0, kills: 0, nest: {} });
 function campaign() { view.show(null); if (!profile.world) { profile.world = newWorld(); store(profile); } go('map'); stance = profile.stance || 'blue'; diff = profile.diff || 'normal'; sel = Object.keys(REALMS).find(k => open(k, profile.done) && !profile.done.includes(k)) || 'green'; drawCampaign(); }
@@ -492,7 +492,7 @@ addEventListener('resize', () => { view.resize(); mapT = 0; if (mode === 'chart'
 
 // ---- loopen ----
 const old = location.search.includes('old'); if (!old) await Promise.race([Kit.load(), new Promise(r => setTimeout(r, 3000))]); if (!old && !Kit.ready()) Kit.whenReady(() => view.build(S));
-begin(saved); go('title'); words(); $('msg').textContent = '';
+begin(saved); go('title'); words(); $('msg').textContent = ''; { const s = $('splash'); setTimeout(() => { s.classList.add('off'); setTimeout(() => s.remove(), 900); }, Math.max(0, 1500 - performance.now())); }
 if (self === top && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { });
 let prev = performance.now(), fn = 0, ft = 0;
 requestAnimationFrame(function loop(now) {

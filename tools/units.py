@@ -218,8 +218,11 @@ def ballista(evil):
     for s in (1, -1):
         z = pz + .06 * s; poly([(-1.06, 2.9, z), (-.3, 2.9, z), (-.3, 1.75, z), (-.45, 1.92, z), (-.58, 1.6, z), (-.72, 1.86, z), (-.9, 1.62, z), (-1.06, 1.85, z)], CL, CLOTH, None, Vector((0, 0, s))); e = '#c9a94e' if not evil else '#a77bc4'; [poly([(-.68 + math.sin(a) * r, 2.42 + math.cos(a) * r * 1.2, z + .015 * s) for a, r in ((k, .22), (k + .5, .07), (k - .5, .07))], e, PLAIN, None, Vector((0, 0, s))) for k in (0, 1.57, 3.14, 4.71)]
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'beasts.py')).read()) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'beasts.py')) else None
-UNITS = dict(soldier=lambda: soldier(0), esoldier=lambda: soldier(1), archer=lambda: archer(0), earcher=lambda: archer(1), mage=lambda: mage(0), emage=lambda: mage(1), ballista=lambda: ballista(0), eballista=lambda: ballista(1), **globals().get('BEASTS', {}))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lords.py')).read())
+UNITS = dict(soldier=lambda: soldier(0), esoldier=lambda: soldier(1), archer=lambda: archer(0), earcher=lambda: archer(1), mage=lambda: mage(0), emage=lambda: mage(1), ballista=lambda: ballista(0), eballista=lambda: ballista(1), **BEASTS, **LORDS, **PROPS)
 if __name__ == '__main__':
     for n, f in UNITS.items():
         if len(sys.argv) > 1 and n not in sys.argv[1:]: continue
-        M.start(); cur.clear(); rnd.seed(5); f(); lay = M.L[:]; M.L[:] = [l % 20 for l in lay]; K0 = [list(k) for k in M.K]; M.bake(False, 40, 1.1 if n[:5] != 'troll' else 5); soft = dict(wraith=.45, harpy=.45, hunter=.75, chief=.75).get(n, .88); M.K[:] = [[a + (b - a) * soft for a, b in zip(q, k)] for q, k in zip(K0, M.K)]; M.L[:] = lay; M.write(n); json.dump(cur, open(f'{M.RAW}/{n}.json', 'w'))
+        M.start(); cur.clear(); rnd.seed(5); f()
+        if n in PROPS: M.bake(n not in FLOAT); M.write(n); json.dump([], open(f'{M.RAW}/{n}.json', 'w')); continue
+        lay = M.L[:]; M.L[:] = [l % 20 for l in lay]; K0 = [list(k) for k in M.K]; M.bake(False, 40, 1.1 if n[:5] not in ('troll', 'rimeb', 'rimel', 'rimea', 'rimec') else 5); soft = dict(wraith=.45, harpy=.45, hunter=.75, chief=.75).get(n, .88); M.K[:] = [[a + (b - a) * soft for a, b in zip(q, k)] for q, k in zip(K0, M.K)]; M.L[:] = lay; M.write(n); json.dump(cur, open(f'{M.RAW}/{n}.json', 'w'))

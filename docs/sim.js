@@ -246,8 +246,8 @@ export function createSim(save) {
   const wild = (type, x, z, more) => enemy(type, 3, 1, x, z, { hold: 1, home: { x, z }, ...more });
   if (!big) for (const p of S.pois) if (!p.taken) { if (p.guard === 'camp') { for (let i = 0; i < 6; i++) enemy(i > 3 ? 'archer' : i > 2 ? 'mage' : 'soldier', 1, 1, p.x + Math.cos(i) * 6, p.z + Math.sin(i) * 6, { hold: 1 }); } else if (p.guard) wild(p.guard, p.x + 4, p.z + 4, { boss: 1, alt: 9 }); }
   const watch = () => { for (let i = 0; i < 4; i++) enemy(i ? 'archer' : 'soldier', 1, 1, lair.x + Math.cos(i * 1.6) * 8, lair.z + Math.sin(i * 1.6) * 8, { hold: 1 }); }; if (lair.hp > 0) watch();
-  const herd = () => { for (let k = 0; k < 40; k++) { const x = (R() - .5) * HALF_X * 1.6, z = (R() - .5) * HALF_Z * 1.58; if (H(x, z) > 1 && H(x, z) < 6 && terrain.laneDist(x, z) > 14 && Math.hypot(x - D.x, z - D.z) > 60) { for (let i = 0; i < 5; i++) wild('deer', x + (R() - .5) * 9, z + (R() - .5) * 9); return; } } };
-  for (let i = 0; i < 9; i++) herd();
+  const herd = pack => { for (let k = 0; k < 40; k++) { const x = (R() - .5) * HALF_X * 1.6, z = (R() - .5) * HALF_Z * 1.58; if (H(x, z) > 1 && H(x, z) < 6 && terrain.laneDist(x, z) > 14 && Math.hypot(x - D.x, z - D.z) > 60) { for (let i = 0; i < 5; i++) wild('deer', x + (R() - .5) * 9, z + (R() - .5) * 9, pack ? { skin: 'wolf' } : undefined); return; } } };
+  for (let i = 0; i < 9; i++) herd(i % 3 === 1);
 
   // ---- skada och erfarenhet ----
   const gainXp = n => { if (big && D.level > 6) n *= Math.max(.55, 1 - (D.level - 6) * .06);
@@ -493,7 +493,7 @@ export function createSim(save) {
     let best = null, m = 8 + D.scale * 2.5; const look = (o, w) => { const l = Math.hypot(o.x - D.x, o.z - D.z) + w; if (l < m) { m = l; best = o; } };
     for (const u of S.units) if (foe(u) && u.type !== 'wagon' && !u.boss && !(u.rank > 1) && !(u.chief >= 0)) look(u, 0); for (const r of S.rocks) if (r.gone <= 0) look(r, 0);
     if (!best) return emit('nograb', {});
-    D.dip = .5; D.held = { type: best.type || 'rock', side: best.side, lvl: best.lvl }; if (best.type) best.hp = 0; else best.gone = 35; emit('grab', { x: best.x, y: best.y, z: best.z });
+    D.dip = .5; D.held = { type: best.type || 'rock', side: best.side, lvl: best.lvl, skin: best.skin }; if (best.type) best.hp = 0; else best.gone = 35; emit('grab', { x: best.x, y: best.y, z: best.z });
   };
   const power = () => {
     D.powCd = D.powMax; const L = D.level, K = hitK();
