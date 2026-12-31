@@ -396,7 +396,7 @@ function end() {
 }
 
 // ---- kampanjkartan ----
-const SPOT = { green: [25, 59], snow: [36, 23], desert: [57, 66], isles: [84, 78], volcano: [77, 33] }, EDGE = [['green', 'snow'], ['green', 'desert'], ['snow', 'isles'], ['desert', 'isles'], ['isles', 'volcano']];
+const SPOT = { green: [25, 59], snow: [36, 23], desert: [57, 66], isles: [83, 73], volcano: [77, 33] }, EDGE = [['green', 'snow'], ['green', 'desert'], ['snow', 'isles'], ['desert', 'isles'], ['isles', 'volcano']];
 let profile = null, sel = 'green', stance = 'blue', diff = 'normal';
 const fresh = () => ({ v: 3, node: null, done: [], loop: 0, diff: 'normal', stance: 'blue', level: 1, xp: 0, ups: {}, path: null, path2: null, hoard: 0, kills: 0, nest: {} });
 function campaign() { view.show(null); if (!profile.world) { profile.world = newWorld(); store(profile); } go('map'); stance = profile.stance || 'blue'; diff = profile.diff || 'normal'; sel = Object.keys(REALMS).find(k => open(k, profile.done) && !profile.done.includes(k)) || 'green'; drawCampaign(); }

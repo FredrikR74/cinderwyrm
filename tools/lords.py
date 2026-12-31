@@ -19,11 +19,11 @@ def capeof(col, col2, y=1.98, w0=.42, w1=1.05, l=1.75, z=-.36, jag=.55, n=9, bac
 # ---- Ser Brannoc och The Ash Prince ----
 def knight(ash):
     knight0(ash)
-    f = lambda y: y * 1.45 if y < .95 else y * 1.05 + .38
-    for i, p in enumerate(M.P): M.P[i] = Vector((p.x * 1.08, f(p.y), p.z * 1.05))
+    f = lambda y: y * 1.8 if y < .95 else y * 1.05 + .7125
+    for i, p in enumerate(M.P): M.P[i] = Vector((p.x * (1.2 if p.y < .9 else 1.08), f(p.y), p.z * 1.05))
     for d in cur: d[1] = f(d[1])
 def knight0(ash):
-    st, sd, hi = ('#4a4141', '#2c2627', '#675a56') if ash else ('#45434e', '#29272f', '#605d6a'); cl, cl2 = ('#4a3f3c', '#2a2322') if ash else ('#6a3290', '#401d5c'); gl = '#e85a0c' if ash else '#8a35e0'; un = '#2a1410' if ash else '#24182e'; ho = '#5c5250'; lt = '#5c3b28'
+    st, sd, hi = ('#544945', '#2f2827', '#776860') if ash else ('#514e5a', '#2e2c35', '#74717f'); cl, cl2 = ('#4a3f3c', '#2a2322') if ash else ('#5a3078', '#381d4c'); gl = '#e85a0c' if ash else '#8a35e0'; un = '#2a1410' if ash else '#24182e'; ho = '#5a5058'; lt = '#5c3b28'
     for s, k in ((1, -1), (-1, 1)):
         with limb(k, 1.05), at(s * .31, 0, .02, s * .24):
             lat([(.7, .19, .2), (1.12, .26, .27)], sd, PLAIN, 8); [lat([(y, .225 + i * .02, .24 + i * .02, 0, .02), (y + .13, .215 + i * .02, .23 + i * .02, 0, .02)], st if i else hi, PLAIN, 8) for i, y in enumerate((.76, .9))]; lat([(.12, .155, .19), (.42, .215, .24), (.64, .18, .19)], st, PLAIN, 8); ell((0, .7, .1), (.2, .19, .2), hi, PLAIN, 7, 4); spike((0, .7, .26), (0, .15, 1), .2, .1, ho); kite((0, .62, .21), (0, -1, .05), .46, .11, (0, 0, 1), hi, .05)
@@ -71,15 +71,17 @@ def knight0(ash):
                     for i in range(len(M.P)): pass
 # ---- The Broodmother ----
 def broodmother():
-    spider(); r = random.Random(4); c = Vector((0, 1.95, -1.3))
+    spider()
+    for i, p in enumerate(M.P): k = max(0, abs(p.x) - .75); kk = min(1, k); M.P[i] = Vector((p.x + math.copysign(k * .32, p.x), p.y * (1 + .3 * kk * min(1, p.y)), p.z + (p.z + .1) * .22 * kk))
+    r = random.Random(4); c = Vector((0, 1.95, -1.3))
     for i in range(26): # äggsäckar i väv över bakkroppen
-        y = 1 - i / 26 * 1.05; a = i * 2.39996 + .4; h = math.sqrt(max(0, 1 - y * y)); d = Vector((h * math.sin(a), y, h * math.cos(a) * 1.05)); R = r.uniform(.2, .34)
+        y = 1 - i / 26 * 1.05; a = i * 2.39996 + .4; h = math.sqrt(max(0, 1 - y * y)); d = Vector((h * math.sin(a), y, h * math.cos(a) * 1.05)); R = r.uniform(.15, .34)
         if d.z > .75 and d.y < .4: continue
-        p = c + Vector((d.x * 1.0, d.y * .92, d.z * 1.1)); k = r.random(); ell(p, (R, R, R), mixc('#5f6f2c', '#81903f', k), PLAIN, 9, 6); ell(p + d * R * .3 + Vector((0, R * .25, 0)), (R * .76, R * .76, R * .76), mixc('#8d9b48', '#aab660', k), PLAIN, 8, 5)
-        q = c + Vector((math.sin(a + 1.9) * h * 1.05, y * .95 - .25, math.cos(a + 1.9) * h * 1.12)); beam(p + d * R * .9, q + d * .2, .022, None, '#d9d8cc', 0, PLAIN); beam(p + d * R * .8 + Vector((R * .5, 0, 0)), p - Vector((d.x * -.25, .55, d.z * -.25)), .02, None, '#cfcec2', 0, PLAIN)
+        p = c + Vector((d.x * .9, d.y * .82, d.z * 1.0)); k = r.random(); ell(p, (R, R, R), mixc('#5f6f2c', '#81903f', k), PLAIN, 9, 6); ell(p + d * R * .3 + Vector((0, R * .25, 0)), (R * .76, R * .76, R * .76), mixc('#8d9b48', '#aab660', k), PLAIN, 8, 5)
+        q = c + Vector((math.sin(a + 1.9) * h * 1.05, y * .95 - .25, math.cos(a + 1.9) * h * 1.12)); poly([p + d * R * .9, p + d * R * .55 + Vector((R * .8, -.1, 0)), p - Vector((d.x * -.12, .5, d.z * -.12)) + d * R * .2, p + d * R * .55 - Vector((R * .8, .1, 0))], '#d9d8cc', PLAIN, None, d) if i % 4 == 0 else None
     for x, y, z, l, dx in ((.75, 2.7, -.75, .75, .5), (-.75, 2.7, -.75, .75, -.5), (.1, 2.95, -1.5, .6, 0), (1.05, 2.1, -1.6, .55, 1), (-1.05, 2.1, -1.6, .55, -1), (.6, 2.3, -2.2, .5, .6), (-.6, 2.3, -2.2, .5, -.6)): tube([(x, y - .25, z), (x + dx * .2, y + l * .4, z), (x + dx * .22, y + l, z + .22)], .14, .015, '#c3ad84', PLAIN, 6)
     for x, y, z, l in ((0, 1.36, .72, .75), (.33, 1.32, .42, .6), (-.33, 1.32, .42, .6), (.5, 1.18, .8, .36), (-.5, 1.18, .8, .36), (.2, 1.38, .05, .42), (-.2, 1.38, .05, .42)): tube([(x, y - .12, z), (x * 1.25, y + l * .5, z - .04), (x * 1.35, y + l, z + .12)], .1, .012, '#c3ad84', PLAIN, 6)
-    for q in (1, -1): [ell((q * x, y, z), (R, R, R), '#1f9a1a', GLOW, 6, 4) for x, y, z, R in ((.46, 1.16, .82, .045), (.22, .93, 1.04, .04))]; [beam((q * x, 1.9, z), (q * (x + .25), .9, z + .15), .02, None, '#d9d8cc', 0, PLAIN) for x, z in ((.95, -1.0), (.8, -1.8))]
+    for q in (1, -1): [ell((q * x, y, z), (R, R, R), '#1f9a1a', GLOW, 6, 4) for x, y, z, R in ((.46, 1.16, .82, .045), (.22, .93, 1.04, .04))]
 # ---- The Mist Queen ----
 def mistqueen():
     dk, md, lt, sk = '#2b2b38', '#413f50', '#57566a', '#b9cfc0'; n = 16; ring = lambda y, rx, rz, z: [Vector((math.sin(j / n * 2 * pi) * rx * (1 + .05 * (j % 2)), y, math.cos(j / n * 2 * pi) * rz * (1 + .05 * (j % 2)) + z)) for j in range(n + 1)]
@@ -111,9 +113,14 @@ def mistqueen():
             k0 = w + Vector((-q * .08, 0, .06)); k1 = k0 + Vector((-q * .15, -.04, .12)); seg(k0, k1, .03, .025, sk, n=5); spike(k1, (-q * .3, -.8, .5), .12, .024, '#46504c', 4)
             for i in range(3): p = w + Vector((q * (.02 + i * .05), .04 + i * .02, .1 - i * .1)); tube([p, p + Vector((q * .1, .2, -.06)), p + Vector((-q * .02, .38 + i * .08, -.12)), p + Vector((q * .1, .55 + i * .12, -.2))], .05, .008, '#1f8f80', GLOW, 5)
 # ---- The Grinder och Frostjätten ----
+def vein(t, pts): # glödande åder som ligger utanpå blocken
+    o = []
+    for a, b in zip(pts, pts[1:] + (pts[-1],)):
+        for k in range(3 if a is not b else 1): v = Vector(a).lerp(Vector(b), k / 3); h = t.ray_cast(Vector((v.x, v.y, 4)), Vector((0, 0, -1)))[0]; o.append((v.x + .03 * math.sin(k * 5 + v.y * 9), v.y, h.z if h else 0))
+    m = max(p[2] for p in o); o = [(x, y, max(z, m - .16) + .015) for x, y, z in o]; tube(o, .085, .025, '#e04a08', GLOW, 5)
 def grinder():
     golem(); ir, ird = '#6b4636', '#46301f'; t = cast(0); c0 = Vector((0, 2.45, 0))
-    for pts in (((0, 2.75, 0), (.12, 2.5, 0), (-.04, 2.3, 0), (.1, 2.02, 0)), ((.12, 2.5, 0), (.36, 2.6, 0), (.5, 2.85, 0)), ((-.04, 2.3, 0), (-.34, 2.36, 0), (-.52, 2.62, 0)), ((-.04, 2.3, 0), (-.28, 2.05, 0)), ((.12, 2.5, 0), (.4, 2.25, 0)), ((0, 2.75, 0), (-.2, 2.95, 0))): crack(t, pts, (0, 0, -1), .075, '#ff6a10', '#3d2016')
+    for pts in (((0, 2.75, 0), (.12, 2.5, 0), (-.04, 2.3, 0), (.1, 2.02, 0)), ((.12, 2.5, 0), (.36, 2.6, 0), (.5, 2.85, 0)), ((-.04, 2.3, 0), (-.34, 2.36, 0), (-.52, 2.62, 0)), ((-.04, 2.3, 0), (-.28, 2.05, 0)), ((.12, 2.5, 0), (.4, 2.25, 0)), ((0, 2.75, 0), (-.2, 2.95, 0))): vein(t, pts)
     def band(c, r, tilt=0, roll=0, h=.16, n=12):
         with at(*c, 0, tilt, roll): lat([(-h / 2, *r), (h / 2, *r)], ir, PLAIN, n, cap=False); [ell((math.sin(a) * r[0], 0, math.cos(a) * r[1]), (.05, .05, .05), '#a07a62', PLAIN, 5, 3) for a in [i / 7 * 2 * pi for i in range(7)]]
     for x, y, z, r in ((.55, 3.42, -.35, .28), (-.7, 3.4, -.4, .3), (0, 3.72, -.5, .22), (1.1, 3.28, -.1, .2)): [spike((x + math.sin(i * 2.4) * r, y - .12, z + math.cos(i * 2.4) * r), (math.sin(i * 2.4) * .5, 1, math.cos(i * 2.4) * .4), .24, .07, MOSL if i % 2 else '#6d8030', 3) for i in range(7)]
@@ -167,7 +174,7 @@ def rimearm(club):
             h = Vector((.6, -5.75, 2.75)); d = N3(-.62, -.3, .72); b = h + d * 5.4 + Vector((0, -.25, .1)); ice(b - d * 1.6, d, 3.1, 1.35, 7, 2); X = d.orthogonal().normalized(); Y = d.cross(X); [ice(b - d * (1.3 - .5 * (i % 2)) + (X * math.cos(i * 1.05) + Y * math.sin(i * 1.05)) * 1.0, X * math.cos(i * 1.05) + Y * math.sin(i * 1.05) + d * .3, 1.2, .32, 5, i) for i in range(6)]; [spike(h + d * t - Vector((0, 1.0, 0)), (0, -1, 0), .9, .14, '#cfeaf6', 4) for t in (2, 3.1, 4.4)]
 # ---- Jägarkungen ----
 def hunterking():
-    gd, gdd, sv, svd, hd, hdd, red = '#a97a2e', '#71501f', '#8b929a', '#5b6169', '#6d5748', '#4a3a31', '#7c2420'
+    gd, gdd, sv, svd, hd, hdd, red = '#b8862e', '#71501f', '#767d84', '#50565d', '#77604f', '#4a3a31', '#7c2420'
     s = Sculpt(); s.tube([(0, 1.35, -1.45, .42), (0, 1.42, -.8, .6), (0, 1.42, .1, .62), (0, 1.5, .85, .55)]); s.tube([(0, 1.6, .9, .5), (0, 1.75, 1.4, .43), (0, 1.75, 1.75, .37)]); s.tube([(0, 1.4, -1.5, .4), (0, 1.1, -2.1, .3), (.08, .8, -2.7, .2), (.25, .72, -3.3, .11), (.45, .85, -3.75, .04)]); s.blob((.45, 1.25, .75), (.3, .48, .4), both=True); s.blob((.45, 1.2, -1.05), (.32, .5, .46), both=True)
     mold(s, .09, 760, lambda c, n: mixc(hd, hdd, .8 if n.y < -.3 else .4 * rnd.random()), soft=.4)
     for x, z, k in ((.5, .85, 1), (-.5, .85, -1), (.5, -1.1, -1), (-.5, -1.1, 1)):
@@ -181,6 +188,7 @@ def hunterking():
         tube([(q * .24, 2.05, 1.85), (q * .5, 2.2, 1.75), (q * .6, 2.5, 1.85), (q * .5, 2.75, 2.0)], .11, .015, '#a08a68', PLAIN, 6); tube([(q * .32, 1.9, 1.75), (q * .6, 1.9, 1.6), (q * .72, 2.05, 1.6)], .07, .012, '#a08a68', PLAIN, 5); [spike((q * .3, 1.62 - i * .12, 1.8), (q, .2, -.5), .26, .07, hdd) for i in range(3)]
         path([(q * .22, 1.5, 2.55), (q * .42, 1.6, 1.9), (q * .55, 1.95, 1.0), (q * .3, 2.3, .4)], .05, .06, '#5a3826')
     tube([(0, 1.9, 2.5), (0, 2.06, 2.7), (0, 2.25, 2.76)], .09, .012, '#a08a68', PLAIN, 6); spike((0, 2.08, 2.2), (0, 1, .1), .2, .07, svd); spike((0, 1.18, 2.6), (0, -1, .3), .16, .06, hdd)
+    for i, p in enumerate(M.P): k = 1.28 if p.z > 1.7 else 1.15; M.P[i] = Vector((p.x * k, 1.7 + (p.y - 1.7) * k if p.z > 1.7 else p.y, p.z * 1.15 if p.z < 1.7 else 1.95 + (p.z - 1.7) * 1.28))
     for i in range(5): t = i / 4; y, z, R = 1.93 - t * .02, 1.65 - t * .75, .42 + t * .16; path([(math.sin(a) * R, y - .42 + math.cos(a) * .46, z) for a in (-1.6, -.9, -.3, .3, .9, 1.6)], .06, .24, svd if i % 2 else sv); spike((0, y + .06, z), (0, 1, -.3), .3 if i % 2 else .2, .09, '#a08a68'); [spike((q * R * .7, y - .1, z), (q, .8, 0), .16, .05, sv) for q in (1, -1)]
     [spike((.0, 1.72 - i * .22, -1.75 - i * .3), (0, 1, -.4), .26 - i * .03, .09, hdd) for i in range(6)]
     drape([(1.5, .62, .6, 0, .8), (1.2, .64, .64, 0, .8), (1.0, .55, .6, 0, .8)], -.9, .9, gd, gdd, 6, .06); drape([(1.1, .52, .62, 0, .8), (.7, .4, .55, 0, .85)], -.5, .5, red, '#501512', 5, .2)
@@ -242,24 +250,26 @@ def skull(c, k=1, ry=0):
     with at(*c, ry, k=k): ell((0, .3, 0), (.26, .28, .3), '#d9cdb0', PLAIN, 9, 6); box(0, .1, .16, .28, .18, .2, '#c9bb9a', PLAIN, .03); [ell((q * .1, .27, .24), (.075, .085, .06), '#1a120e', PLAIN, 6, 4) for q in (1, -1)]; kite((0, .22, .29), (0, -1, 0), .1, .04, (0, 0, 1), '#1a120e', .01)
 def trove(): # benhögen som kistan står i
     q = random.Random(3); n = 18; ps = [(math.sin(i / n * 2 * pi) * (3.0 + q.random() * .7), .1, math.cos(i / n * 2 * pi) * (2.6 + q.random() * .6)) for i in range(n)]
-    for i in range(n): a, b = ps[i], ps[(i + 1) % n]; poly([(0, .3, 0), a, b], mixc('#a08a66', '#86704f', q.random()), PLAIN, None, Vector((a[0] * .1, 1, a[2] * .1)).normalized()); poly([a, (a[0] * 1.12, -.4, a[2] * 1.12), (b[0] * 1.12, -.4, b[2] * 1.12), b], '#54463a', PLAIN, None, Vector((a[0], 1.5, a[2])).normalized())
+    for i in range(n): a, b = ps[i], ps[(i + 1) % n]; poly([(0, .3, 0), a, b], mixc('#8f795a', '#786248', q.random()), PLAIN, None, Vector((a[0] * .1, 1, a[2] * .1)).normalized()); poly([a, (a[0] * 1.3, -.16, a[2] * 1.3), (b[0] * 1.3, -.16, b[2] * 1.3), b], '#6b573f', PLAIN, None, Vector((a[0], 1.5, a[2])).normalized())
     for i in range(7): a = i * .95 + .3; hull((math.sin(a) * 3.0, .22, math.cos(a) * 2.6), .35 + .25 * q.random(), '#7d7a74', 40 + i, 11)
     skull((1.75, .22, 1.1), 1.25, .4); skull((-1.9, .2, 1.35), .9, -.7); skull((2.2, .2, -.6), .8, 1.6)
     for i in range(6): t = i / 5; path([(-2.35 + t * .9 + .02 * k, .2 + math.sin(k / 5 * pi) * .5, .1 + (k / 5 - .5) * .9) for k in range(6)], .06, .06, '#d0c4a6')
     for i in range(9): a = i * 2.4; c = Vector((math.sin(a) * (1.9 + (i % 3) * .4), .25, math.cos(a) * (1.7 + (i % 3) * .3))); M.bone(c, c + Vector((math.cos(a * 2) * .7, .05, math.sin(a * 2) * .7)), .07, '#d9cdb0')
-    coins(60, 1.2, 2.9, .24, 9)
+    for x, z, r in ((.9, 1.35, .8), (-1.0, 1.25, .7), (1.75, -.1, .6), (-1.8, -.2, .55), (0, 1.8, .7)): ell((x, .18, z), (r, .22, r * .8), '#b98228', PLAIN, 10, 3, 0, 1.6)
+    coins(150, .9, 2.5, .3, 9)
 def chest():
     wd, ir, gd = '#6b4228', '#5e646b', '#b98a30'; W, D, H_ = 2.5, 1.5, 1.05
     box(0, .2 + H_ / 2, 0, W, H_, D, wd, WOOD, .03)
-    for x in (-1.22, -.42, .42, 1.22): box(x, .2 + H_ / 2, 0, .17, H_ + .06, D + .1, ir, PLAIN, .02)
-    for y in (.27, 1.2): box(0, y, 0, W + .1, .13, D + .08, ir, PLAIN, .02)
+    for x in (-1.2, -.42, .42, 1.2): [box(x, .2 + H_ / 2, s * D / 2, .14, H_ + .06, .1, ir, PLAIN, .02) for s in (1, -1)]
+    for y in (.27, 1.2): [box(0, y, s * D / 2, W + .1, .12, .1, ir, PLAIN, .02) for s in (1, -1)]; [box(s * W / 2, y, 0, .1, .12, D + .08, ir, PLAIN, .02) for s in (1, -1)]
     for x in (-1, 1):
         for z in (-1, 1): [box(x * W / 2, y, z * D / 2, .24, .22, .24, gd, PLAIN, .05) for y in (.3, 1.17)]
     box(0, .95, D / 2 + .08, .42, .5, .1, gd, PLAIN, .04); ell((0, .95, D / 2 + .13), (.06, .09, .03), '#1c120c', PLAIN, 6, 3)
-    ell((0, 1.15, 0), (1.15, .42, .66), '#c08c26', PLAIN, 14, 4, 0, 1.6); q = random.Random(5)
+    box(0, 1.2, 0, W - .1, .14, D - .1, '#c08c26', PLAIN, .02); ell((0, 1.15, 0), (1.22, .48, .72), '#c98f28', PLAIN, 14, 4, 0, 1.6); q = random.Random(5)
     for i in range(46): a = q.random() * 6.28; d = math.sqrt(q.random()); x, z = math.sin(a) * d * 1.1, math.cos(a) * d * .62; ell((x, 1.2 + .38 * math.sqrt(max(0, 1 - d * d)), z), (.13, .035, .13), mixc('#e2ab34', '#a8741c', q.random()), PLAIN, 6, 2, 0, 1.6, (q.random() - .5, 0, q.random() - .5))
     for x, z, c in ((-.5, .2, '#c62a3a'), (.55, -.1, '#28a08c'), (.1, .35, '#c62a3a')): ell((x, 1.62, z), (.12, .1, .12), c, PLAIN, 5, 3)
-    for x in (-.75, .8): lat([(1.5, .13, .13), (1.55, .05, .05), (1.72, .05, .05), (1.8, .16, .16), (2.05, .2, .2)], gd, PLAIN, 8, x, -.1)
+    for x, t in (-.7, .5), (.75, -.6):
+        with at(x, 1.4, .05, 0, t * .6, t): lat([(0, .13, .13), (.05, .05, .05), (.25, .05, .05), (.33, .16, .16), (.6, .2, .2)], '#d9a02c', PLAIN, 8)
     with at(0, 1.28, -D / 2, 0, -1.35): # öppet välvt lock med gångjärn bak
         n = 7; R = D / 2 + .04
         for i in range(n):
@@ -268,7 +278,11 @@ def chest():
         for s in (1, -1): poly([(s * W / 2, math.sin(i / n * pi) * R * .85, R - math.cos(i / n * pi) * R) for i in range(n + 1)], wd, WOOD, None, Vector((s, 0, 0)))
         box(0, .08, D + .08, W + .08, .13, .1, ir, PLAIN, .02); box(0, .12, D + .14, .4, .4, .1, gd, PLAIN, .03)
 def shrine(): # rund helgedom: kupolen är rasad framtill så att kristallen syns från luften
-    st, sd, ms = '#a5a496', '#7f7f76', '#6d7d3c'; q = random.Random(2)
+    st, sd, ms = '#989b90', '#73776f', '#6d7d3c'; q = random.Random(2)
+    for a in (-.42, .3, 1.15): path([(math.sin(a) * 3.0 * math.cos(t), 5.15 + 2.0 * math.sin(t), math.cos(a) * 3.0 * math.cos(t)) for t in [i / 7 * 1.5 for i in range(8)]], .34, .3, st if a > 0 else sd)
+    ell((0, 7.08, 0), (.95, .3, .95), st, PLAIN, 10, 4); lat([(7.25, .3, .3), (7.6, .22, .22), (7.95, .04, .04)], sd, PLAIN, 6)
+    for i in range(3): box(0, .1 + i * .24, 4.55 - i * .42, 2.0, .26, .5, mixc(st, sd, i * .4), PLAIN, .04)
+    for s in (1, -1): box(s * 1.3, .35, 4.2, .55, .95, 1.1, st, PLAIN, .06)
     for i, (r, y) in enumerate(((4.0, 0), (3.6, .26), (3.2, .52))):
         n = 16
         for j in range(n): a, b = [(k + i * .5) / n * 2 * pi for k in (j + .02, j + .98)]; c = mixc(st, sd, q.random() * .8); P4 = [(math.sin(t) * r, math.cos(t) * r) for t in (a, b)]; y1 = y + .27; poly([(P4[0][0], y - .3 * (i == 0), P4[0][1]), (P4[1][0], y - .3 * (i == 0), P4[1][1]), (P4[1][0], y1, P4[1][1]), (P4[0][0], y1, P4[0][1])], mixc(c, '#000000', .12), PLAIN, None, Vector((math.sin((a + b) / 2), 0, math.cos((a + b) / 2)))); k = (r - .75) / r if i < 2 else .5; poly([(P4[0][0], y1, P4[0][1]), (P4[1][0], y1, P4[1][1]), (P4[1][0] * k, y1, P4[1][1] * k), (P4[0][0] * k, y1, P4[0][1] * k)], ms if q.random() < .1 else c, PLAIN, None, Vector((0, 1, 0)))
@@ -292,13 +306,13 @@ def shrine(): # rund helgedom: kupolen är rasad framtill så att kristallen syn
     for x, z in ((-1.6, 2.2), (-1.9, 1.7), (1.9, 1.6)): lat([(.78, .11, .11), (1.15, .1, .1)], '#e6dcc0', PLAIN, 6, x, z); ell((x, 1.27, z), (.055, .12, .055), '#ffb43a', GLOW, 5, 3)
     [M.tuft(x, z, .9, i, -.1) for i, (x, z) in enumerate(((-4.1, 1.2), (3.6, -2.3), (-2.9, -3.2), (.8, 4.3)))]
 def egg(): # drakägg: överlappande spetsiga fjäll, färgas i spelet
-    w = lambda t: math.sin(t) * (1 + .13 * math.cos(t)) * .97; ell((0, 0, 0), (.9, .93, .9), '#77716c', PLAIN, 14, 9); q = random.Random(4); R = 9
+    w = lambda t: math.sin(t) * (1 + .13 * math.cos(t)) * .97; lat([(-math.cos(k / 9 * pi) * .95, max(.01, w(k / 9 * pi) * .945), max(.01, w(k / 9 * pi) * .945)) for k in range(10)], '#a8a39d', PLAIN, 16); q = random.Random(4); R = 10
     for r in range(R):
-        t = .26 + r / (R - 1) * 2.55; n = max(5, round(14 * math.sin(t)))
+        t = .26 + r / (R - 1) * 2.55; n = max(5, round(13 * math.sin(t)))
         for i in range(n):
             a = (i + (r % 2) * .5) / n * 2 * pi; d = Vector((math.sin(a), 0, math.cos(a))); p = d * w(t) * .93 + Vector((0, -math.cos(t) * .95, 0)); up = Vector((d.x * math.cos(t), math.sin(t), d.z * math.cos(t))); out = Vector((d.x * math.sin(t), -math.cos(t), d.z * math.sin(t)))
-            X = up.cross(out).normalized(); wd = w(t) * pi / n * 1.12; l = .25; k = .78 + q.random() * .22; T_, B_, L_, R_ = p + up * l * 1.2 + out * .05, p - up * l * .85 + out * .0, p + X * wd, p - X * wd; C = p + out * .11 + up * .06
-            for (u, v), g in (((B_, L_), .72), ((L_, T_), 1), ((T_, R_), .9), ((R_, B_), .62)): m = (v - u).cross(C - u); m = m if m.dot(out) > 0 else -m; poly([u, v, C], [k * g] * 3, PLAIN, None, (m.normalized() + out * .4).normalized())
+            X = up.cross(out).normalized(); wd = w(t) * pi / n * 1.62; l = .33; k = .78 + q.random() * .22; T_, B_, L_, R_ = p + up * l * 1.15 - out * .5 * l * l + out * .06, p - up * l * .8 - out * .5 * l * l, p + X * wd, p - X * wd; C = p + out * .1 + up * .04
+            for (u, v), g in (((B_, L_), .84), ((L_, T_), 1), ((T_, R_), .9), ((R_, B_), .74)): m = (v - u).cross(C - u); m = m if m.dot(out) > 0 else -m; poly([u, v, C], [k * g] * 3, PLAIN, None, (m.normalized() + out * .4).normalized())
 def bridge():
     wd, wl, st = '#7a5334', '#8d6440', '#8b8d88'; Y = lambda z: .12 + .42 * (1 - (z / 6.8) ** 2)
     for i in range(20): z = (i - 9.5) * .7; box(0, Y(z), z, 6.7, .18, .64, wl if i % 3 else wd, WOOD, .03, jit=.02, tx=1)
@@ -335,8 +349,12 @@ def snowy(f): # samma hus med tjockt snötak, istappar och timmerväggar
                 J = [[(px, py + .06 * math.sin(k * 2.1 + i * 1.7), -L + 2 * L * k / n) for k in range(n + 1)] for i, (px, py) in enumerate(pr)]
                 for i in range(4):
                     for k in range(n): a = [J[i][k], J[i][k + 1], J[i + 1][k + 1], J[i + 1][k]]; m = ((nm[i] + nm[i + 1]) / 2).normalized(); poly(a, mixc('#eef4f8', '#d3e2ec', q.random() * .5 + .3 * (i > 2)), PLAIN, None, m)
+                for i, k, k2 in ((1, 1, 2), (2, 3, 5), (1, 5, 6), (2, 0, 1), (2, 6, 6)): # snön har glidit av: bara takspån syns
+                    if k >= n: continue
+                    m = ((nm[i] + nm[i + 1]) / 2).normalized(); A, B = [Vector(J[i][k]).lerp(Vector(J[i + 1][k]), t) for t in (.25, .95)], [Vector(J[i][min(k2, n)]).lerp(Vector(J[i + 1][min(k2, n)]), t) for t in (.1, .8)]
+                    for r in range(3): u, v = r / 3, (r + 1) / 3; poly([A[0].lerp(A[1], u) + m * .03, B[0].lerp(B[1], u) + m * .03, B[0].lerp(B[1], v) + m * .09, A[0].lerp(A[1], v) + m * .09], mixc('#6b4a30', '#4d3422', r % 2 * .6 + .3 * q.random()), PLAIN, None, m)
                 for e in (0, n): poly([J[i][e] for i in range(5)] + [(0, h + .05, J[0][e][2])], '#c6d8e4', PLAIN, None, Vector((0, 0, 1 if e else -1)))
-                for k in range(int(L * 3.2)): zz = -L + .2 + k * 2 * L / int(L * 3.2); spike((s * E, -dy - .02, zz), (0, -1, 0), .25 + q.random() * .4, .055, '#bfe0f0', 4)
+                for k in range(int(L * 3.2)): zz = -L + .2 + k * 2 * L / int(L * 3.2); spike((s * E, -dy - .02, zz), (0, -1, 0), .3 + q.random() * .55, .075, '#bfe0f0', 4)
         roof.append((b, len(M.P)))
     M.gable = gable
     try: f()
@@ -344,8 +362,10 @@ def snowy(f): # samma hus med tjockt snötak, istappar och timmerväggar
     keep = set(); [keep.update(range(a, b)) for a, b in roof]
     for i, c in enumerate(M.K):
         if M.L[i] % 20 == TILES and i not in keep and M.N[i].y > .25: M.K[i] = mixc('#eef4f8', '#d3e2ec', (i // 4 % 3) / 3); M.L[i] = PLAIN; continue
-        if i not in keep and M.L[i] % 20 == PLAIN and c[0] > .72 and c[1] > .68 and c[2] > .55 and abs(M.N[i].y) < .5: M.K[i] = mixc('#8a6a4a', '#75583c', (i // 4 % 5) / 5); M.L[i] = WOOD
-    for i in range(12): a = i / 12 * 2 * pi + .2; ell((math.sin(a) * (2.7 + q.random()), 0, math.cos(a) * (3.0 + q.random())), (.9, .2 + .2 * q.random(), .8), '#e6eff5', PLAIN, 8, 3, 0, 1.6)
+        if i not in keep and M.L[i] % 20 == PLAIN and c[0] > .72 and c[1] > .68 and c[2] > .55 and abs(M.N[i].y) < .5: M.K[i] = mixc('#74543a', '#5e432e', (i // 4 % 5) / 5); M.L[i] = WOOD
+    N_ = 22; ri = [[(math.sin(i / N_ * 2 * pi) * (r + .5 * math.sin(i * 1.9) * r / 4), y, math.cos(i / N_ * 2 * pi) * (r * 1.1 + .5 * math.sin(i * 2.7) * r / 4)) for i in range(N_)] for r, y in ((2.2, .2), (3.3, .22), (4.2, -.15))]
+    for a, b in zip(ri, ri[1:]):
+        for i in range(N_): j = (i + 1) % N_; poly([a[i], b[i], b[j], a[j]], mixc('#eef4f8', '#d6e4ed', q.random() * .5), PLAIN, None, Vector((0, 1, 0)))
 AD, ADD = '#d0a468', '#b58850'
 def adobe(x, z, W, D, h, y=0, beams=True): # lerhus med platt tak och ojämn kant
     box(x, y + h / 2, z, W, h, D, AD, PLAIN, .12, cell=1.1, jit=.03); poly([(x - W / 2 + .2, y + h + .02, z + D / 2 - .2), (x + W / 2 - .2, y + h + .02, z + D / 2 - .2), (x + W / 2 - .2, y + h + .02, z - D / 2 + .2), (x - W / 2 + .2, y + h + .02, z - D / 2 + .2)], '#c49a62', PLAIN, None, Vector((0, 1, 0)))
@@ -381,28 +401,28 @@ def rdhouse(W, D, h, seed):
     for i in range(5): beam((-W / 2 + i * W / 5, h * .8 - i * .3, -D / 2), (-W / 2 + i * W / 5 + .3, .2, D * .3), .16, None, '#33241a', 0, PLAIN)
     M.ember(W * .4, 10, seed); M.rubble(W * .55, W * .9 + .4, 14, '#b48a58', seed, 5, .6); pot(W / 2 + .5, .8, .9)
 # ---- djur ----
-def beastlegs(col, dk, zf, zb, x, h, r, hoof):
+def beastlegs(col, dk, zf, zb, x, h, r, hoof, paw=0):
     for sx, z, k in ((x, zf, 1), (-x, zf, -1), (x, zb, -1), (-x, zb, 1)):
-        with limb(k, h, z): b = 1 if z < 0 else 0; kn = Vector((sx, h * .48, z - .1 * b + .04 * (1 - b))); seg((sx * .92, h, z), kn, r * 1.7, r, col, n=7); seg(kn, (sx, .12, z + .02), r * .95, r * .7, dk, n=6); lat([(0, r * 1.15, r * 1.6, 0, r * .5), (.12, r * .85, r * 1.0)], hoof, PLAIN, 6, sx, z + .02)
+        with limb(k, h, z): b = 1 if z < 0 else 0; kn = Vector((sx, h * .48, z - .1 * b + .04 * (1 - b))); seg((sx * .85, h + .14, z), kn, r * 2.1, r, col, n=7); seg(kn, (sx, .12, z + .02), r * .95, r * .7, dk, n=6); lat([(0, r * (1.15 + paw * .5), r * (1.6 + paw * .7), 0, r * (.5 + paw * .5)), (.12, r * (.85 + paw * .3), r * (1.0 + paw * .3), 0, r * paw * .3)], hoof, PLAIN, 6, sx, z + .02); [spike((sx + o, .04, z + r * 3), (0, -.2, 1), .08, .025, '#2a2422', 3) for o in ((-.06, 0, .06) if paw else ())]
 def deer():
-    c, d, w = '#a8642e', '#7f4820', '#e3d3b6'; s = Sculpt(); s.tube([(0, 1.35, -.75, .36), (0, 1.3, -.2, .36), (0, 1.34, .4, .38)]); s.tube([(0, 1.45, .5, .32), (0, 1.85, .85, .2), (0, 2.15, 1.0, .17)]); s.blob((.22, 1.2, -.75), (.2, .34, .28), both=True); s.blob((.2, 1.15, .45), (.17, .3, .22), both=True)
+    c, d, w = '#985a2e', '#6f4122', '#e3d3b6'; s = Sculpt(); s.tube([(0, 1.35, -.75, .36), (0, 1.3, -.2, .36), (0, 1.34, .4, .38)]); s.tube([(0, 1.45, .5, .32), (0, 1.85, .85, .2), (0, 2.15, 1.0, .17)]); s.blob((.22, 1.2, -.75), (.2, .34, .28), both=True); s.blob((.2, 1.15, .45), (.17, .3, .22), both=True)
     s.blob((0, 2.3, 1.08), (.17, .18, .2)); s.tube([(0, 2.26, 1.2, .14), (0, 2.14, 1.48, .09)]); mold(s, .06, 620, lambda q, n: w if (n.y < -.55 and q.y < 1.25) or (n.z > .5 and 1.5 < q.y < 2.05) or (q.z > 1.3 and n.y < -.2) else mixc(c, d, .5 * (n.y > .5) + .3 * rnd.random()), soft=.45)
-    beastlegs(c, d, .48, -.8, .2, 1.1, .075, '#2a1c16'); ell((0, 2.15, 1.55), (.06, .05, .05), '#1c1210', PLAIN, 6, 4); kite((0, 1.55, -1.05), (0, -.6, -.6), .35, .12, (0, .5, -1), w, .05)
+    beastlegs(c, d, .48, -.8, .2, 1.1, .075, '#2a1c16'); ell((0, 2.16, 1.53), (.075, .06, .07), '#1c1210', PLAIN, 6, 4); ell((0, 1.48, -1.04), (.09, .16, .1), w, PLAIN, 6, 4); kite((0, 1.55, -1.03), (0, -.8, -.4), .35, .12, (0, .5, -1), w, .05)
     for q in (1, -1):
-        ell((q * .135, 2.33, 1.2), (.035, .045, .045), '#120c0a', PLAIN, 5, 4); kite((q * .13, 2.42, 1.0), (q * 1, .35, -.15), .34, .1, (0, .3, 1), c, .04, d); b = '#c9ab7a'
+        ell((q * .135, 2.33, 1.2), (.035, .045, .045), '#120c0a', PLAIN, 5, 4); kite((q * .13, 2.42, 1.0), (q * 1, .35, -.15), .42, .13, (0, .3, 1), c, .04, d); [ell((q * .37, 1.5 - .16 * (i % 2), .3 - i * .22), (.035, .035, .05), w, PLAIN, 5, 3) for i in range(5)]; b = '#c9ab7a'
         tube([(q * .08, 2.45, 1.02), (q * .25, 2.7, .9), (q * .55, 2.95, .85), (q * .65, 3.3, .95), (q * .5, 3.6, 1.1)], .05, .012, b, PLAIN, 5); [tube([a, Vector(a) + Vector(v) * .5 + Vector((0, .04, 0)), Vector(a) + Vector(v)], .035, .008, b, PLAIN, 4) for a, v in (((q * .22, 2.65, .92), (-q * .02, .3, .22)), ((q * .5, 2.9, .85), (q * .02, .45, .1)), ((q * .63, 3.15, .9), (q * .3, .28, -.02)))]
 def wolf():
-    c, d, l = '#6d6b69', '#3f3e40', '#b3a896'; s = Sculpt(); s.tube([(0, 1.12, -.8, .28), (0, 1.12, -.2, .31), (0, 1.18, .4, .38)]); s.blob((0, 1.25, .55), (.38, .42, .36)); s.tube([(0, 1.4, .7, .33), (0, 1.55, 1.0, .25)]); s.blob((0, 1.62, 1.12), (.24, .22, .22)); s.tube([(0, 1.56, 1.28, .13), (0, 1.5, 1.55, .085)]); s.blob((.2, 1.0, -.78), (.16, .3, .24), both=True); s.tube([(0, 1.2, -1.05, .11), (0, 1.02, -1.4, .15), (0, .78, -1.7, .12), (0, .68, -1.9, .04)])
+    c, d, l = '#6b6d70', '#3c3e43', '#c0b7a8'; s = Sculpt(); s.tube([(0, 1.12, -.8, .28), (0, 1.12, -.2, .31), (0, 1.18, .4, .38)]); s.blob((0, 1.25, .55), (.38, .42, .36)); s.tube([(0, 1.4, .7, .33), (0, 1.55, 1.0, .25)]); s.blob((0, 1.64, 1.1), (.31, .28, .27)); s.blob((0, 1.42, .72), (.44, .44, .3)); s.tube([(0, 1.56, 1.25, .18), (0, 1.5, 1.56, .13)]); s.blob((.2, 1.0, -.78), (.16, .3, .24), both=True); s.tube([(0, 1.2, -1.05, .11), (0, .98, -1.4, .21), (0, .7, -1.68, .18), (0, .5, -1.9, .05)])
     mold(s, .06, 640, lambda q, n: l if (n.y < -.4 and q.z > -1) or (q.z > 1.28 and n.y < .5) or (n.z > .55 and q.y < 1.4) else mixc(d, c, .4 * rnd.random()) if n.y > .55 or q.z < -1.6 else mixc(c, l, .25 * rnd.random()), soft=.35)
     for r in range(3):
-        for i in range(8): a = (i - 3.5) * .5; kite((math.sin(a) * .3, 1.3 + math.cos(a) * .27, .85 - r * .3), (math.sin(a) * .5, -.35 + .3 * math.cos(a), -1), .36, .1, (math.sin(a), math.cos(a), .2), (c, d, l)[(i + r) % 3] if abs(a) < 1.4 else l, .05)
-    beastlegs(l, l, .5, -.8, .2, .95, .066, '#4a4440'); ell((0, 1.53, 1.64), (.055, .045, .04), '#120c0c', PLAIN, 6, 4)
-    for q in (1, -1): ell((q * .1, 1.68, 1.3), (.035, .03, .03), '#e0a020', GLOW, 5, 3); poly([(q * .05, 1.8, 1.08), (q * .22, 1.74, 1.05), (q * .16, 2.0, 1.02)], c, PLAIN, None, Vector((0, 0, 1))); poly([(q * .05, 1.8, 1.08), (q * .22, 1.74, 1.05), (q * .16, 2.0, 1.02)], d, PLAIN, None, Vector((0, 0, -1)))
+        for i in range(8): a = (i - 3.5) * .5; kite((math.sin(a) * .4, 1.38 + math.cos(a) * .36, .9 - r * .3), (math.sin(a) * .5, -.35 + .3 * math.cos(a), -1), .46, .15, (math.sin(a), math.cos(a), .2), (c, d, l)[(i + r) % 3] if abs(a) < 1.4 else l, .05)
+    beastlegs(l, l, .5, -.8, .2, 1.0, .085, '#a79c8b', 1.35); ell((0, 1.57, 1.655), (.08, .065, .06), '#120c0c', PLAIN, 6, 4)
+    for q in (1, -1): ell((q * .15, 1.72, 1.32), (.045, .035, .04), '#e0a020', GLOW, 5, 3); spike((q * .18, 1.8, 1.02), (q * .25, 1, -.05), .36, .13, d, 4)
 def crow():
-    b, bl, bk = '#25262f', '#363a4c', '#17181e'; s = Sculpt(); s.tube([(0, 0, -.35, .1), (0, .02, 0, .17), (0, .06, .28, .14)]); s.blob((0, .14, .46), (.12, .12, .14)); mold(s, .04, 150, lambda q, n: mixc(b, bl, rnd.random()), soft=.4); tube([(0, .14, .56), (0, .13, .7), (0, .07, .82)], .05, .008, '#4a4a50', PLAIN, 5); [ell((q * .09, .18, .53), (.02, .02, .02), '#0a0a0c', PLAIN, 4, 3) for q in (1, -1)]
+    b, bl, bk = '#2b2d3a', '#3f4763', '#1b1c24'; s = Sculpt(); s.tube([(0, 0, -.35, .1), (0, .02, 0, .17), (0, .06, .28, .14)]); s.blob((0, .14, .46), (.15, .15, .16)); mold(s, .04, 150, lambda q, n: mixc(b, bl, rnd.random()), soft=.4); tube([(0, .14, .56), (0, .13, .7), (0, .05, .8)], .075, .01, '#4a4a50', PLAIN, 5); [ell((q * .09, .18, .53), (.02, .02, .02), '#0a0a0c', PLAIN, 4, 3) for q in (1, -1)]
     for i in range(5): a = (i - 2) * .16; kite((0, 0, -.38), (math.sin(a), 0, -1), .48, .07, (0, 1, 0), bk if i % 2 else b, .01)
     for q in (1, -1):
         with limb(3 * q, .08):
-            [kite((q * (.1 + i * .1), .09, .16 - i * .012), (q * (.12 + i * .13), 0, -1 + i * .06), .44 + i * .025, .085, (0, 1, 0), (b, bl, bk)[i % 3], .01) for i in range(9)]; [kite((q * (.1 + i * .13), .115, .2), (q * .3, 0, -1), .26, .1, (0, 1, 0), bl, .012) for i in range(6)]
+            [kite((q * (.1 + i * .1), .09, .16 - i * .012), (q * (.12 + i * .13), 0, -1 + i * .06), .56 + i * .04, .1, (0, 1, 0), (b, bl, bk)[i % 3], .01) for i in range(9)]; [kite((q * (.1 + i * .13), .115, .2), (q * .3, 0, -1), .26, .1, (0, 1, 0), bl, .012) for i in range(6)]
 LORDS.update(deer=deer, wolf=wolf, crow=crow)
 PROPS = dict(trove=trove, chest=chest, shrine=shrine, egg=egg, bridge=bridge, stone=rockball, scottage=lambda: snowy(M.cottage), shouse=lambda: snowy(M.house), smill=lambda: snowy(M.mill), dcottage=dcottage, dhouse=dhouse, rdcottage=lambda: rdhouse(3.3, 3.5, 2.6, 51), rdhouse=lambda: rdhouse(4.6, 3.4, 3.0, 57)); FLOAT = {'egg', 'bridge', 'stone', 'chest', 'scottage', 'shouse', 'smill'}
